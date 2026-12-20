@@ -200,6 +200,7 @@ body.locked header,body.locked main,body.locked nav,body.locked .ov{visibility:h
 <p class="note" style="text-align:center;max-width:320px;margin:0">Gib dein Passwort ein, dann holt die App deine Einträge auf dieses Gerät.</p>
 <form id="jform" style="width:100%;max-width:320px;display:grid;gap:10px"><input class="fld" id="jpw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort"><button class="btn">Verbinden</button></form>
 <p class="lm" id="jmsg" role="status"></p>
+<button class="lk" data-act="jforgot">Passwort vergessen?</button>
 <button class="lk" data-act="jskip">Ohne Online-Speicher starten</button>
 </div>
 
@@ -494,6 +495,16 @@ function refreshView(){
   const y=scrollY;render();scrollTo(0,y);
 }
 function storeSY(){try{SY?localStorage.setItem(SK,JSON.stringify(SY)):localStorage.removeItem(SK)}catch(e){}ckey=null}
+const RC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newCode(){const r=crypto.getRandomValues(new Uint8Array(20));let c='';for(let i=0;i<20;i++){c+=RC[r[i]%32];if(i%4===3&&i<19)c+='-'}return c}
+const normCode=c=>String(c).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').replace(/I/g,'1');
+const rawOf=async k=>b64(new Uint8Array(await crypto.subtle.exportKey('raw',k)));
+const importDK=raw=>crypto.subtle.importKey('raw',ub64(raw),'AES-GCM',true,['encrypt','decrypt']);
+async function wrap(secret,dkRaw){const salt=b64(crypto.getRandomValues(new Uint8Array(16)));return {salt,box:await enc(await deriveKey(secret,salt),{k:dkRaw})}}
+async function buildVault(dkRaw,token,pw,rec,code){
+  const dk=await importDK(dkRaw);
+  return {v:2,pw:await wrap(pw,dkRaw),rec:rec||await wrap(normCode(code),dkRaw),token:await enc(dk,{t:token})};
+}
 async function setupSync(token,pw,repo){
   const r=await gh(`${OWNER}/${repo}`,null,token);
   if(r.status===401)throw new Error('Der Zugangsschlüssel ist ungültig.');
@@ -502,23 +513,48 @@ async function setupSync(token,pw,repo){
   if(j.private)throw new Error('Das Repository muss öffentlich sein, damit andere Geräte es finden. Deine Daten darin sind verschlüsselt.');
   if(j.permissions&&!j.permissions.push)throw new Error('Der Schlüssel darf nicht schreiben. Setze bei „Contents“ „Read and write“.');
   if(await getFile(repo,'vault.json',token))throw new Error('Hier ist schon ein Online-Speicher eingerichtet. Nutze „Mit bestehendem Speicher verbinden“.');
-  const salt=b64(crypto.getRandomValues(new Uint8Array(16))),k=await deriveKey(pw,salt);
-  await putFile(repo,'vault.json',{v:1,salt,token:await enc(k,{t:token})},null,token,'Online-Speicher angelegt');
-  SY={repo,token,key:b64(new Uint8Array(await crypto.subtle.exportKey('raw',k)))};storeSY();await syncNow();
+  const dkRaw=await rawOf(await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt'])),code=newCode();
+  await putFile(repo,'vault.json',await buildVault(dkRaw,token,pw,null,code),null,token,'Online-Speicher angelegt');
+  SY={repo,token,key:dkRaw};storeSY();await syncNow();return code;
 }
-async function unlockVault(pw,repo){
+async function unlockVault(pw,repo,byCode){
   let f;try{f=await getFile(repo,'vault.json')}catch(e){throw new Error('Keine Verbindung. Prüfe dein Internet.')}
   if(!f)throw new Error('Unter „'+OWNER+'/'+repo+'“ gibt es keinen Online-Speicher.');
-  const k=await deriveKey(pw,f.data.salt);let t;
-  try{t=(await dec(k,f.data.token)).t}catch(e){throw new Error('Falsches Passwort.')}
-  return {f,k,t};
+  const V=f.data;
+  if(V.v===2){
+    const w=byCode?V.rec:V.pw;if(!w)throw new Error('Für diesen Speicher gibt es keinen Wiederherstellungscode.');
+    let dkRaw;try{dkRaw=(await dec(await deriveKey(byCode?normCode(pw):pw,w.salt),w.box)).k}catch(e){throw new Error(byCode?'Der Wiederherstellungscode stimmt nicht.':'Falsches Passwort.')}
+    const t=(await dec(await importDK(dkRaw),V.token)).t;return {f,dkRaw,t};
+  }
+  if(byCode)throw new Error('Für diesen Speicher gibt es noch keinen Wiederherstellungscode.');
+  const k=await deriveKey(pw,V.salt);let t;
+  try{t=(await dec(k,V.token)).t}catch(e){throw new Error('Falsches Passwort.')}
+  return {f,dkRaw:await rawOf(k),t};
 }
-async function joinSync(pw,repo){const {k,t}=await unlockVault(pw,repo);SY={repo,token:t,key:b64(new Uint8Array(await crypto.subtle.exportKey('raw',k)))};storeSY();await syncNow()}
+async function joinSync(pw,repo){const {dkRaw,t}=await unlockVault(pw,repo);SY={repo,token:t,key:dkRaw};storeSY();await syncNow()}
 async function renewToken(token,pw,repo){
-  const {f,k}=await unlockVault(pw,repo);
+  const {f,dkRaw}=await unlockVault(pw,repo);
   const r=await gh(`${OWNER}/${repo}`,null,token);if(!r.ok)throw new Error('Der neue Schlüssel hat keinen Zugriff auf „'+repo+'“.');
-  await putFile(repo,'vault.json',Object.assign({},f.data,{token:await enc(k,{t:token})}),f.sha,token,'Zugangsschlüssel erneuert');
-  SY={repo,token,key:b64(new Uint8Array(await crypto.subtle.exportKey('raw',k)))};storeSY();await syncNow();
+  const V=f.data.v===2?Object.assign({},f.data,{token:await enc(await importDK(dkRaw),{t:token})}):Object.assign({},f.data,{token:await enc(await deriveKey(pw,f.data.salt),{t:token})});
+  await putFile(repo,'vault.json',V,f.sha,token,'Zugangsschlüssel erneuert');
+  SY={repo,token,key:dkRaw};storeSY();await syncNow();
+}
+async function changePassword(pw){
+  const f=await getFile(SY.repo,'vault.json',SY.token);if(!f)throw new Error('Online-Speicher nicht gefunden.');
+  const keepRec=f.data.v===2&&f.data.rec,code=keepRec?null:newCode();
+  await putFile(SY.repo,'vault.json',await buildVault(SY.key,SY.token,pw,keepRec,code),f.sha,SY.token,'Passwort geändert');
+  return code;
+}
+async function newRecovery(){
+  const f=await getFile(SY.repo,'vault.json',SY.token);if(!f)throw new Error('Online-Speicher nicht gefunden.');
+  if(f.data.v!==2)throw new Error('Lege zuerst einmal ein neues Passwort fest, dann bekommst du einen Code.');
+  const code=newCode(),V=Object.assign({},f.data,{rec:await wrap(normCode(code),SY.key)});
+  await putFile(SY.repo,'vault.json',V,f.sha,SY.token,'Neuer Wiederherstellungscode');return code;
+}
+async function recoverWithCode(code,pw,repo){
+  const {f,dkRaw,t}=await unlockVault(code,repo,true);
+  await putFile(repo,'vault.json',Object.assign({},f.data,{pw:await wrap(pw,dkRaw)}),f.sha,t,'Passwort zurückgesetzt');
+  SY={repo,token:t,key:dkRaw};storeSY();await syncNow();
 }
 async function vaultExists(repo){try{return !!(await getFile(repo,'vault.json'))}catch(e){return false}}
 
@@ -582,8 +618,21 @@ function rSettings(){
 }
 function rSync(){
   const msg='<p class="lm" id="symsg" role="status" style="text-align:start"></p>';
+  if(syncForm==='code')return rCode();
+  if(SY&&syncForm==='chpw')return `<form id="syform" data-mode="chpw" style="display:grid;gap:10px"><p class="note" style="margin:0">Lege ein neues Passwort fest. Auf deinen anderen Geräten bleibst du verbunden.</p>
+    <input class="fld" id="sypw" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)" aria-label="Neues Passwort" autocomplete="new-password">
+    <input class="fld" id="sypw2" type="password" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen" autocomplete="new-password">
+    <div class="row"><button class="btn">Speichern</button><button class="btn sec" type="button" data-act="sycancel">Abbrechen</button></div>${msg}</form>`;
+  if(SY&&syncForm==='rec')return `<div style="display:grid;gap:10px"><p class="note" style="margin:0">Mit dem Wiederherstellungscode legst du ein neues Passwort fest, falls du deins vergisst. Ein neuer Code macht den alten ungültig.</p>
+    <div class="row"><button class="btn" data-act="syrecgo">Neuen Code erstellen</button><button class="btn sec" data-act="sycancel">Abbrechen</button></div>${msg}</div>`;
+  if(syncForm==='recover')return `<form id="syform" data-mode="recover" style="display:grid;gap:10px"><p class="note" style="margin:0">Gib deinen Wiederherstellungscode ein (steht in deiner E-Mail an dich selbst) und wähle ein neues Passwort.</p>
+    <input class="fld" id="syrepo" value="mood-daten" placeholder="Repository" aria-label="Repository" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <input class="fld" id="sycode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Wiederherstellungscode" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off">
+    <input class="fld" id="sypw" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)" aria-label="Neues Passwort" autocomplete="new-password">
+    <input class="fld" id="sypw2" type="password" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen" autocomplete="new-password">
+    <div class="row"><button class="btn">Passwort zurücksetzen</button><button class="btn sec" type="button" data-act="sycancel">Abbrechen</button></div>${msg}</form>`;
   if(SY&&syncForm!=='renew')return `<p class="note">Verbunden mit ${esc(OWNER)}/${esc(SY.repo)}. Deine Einträge sind dort mit deinem Passwort verschlüsselt und auf jedem Gerät abrufbar.</p><p class="note" id="syst">${esc(syncText())}</p>
-    <div class="row"><button class="btn sec" data-act="syncnow">Jetzt synchronisieren</button><button class="btn sec" data-act="syrenew">Schlüssel erneuern</button><button class="btn dng" data-act="syoff">${syOffArm?'Wirklich trennen?':'Dieses Gerät trennen'}</button></div>`;
+    <div class="row"><button class="btn sec" data-act="syncnow">Jetzt synchronisieren</button><button class="btn sec" data-act="sychpw">Passwort ändern</button><button class="btn sec" data-act="syrec">Wiederherstellungscode</button><button class="btn sec" data-act="syrenew">Schlüssel erneuern</button><button class="btn dng" data-act="syoff">${syOffArm?'Wirklich trennen?':'Dieses Gerät trennen'}</button></div>`;
   if(syncForm==='setup'||syncForm==='renew')return `<form id="syform" data-mode="${syncForm}" style="display:grid;gap:10px">
     <p class="note" style="margin:0">${syncForm==='setup'?'Einmalig auf deinem ersten Gerät. Du brauchst ein öffentliches Repository für die Daten und einen Zugangsschlüssel dafür.':'Neuen Zugangsschlüssel eintragen und mit deinem Passwort bestätigen.'}</p>
     <input class="fld" id="syrepo" value="${esc(SY?SY.repo:'mood-daten')}" placeholder="Repository, z. B. mood-daten" aria-label="Repository" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -594,11 +643,22 @@ function rSync(){
   if(syncForm==='join')return `<form id="syform" data-mode="join" style="display:grid;gap:10px">
     <input class="fld" id="syrepo" value="mood-daten" placeholder="Repository" aria-label="Repository" autocapitalize="off" autocorrect="off" spellcheck="false">
     <input class="fld" id="sypw" type="password" placeholder="Dein Passwort" aria-label="Passwort" autocomplete="current-password">
-    <div class="row"><button class="btn">Verbinden</button><button class="btn sec" type="button" data-act="sycancel">Abbrechen</button></div>${msg}</form>`;
+    <div class="row"><button class="btn">Verbinden</button><button class="btn sec" type="button" data-act="sycancel">Abbrechen</button></div><button class="lk" type="button" data-act="syforgot" style="justify-self:start;padding:0">Passwort vergessen?</button>${msg}</form>`;
   return `<p class="note">Aus. Deine Einträge liegen nur auf diesem Gerät. Mit dem Online-Speicher sind sie verschlüsselt auf GitHub gesichert und auf jedem Gerät mit deinem Passwort abrufbar.</p>
     <div class="row"><button class="btn" data-act="sysetup">Einrichten</button><button class="btn sec" data-act="syjoin">Mit bestehendem Speicher verbinden</button></div>`;
 }
-let syOffArm=false;
+let syOffArm=false,shownCode='';
+const MK='mood10.mail';
+function rCode(){
+  let mail='';try{mail=localStorage.getItem(MK)||''}catch(e){}
+  return `<div style="display:grid;gap:10px"><p class="note" style="margin:0">Dein Wiederherstellungscode. Speichere ihn gut, z. B. per E-Mail an dich selbst. Wer ihn hat, kann dein Passwort zurücksetzen.</p>
+  <div style="font:600 20px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.04em;background:var(--soft);border-radius:12px;padding:14px;text-align:center;overflow-wrap:anywhere" id="rcode">${esc(shownCode)}</div>
+  <input class="fld" id="symail" type="email" inputmode="email" autocomplete="email" placeholder="Deine E-Mail-Adresse" aria-label="Deine E-Mail-Adresse" value="${esc(mail)}">
+  <div class="row"><button class="btn" data-act="symailgo">Per E-Mail an mich senden</button><button class="btn sec" data-act="sycopy">Kopieren</button></div>
+  <p class="note" id="symsg"></p>
+  <button class="btn sec" data-act="sycodedone">Ich habe den Code gespeichert</button></div>`;
+}
+function showCode(c){shownCode=c;syncForm='code';reSettings()}
 function openSettings(){wipeArm=false;syOffArm=false;syncForm=null;$('#sheet').innerHTML=rSettings();$('#ov').classList.add('open')}
 function reSettings(){const sh=$('#sheet'),top=sh.scrollTop,open=[...sh.querySelectorAll('details')].map(d=>d.open);sh.innerHTML=rSettings();sh.querySelectorAll('details').forEach((d,i)=>d.open=open[i]);sh.scrollTop=top}
 function closeSettings(){$('#ov').classList.remove('open');if(ui.tab==='heute')loadDraft();render()}
@@ -629,6 +689,17 @@ document.addEventListener('click',e=>{
   if(ds.act==='lwipe'){if(!lfArm){lfArm=true;b.textContent='Wirklich alles löschen?';return}try{localStorage.removeItem(LS);localStorage.removeItem(PK);localStorage.removeItem(PA)}catch(e){}location.reload();return}
   if(ds.act==='sysetup'||ds.act==='syjoin'||ds.act==='syrenew'){syncForm=ds.act==='sysetup'?'setup':ds.act==='syjoin'?'join':'renew';reSettings();return}
   if(ds.act==='sycancel'){syncForm=null;reSettings();return}
+  if(ds.act==='sychpw'){syncForm='chpw';reSettings();return}
+  if(ds.act==='syrec'){syncForm='rec';reSettings();return}
+  if(ds.act==='syforgot'){syncForm='recover';reSettings();return}
+  if(ds.act==='syrecgo'){b.disabled=true;newRecovery().then(showCode).catch(err=>{b.disabled=false;$('#symsg').textContent=err.message||'Das hat nicht geklappt.'});return}
+  if(ds.act==='sycopy'){navigator.clipboard.writeText(shownCode).then(()=>$('#symsg').textContent='Kopiert.',()=>$('#symsg').textContent='Kopieren ging nicht. Schreib dir den Code ab.');return}
+  if(ds.act==='symailgo'){const m=($('#symail').value||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){$('#symsg').textContent='Bitte eine gültige E-Mail-Adresse eingeben.';return}
+    try{localStorage.setItem(MK,m)}catch(e){}
+    const a=document.createElement('a');a.href='mailto:'+encodeURIComponent(m).replace('%40','@')+'?subject='+encodeURIComponent('Mood-App: Wiederherstellungscode')+'&body='+encodeURIComponent('Dein Wiederherstellungscode für die Mood-App:\n\n'+shownCode+'\n\nDamit kannst du ein neues Passwort festlegen, falls du deins vergisst (Einstellungen → Online-Speicher → Mit bestehendem Speicher verbinden → Passwort vergessen?). Gib ihn niemandem weiter.');
+    document.body.appendChild(a);a.click();a.remove();$('#symsg').textContent='Deine Mail-App öffnet sich. Tippe dort auf Senden.';return}
+  if(ds.act==='sycodedone'){shownCode='';syncForm=null;reSettings();return}
+  if(ds.act==='jforgot'){$('#join').hidden=true;try{localStorage.setItem(JA,'1')}catch(e){}openSettings();syncForm='recover';reSettings();return}
   if(ds.act==='syncnow'){syncNow();return}
   if(ds.act==='syoff'){if(!syOffArm){syOffArm=true;b.textContent='Wirklich trennen?';return}SY=null;storeSY();syncState='';syOffArm=false;paintSyncDot();reSettings();return}
   if(ds.act==='jskip'){try{localStorage.setItem(JA,'1')}catch(e){}$('#join').hidden=true;afterJoin();return}
@@ -678,14 +749,17 @@ $('#file').addEventListener('change',async e=>{
 });
 document.addEventListener('submit',async e=>{
   if(e.target.id==='syform'){e.preventDefault();const f=e.target,m=f.dataset.mode,msg=$('#symsg'),btn=f.querySelector('.btn');
-    const repo=($('#syrepo').value||'').trim(),tok=($('#sytok')?.value||'').trim(),pw=$('#sypw').value;
+    const repo=($('#syrepo')?.value||SY?.repo||'').trim(),tok=($('#sytok')?.value||'').trim(),pw=$('#sypw').value,code=($('#sycode')?.value||'').trim(),newPw=m==='setup'||m==='chpw'||m==='recover';
     if(!repo){msg.textContent='Bitte den Namen des Repositorys eintragen.';return}
-    if(m!=='join'&&!tok){msg.textContent='Bitte den Zugangsschlüssel einfügen.';return}
-    if(m==='setup'&&pw.length<8){msg.textContent='Das Passwort braucht mindestens 8 Zeichen.';return}
-    if(m==='setup'&&pw!==$('#sypw2').value){msg.textContent='Die Passwörter sind nicht gleich.';return}
+    if((m==='setup'||m==='renew')&&!tok){msg.textContent='Bitte den Zugangsschlüssel einfügen.';return}
+    if(m==='recover'&&normCode(code).length!==20){msg.textContent='Der Code hat 20 Zeichen, z. B. ABCD-EFGH-JKLM-NPQR-STUV.';return}
+    if(newPw&&pw.length<8){msg.textContent='Das Passwort braucht mindestens 8 Zeichen.';return}
+    if(newPw&&pw!==$('#sypw2').value){msg.textContent='Die Passwörter sind nicht gleich.';return}
     if(!pw){msg.textContent='Bitte dein Passwort eingeben.';return}
     btn.disabled=true;msg.style.color='var(--mut)';msg.textContent='Einen Moment …';
-    try{if(m==='setup')await setupSync(tok,pw,repo);else if(m==='renew')await renewToken(tok,pw,repo);else await joinSync(pw,repo);syncForm=null;reSettings();refreshView()}
+    try{let c=null;
+      if(m==='setup')c=await setupSync(tok,pw,repo);else if(m==='renew')await renewToken(tok,pw,repo);else if(m==='chpw')c=await changePassword(pw);else if(m==='recover')await recoverWithCode(code,pw,repo);else await joinSync(pw,repo);
+      syncForm=null;refreshView();if(c)showCode(c);else{reSettings();if(m==='chpw'||m==='recover'){const sm=$('#syst');if(sm)sm.textContent='Neues Passwort gespeichert. '+syncText()}}}
     catch(err){btn.disabled=false;msg.style.color='';msg.textContent=err.message||'Das hat nicht geklappt.'}
     return}
   if(e.target.id==='jform'){e.preventDefault();const pw=$('#jpw').value,msg=$('#jmsg'),btn=e.target.querySelector('.btn');if(!pw){msg.textContent='Bitte dein Passwort eingeben.';return}

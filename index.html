@@ -61,6 +61,8 @@ main{max-width:600px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-ins
 .why{border:0;padding:16px;border-radius:16px;margin-bottom:18px;background:color-mix(in srgb,var(--c) 14%,var(--bg))}
 .why .chip{background:var(--bg);border-color:transparent}
 .why .chip.on{background:var(--ink);color:var(--bg)}
+.whobox{flex-basis:100%;padding:4px 0 6px}
+.whobox .cat{display:block;margin:4px 0 6px}
 .cat{font-size:13px;color:var(--mut);margin:14px 0 8px}
 .cat:first-of-type{margin-top:0}
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -232,6 +234,11 @@ function flush(){
 function paintStatus(){const e=$('#st');if(e)e.textContent=status}
 const chips=(list,sel,f)=>list.map(x=>`<button class="chip${sel.includes(x)?' on':''}" data-${f}="${esc(x)}" aria-pressed="${sel.includes(x)}">${esc(x)}</button>`).join('');
 function names(){const n=new Set();for(const e of Object.values(S.entries))for(const v of Object.values(e.who||{}))String(v).split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>n.add(x));return [...n].sort((a,b)=>a.localeCompare(b,'de'))}
+function propChips(items,d){
+  return items.map(x=>{const on=d.props.includes(x);let h=`<button class="chip${on?' on':''}" data-prop="${esc(x)}" aria-pressed="${on}">${esc(x)}</button>`;
+    if(on&&(S.settings.who||[]).includes(x))h+=`<div class="whobox"><label class="cat" for="who-${esc(x)}">${esc(x)}, mit wem?</label><input class="fld" id="who-${esc(x)}" list="names" data-who="${esc(x)}" maxlength="120" placeholder="Namen, mit Komma getrennt" value="${esc((d.who||{})[x]||'')}"></div>`;
+    return h}).join('');
+}
 function whoFields(d){
   const ps=(S.settings.who||[]).filter(p=>d.props.includes(p));if(!ps.length)return '';
   return `<datalist id="names">${names().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`+ps.map(p=>`<div class="cat" style="margin-top:16px">${esc(p)}, mit wem?</div><input class="fld" list="names" data-who="${esc(p)}" maxlength="120" placeholder="Namen, mit Komma getrennt" value="${esc((d.who||{})[p]||'')}">`).join('');
@@ -247,7 +254,7 @@ function rToday(){
   <div class="hero">${face(d.mood)}<b>${d.mood?`${d.mood}<span>/10</span> · ${ML[d.mood]}`:'<span>Tippe eine Zahl</span>'}</b></div>
   <div class="nums">${[1,2,3,4,5,6,7,8,9,10].map(m=>`<button class="num${d.mood===m?' on':''}" data-mood="${m}" style="--c:${mc(m)};--tc:${tc(m)}" aria-pressed="${d.mood===m}" aria-label="${m} von 10: ${ML[m]}">${m}</button>`).join('')}</div>
   ${why}
-  <div class="blk"><h2>Eigenschaften des Tages</h2>${S.settings.props.map(c=>c.items.length?`<div class="cat">${esc(c.name)}</div><div class="chips">${chips(c.items,d.props,'prop')}</div>`:'').join('')}${whoFields(d)}</div>
+  <div class="blk"><h2>Eigenschaften des Tages</h2>${S.settings.props.map(c=>c.items.length?`<div class="cat">${esc(c.name)}</div><div class="chips">${propChips(c.items,d)}</div>`:'').join('')}<datalist id="names">${names().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
   <div class="blk"><h2>Energie <span>${d.energy?EL[d.energy]:''}</span></h2><div class="seg">${[1,2,3,4,5].map(e=>`<button class="${d.energy===e?'on':''}" data-energy="${e}" aria-label="Energie ${e}: ${EL[e]}">${e}</button>`).join('')}</div></div>
   <div class="blk"><h2>Schlaf <span>${d.sleep==null?'nicht eingetragen':''}</span></h2><div class="step"><button class="ib" data-act="sl-" aria-label="Weniger Schlaf"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><output>${d.sleep==null?'–':num(d.sleep,d.sleep%1?1:0)+' h'}</output><button class="ib" data-act="sl+" aria-label="Mehr Schlaf"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div></div>
   <div class="blk"><h2>Gefühle</h2><div class="chips">${chips(S.settings.emotions,d.emotions,'emo')}</div></div>
@@ -411,7 +418,7 @@ document.addEventListener('click',e=>{
   if(ds.tab){flush();if(ds.tab==='heute'&&ui.tab!=='heute')loadDraft();ui.tab=ds.tab;render();scrollTo(0,0);return}
   if(ds.mood){const m=+ds.mood;if(tier(m)!==tier(d.mood))d.reasons=[];d.mood=m;changed();const y=scrollY;render();scrollTo(0,y);return}
   if(ds.rsn!=null){toggle(d.reasons,ds.rsn,b);changed();return}
-  if(ds.prop!=null){toggle(d.props,ds.prop,b);if((S.settings.who||[]).includes(ds.prop)){if(!d.props.includes(ds.prop)&&d.who)delete d.who[ds.prop];const y=scrollY;render();scrollTo(0,y)}changed();return}
+  if(ds.prop!=null){toggle(d.props,ds.prop,b);if((S.settings.who||[]).includes(ds.prop)){if(!d.props.includes(ds.prop)&&d.who)delete d.who[ds.prop];const y=scrollY;render();scrollTo(0,y);if(d.props.includes(ds.prop)){const w=document.querySelector(`input[data-who="${CSS.escape(ds.prop)}"]`);w&&w.focus({preventScroll:true})}}changed();return}
   if(ds.emo!=null){toggle(d.emotions,ds.emo,b);changed();return}
   if(ds.energy){d.energy=d.energy===+ds.energy?0:+ds.energy;changed();const y=scrollY;render();scrollTo(0,y);return}
   if(ds.day){goDay(ds.day);return}

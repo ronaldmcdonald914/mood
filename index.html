@@ -162,6 +162,36 @@ summary{font-weight:600;cursor:pointer;min-height:28px}
 <button data-tab="tagebuch"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>Tagebuch</button>
 </div></nav>
 
+<style>
+[hidden]{display:none!important}
+body.locked header,body.locked main,body.locked nav,body.locked .ov{visibility:hidden}
+.lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+.lock svg.lf{width:64px;height:64px}
+.lock h1{font-size:22px;letter-spacing:-.01em;text-align:center}
+.lock .lm{min-height:22px;font-size:14px;color:var(--neg);text-align:center;margin:0}
+.dots{display:flex;gap:18px;margin:4px 0 8px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);display:block}
+.dots i.f{background:var(--ink)}
+.dots.sh{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 24px}
+.pad button{width:72px;height:72px;border-radius:50%;background:var(--soft);font-size:28px;font-weight:500;display:grid;place-items:center}
+.pad button:active{background:var(--line)}
+.pad .pd{background:none;font-size:15px;color:var(--mut)}
+.lk{font-size:14px;color:var(--mut);min-height:44px;padding:0 10px}
+.lforgot p{max-width:320px;text-align:center;font-size:14px;color:var(--mut);margin:0 0 10px}
+</style>
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-label="PIN-Sperre" hidden>
+<svg class="lf" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:var(--c10)"/><circle cx="14.5" cy="16" r="2" style="fill:#fff"/><circle cx="25.5" cy="16" r="2" style="fill:#fff"/><path d="M13 23Q20 31 27 23" style="fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round"/></svg>
+<h1 id="lt">PIN eingeben</h1>
+<div class="dots" id="ld" aria-hidden="true"></div>
+<p class="lm" id="lm" role="status"></p>
+<div class="pad"><button data-pin="1" aria-label="1">1</button><button data-pin="2" aria-label="2">2</button><button data-pin="3" aria-label="3">3</button><button data-pin="4" aria-label="4">4</button><button data-pin="5" aria-label="5">5</button><button data-pin="6" aria-label="6">6</button><button data-pin="7" aria-label="7">7</button><button data-pin="8" aria-label="8">8</button><button data-pin="9" aria-label="9">9</button><span></span><button data-pin="0" aria-label="0">0</button><button class="pd" data-act="pdel" aria-label="Löschen">⌫</button></div>
+<button class="lk" data-act="lskip" id="lskip">Abbrechen</button>
+<button class="lk" data-act="lforgot" id="lforgot">PIN vergessen?</button>
+<div class="lforgot" id="lfbox" hidden><p>Ohne PIN kommst du nicht mehr an deine Einträge. Du kannst nur alles löschen und neu anfangen. Ein Backup kannst du danach unter Einstellungen wieder laden.</p><div class="row" style="justify-content:center"><button class="btn dng" data-act="lwipe" id="lwipe">Alles löschen und neu starten</button></div></div>
+</div>
+
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Einstellungen"><div class="sheet" id="sheet"></div></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
@@ -375,6 +405,44 @@ function rJournal(){
   <div id="jlist">${rList()}</div>`;
 }
 
+/* ---------- PIN-Sperre ---------- */
+const PK='mood10.pin',PA='mood10.pinAsked';
+let pinRec=null;try{pinRec=JSON.parse(localStorage.getItem(PK)||'null')}catch(e){}
+let lockMode=null,pinBuf='',firstPin='',fails=0,waitUntil=0,afterPin=null,lfArm=false;
+async function hashPin(p,salt){
+  try{if(crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  let h=5381;for(const c of salt+':'+p)h=((h*33)^c.charCodeAt(0))>>>0;return 'x'+h;
+}
+function showLock(mode,after){lockMode=mode;pinBuf='';afterPin=after||null;lfArm=false;$('#lfbox').hidden=true;document.body.classList.add('locked');$('#lock').hidden=false;paintLock()}
+function hideLock(){$('#lock').hidden=true;lockMode=null;pinBuf='';document.body.classList.remove('locked')}
+function paintLock(msg){
+  $('#lt').textContent={unlock:'PIN eingeben',set1:'Neue PIN festlegen',set2:'PIN wiederholen',verify:'Aktuelle PIN eingeben'}[lockMode]||'';
+  $('#lm').textContent=msg||(Date.now()<waitUntil?'Zu viele Versuche. Warte kurz.':'');
+  $('#ld').innerHTML=[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('');
+  const sk=$('#lskip');sk.hidden=lockMode==='unlock';sk.textContent=(lockMode==='set1'||lockMode==='set2')&&!pinRec&&!afterPin?'Später':'Abbrechen';
+  $('#lforgot').hidden=lockMode!=='unlock';
+}
+function shake(){const d=$('#ld');d.classList.remove('sh');void d.offsetWidth;d.classList.add('sh')}
+async function pinDigit(x){
+  if(!lockMode||Date.now()<waitUntil||pinBuf.length>=4)return;
+  pinBuf+=x;paintLock();if(pinBuf.length<4)return;
+  const p=pinBuf;await new Promise(r=>setTimeout(r,140));
+  if(lockMode==='set1'){firstPin=p;lockMode='set2';pinBuf='';paintLock();return}
+  if(lockMode==='set2'){
+    if(p!==firstPin){lockMode='set1';pinBuf='';shake();paintLock('Die PINs waren nicht gleich. Bitte nochmal.');return}
+    const salt=Array.from(crypto.getRandomValues?crypto.getRandomValues(new Uint8Array(12)):[Date.now()],v=>v.toString(16)).join('');
+    pinRec={salt,hash:await hashPin(p,salt)};
+    try{localStorage.setItem(PK,JSON.stringify(pinRec));localStorage.setItem(PA,'1')}catch(e){}
+    const a=afterPin;hideLock();a&&a('set');return;
+  }
+  const ok=!!pinRec&&(await hashPin(p,pinRec.salt))===pinRec.hash;
+  if(ok){fails=0;const a=afterPin;hideLock();a&&a('ok');return}
+  fails++;pinBuf='';shake();
+  if(fails>=5){fails=0;waitUntil=Date.now()+30000;paintLock('Zu viele Versuche. Warte 30 Sekunden.');setTimeout(()=>{if(lockMode)paintLock()},30100)}
+  else paintLock('Falsche PIN');
+}
+function lockNow(){if(pinRec&&lockMode!=='unlock'){flush();showLock('unlock')}}
+
 /* ---------- Einstellungen ---------- */
 function tagList(list,path){return list.map((x,i)=>`<span class="chip tagx">${esc(x)}<button data-rm="${path}" data-i="${i}" aria-label="${esc(x)} entfernen">×</button></span>`).join('')}
 function addForm(path,ph){return `<form class="add" data-add="${path}"><input class="fld" maxlength="40" placeholder="${ph}" aria-label="${ph}"><button class="btn">Hinzufügen</button></form>`}
@@ -386,6 +454,8 @@ function rSettings(){
   <details><summary>Gründe für schlechte Tage (1 bis 4)</summary><div class="chips" style="margin-top:12px">${tagList(S.settings.bad,'bad')}</div>${addForm('bad','Neuer Grund')}</details>
   <details><summary>Gründe für gute Tage (8 bis 10)</summary><div class="chips" style="margin-top:12px">${tagList(S.settings.good,'good')}</div>${addForm('good','Neuer Grund')}</details>
   <details><summary>Gefühle</summary><div class="chips" style="margin-top:12px">${tagList(S.settings.emotions,'emotions')}</div>${addForm('emotions','Neues Gefühl')}</details>
+  <div class="blk"><h2>PIN-Sperre</h2><p class="note">${pinRec?'Aktiv. Beim Öffnen der App wird nach deiner 4-stelligen PIN gefragt.':'Aus. Mit einer PIN fragt die App bei jedem Öffnen danach.'}</p>
+  <div class="row">${pinRec?'<button class="btn sec" data-act="pinchg">PIN ändern</button><button class="btn sec" data-act="pinoff">PIN ausschalten</button>':'<button class="btn" data-act="pinset">PIN festlegen</button>'}</div></div>
   <div class="blk"><h2>Daten und Backup</h2>
   <p class="note">${storageOk?`${n} Einträge. Alles wird nur hier in diesem Browser gespeichert, nichts geht ins Internet.`:'Dieser Browser erlaubt gerade kein Speichern. Öffne die Seite in Safari bzw. Chrome und nicht im privaten Modus.'} Lade ab und zu ein Backup herunter, damit nichts verloren geht.</p>
   <div class="row"><button class="btn" data-act="backup">Backup herunterladen</button><button class="btn sec" data-act="restore">Backup laden</button><button class="btn sec" data-act="csv">Als CSV herunterladen</button></div>
@@ -415,6 +485,14 @@ function toggle(arr,v,b){const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=ui.draft,ds=b.dataset;
+  if(ds.pin!=null){pinDigit(ds.pin);return}
+  if(ds.act==='pdel'){if(lockMode&&pinBuf){pinBuf=pinBuf.slice(0,-1);paintLock()}return}
+  if(ds.act==='lskip'){if(!pinRec)try{localStorage.setItem(PA,'1')}catch(e){}hideLock();if($('#ov').classList.contains('open'))reSettings();return}
+  if(ds.act==='lforgot'){$('#lfbox').hidden=false;b.hidden=true;return}
+  if(ds.act==='lwipe'){if(!lfArm){lfArm=true;b.textContent='Wirklich alles löschen?';return}try{localStorage.removeItem(LS);localStorage.removeItem(PK);localStorage.removeItem(PA)}catch(e){}location.reload();return}
+  if(ds.act==='pinset'){showLock('set1',()=>reSettings());return}
+  if(ds.act==='pinchg'){showLock('verify',()=>showLock('set1',()=>reSettings()));return}
+  if(ds.act==='pinoff'){showLock('verify',()=>{pinRec=null;try{localStorage.removeItem(PK)}catch(e){}reSettings()});return}
   if(ds.tab){flush();if(ds.tab==='heute'&&ui.tab!=='heute')loadDraft();ui.tab=ds.tab;render();scrollTo(0,0);return}
   if(ds.mood){const m=+ds.mood;if(tier(m)!==tier(d.mood))d.reasons=[];d.mood=m;changed();const y=scrollY;render();scrollTo(0,y);return}
   if(ds.rsn!=null){toggle(d.reasons,ds.rsn,b);changed();return}
@@ -469,12 +547,14 @@ document.addEventListener('input',e=>{
   else if(id==='q'){ui.q=e.target.value;$('#jlist').innerHTML=rList()}
 });
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSettings()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('open'))closeSettings()});
-addEventListener('pagehide',flush);
+addEventListener('keydown',e=>{if(lockMode){if(/^[0-9]$/.test(e.key)){e.preventDefault();pinDigit(e.key)}else if(e.key==='Backspace'&&pinBuf){pinBuf=pinBuf.slice(0,-1);paintLock()}return}if(e.key==='Escape'&&$('#ov').classList.contains('open'))closeSettings()});
+addEventListener('pagehide',()=>{flush();lockNow()});
 let lastT=today();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();return}const t=today();if(t===lastT)return;if(ui.date===lastT&&!ui.dirty){ui.date=t;if(ui.tab==='heute'){loadDraft();render()}}lastT=t});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();lockNow();return}const t=today();if(t===lastT)return;if(ui.date===lastT&&!ui.dirty){ui.date=t;if(ui.tab==='heute'){loadDraft();render()}}lastT=t});
 
 loadDraft();render();
+let asked='1';try{asked=localStorage.getItem(PA)}catch(e){}
+if(pinRec)showLock('unlock');else if(!asked)showLock('set1');
 }
 </script>
 </body>

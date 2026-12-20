@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mood</title>
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" id="tcol">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mood">
@@ -21,7 +20,8 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:0;padding:0}
+button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+html{background:var(--bg)}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 h1,h2,h3{margin:0;font-weight:700;line-height:1.1}
 h2{font-size:15px;font-weight:600;margin:0 0 12px}
@@ -552,6 +552,8 @@ addEventListener('pagehide',()=>{flush();lockNow()});
 let lastT=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();lockNow();return}const t=today();if(t===lastT)return;if(ui.date===lastT&&!ui.dirty){ui.date=t;if(ui.tab==='heute'){loadDraft();render()}}lastT=t});
 
+function syncBar(){try{$('#tcol').setAttribute('content',getComputedStyle(document.body).backgroundColor)}catch(e){}}
+syncBar();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBar,50))}catch(e){}
 loadDraft();render();
 let asked='1';try{asked=localStorage.getItem(PA)}catch(e){}
 if(pinRec)showLock('unlock');else if(!asked)showLock('set1');

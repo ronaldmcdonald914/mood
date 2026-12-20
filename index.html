@@ -33,13 +33,15 @@ h2{font-size:15px;font-weight:600;margin:0 0 12px}
 
 <style>
 header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:10px 16px;max-width:600px;margin:0 auto}
-header b{font-size:18px;letter-spacing:-.01em}
+header b{font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block}
+.sdot.ok{background:var(--pos)}.sdot.busy{background:var(--c8)}.sdot.err{background:var(--neg)}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
 .ib:hover{background:var(--soft)}.ib:disabled{opacity:.25;cursor:default;background:none}
 .ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 main{max-width:600px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
 </style>
-<header><b>Mood</b><button class="ib" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+<header><b>Mood <span id="sdot" class="sdot" hidden></span></b><button class="ib" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 
 <style>
 .dnav{display:flex;align-items:center;gap:8px;margin:8px 0 4px}
@@ -192,6 +194,15 @@ body.locked header,body.locked main,body.locked nav,body.locked .ov{visibility:h
 <div class="lforgot" id="lfbox" hidden><p>Ohne PIN kommst du nicht mehr an deine Einträge. Du kannst nur alles löschen und neu anfangen. Ein Backup kannst du danach unter Einstellungen wieder laden.</p><div class="row" style="justify-content:center"><button class="btn dng" data-act="lwipe" id="lwipe">Alles löschen und neu starten</button></div></div>
 </div>
 
+<div class="lock" id="join" role="dialog" aria-modal="true" aria-label="Mit Online-Speicher verbinden" hidden>
+<svg class="lf" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:var(--c10)"/><circle cx="14.5" cy="16" r="2" style="fill:#fff"/><circle cx="25.5" cy="16" r="2" style="fill:#fff"/><path d="M13 23Q20 31 27 23" style="fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round"/></svg>
+<h1>Deine Einträge laden</h1>
+<p class="note" style="text-align:center;max-width:320px;margin:0">Gib dein Passwort ein, dann holt die App deine Einträge auf dieses Gerät.</p>
+<form id="jform" style="width:100%;max-width:320px;display:grid;gap:10px"><input class="fld" id="jpw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort"><button class="btn">Verbinden</button></form>
+<p class="lm" id="jmsg" role="status"></p>
+<button class="lk" data-act="jskip">Ohne Online-Speicher starten</button>
+</div>
+
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Einstellungen"><div class="sheet" id="sheet"></div></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
@@ -239,7 +250,9 @@ const LS='mood10.v1';
 let S={entries:{},settings:JSON.parse(JSON.stringify(DEF))};
 let storageOk=true;
 try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S.entries=j.entries||{};if(j.settings){const old=j.settings.v!==3;S.settings=Object.assign(JSON.parse(JSON.stringify(DEF)),j.settings);if(old){S.settings.props=JSON.parse(JSON.stringify(DEF.props));S.settings.who=[...DEF.who];S.settings.v=3}}}}catch(e){storageOk=false}
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status='Speichern im Browser nicht möglich';paintStatus()}};
+const saveLocalOnly=()=>{try{localStorage.setItem(LS,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;status='Speichern im Browser nicht möglich';paintStatus()}};
+const save=()=>{saveLocalOnly();if(typeof scheduleSync==='function')scheduleSync()};
+const touchSet=()=>{S.setTs=Date.now();save()};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 const blank=k=>({date:k,mood:0,reasons:[],props:[],who:{},energy:0,sleep:null,emotions:[],highlight:'',note:''});
@@ -405,6 +418,110 @@ function rJournal(){
   <div id="jlist">${rList()}</div>`;
 }
 
+/* ---------- Online-Speicher (verschlüsselt auf GitHub) ---------- */
+const SK='mood10.sync',JA='mood10.joinAsked';
+const OWNER=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'ronaldmcdonald914';
+let SY=null;try{SY=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
+let ckey=null,syncing=false,syncAgain=false,syncTimer=null,syncState=SY?'busy':'',syncErr='',lastSync=0,syncForm=null;
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const utf8b64=t=>b64(new TextEncoder().encode(t));
+async function deriveKey(pw,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:ub64(salt),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function enc(k,o){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o)));return {iv:b64(iv),ct:b64(new Uint8Array(c))}}
+async function dec(k,box){const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(box.iv)},k,ub64(box.ct));return JSON.parse(new TextDecoder().decode(p))}
+async function getKey(){if(!ckey)ckey=await crypto.subtle.importKey('raw',ub64(SY.key),'AES-GCM',false,['encrypt','decrypt']);return ckey}
+function ghErr(st){const e=new Error('HTTP '+st);e.status=st;return e}
+async function gh(path,opt,token){
+  const h={'Accept':'application/vnd.github+json'};if(token)h.Authorization='Bearer '+token;if(opt&&opt.body)h['Content-Type']='application/json';
+  return fetch('https://api.github.com/repos/'+path,Object.assign({cache:'no-store'},opt||{},{headers:h}));
+}
+async function getFile(repo,name,token){
+  const r=await gh(`${OWNER}/${repo}/contents/${name}?t=${Date.now()}`,null,token);
+  if(r.status===404)return null;if(!r.ok)throw ghErr(r.status);
+  const j=await r.json();return {sha:j.sha,data:JSON.parse(new TextDecoder().decode(ub64(j.content.replace(/\s/g,''))))};
+}
+async function putFile(repo,name,obj,sha,token,msg){
+  const body={message:msg,content:utf8b64(JSON.stringify(obj))};if(sha)body.sha=sha;
+  const r=await gh(`${OWNER}/${repo}/contents/${name}`,{method:'PUT',body:JSON.stringify(body)},token);
+  if(!r.ok)throw ghErr(r.status);return (await r.json()).content.sha;
+}
+const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o);
+function payload(){return {v:1,entries:S.entries,deleted:S.deleted||{},settings:S.settings,setTs:S.setTs||0}}
+function mergeRemote(R){
+  if(!R)return false;let ch=false;S.deleted=S.deleted||{};
+  const re=R.entries||{},rd=R.deleted||{};
+  for(const k in rd)if((rd[k]||0)>(S.deleted[k]||0)){S.deleted[k]=rd[k];ch=true}
+  for(const k in re){const r=re[k],l=S.entries[k];if((r.updated||0)>(S.deleted[k]||0)&&(!l||(r.updated||0)>(l.updated||0))){S.entries[k]=r;ch=true}}
+  for(const k in S.deleted){const l=S.entries[k];if(l&&(l.updated||0)<=S.deleted[k]){delete S.entries[k];ch=true}}
+  if(R.settings&&(R.setTs||0)>(S.setTs||0)){S.settings=R.settings;S.setTs=R.setTs;ch=true}
+  return ch;
+}
+function paintSyncDot(){
+  const d=$('#sdot');if(!d)return;d.hidden=!SY;d.className='sdot '+(syncState==='ok'?'ok':syncState==='busy'?'busy':syncState?'err':'');
+  d.title=syncState==='ok'?'Synchronisiert':syncState==='busy'?'Synchronisiere …':'Nicht synchronisiert';
+  const t=$('#syst');if(t)t.textContent=syncText();
+}
+function syncText(){
+  if(!SY)return '';
+  if(syncState==='busy')return 'Synchronisiere …';
+  if(syncState==='ok')return 'Synchronisiert'+(lastSync?' um '+new Date(lastSync).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'')+'.';
+  if(syncState==='auth')return 'Der Zugangsschlüssel funktioniert nicht mehr. Erneuere ihn unten.';
+  return 'Gerade offline. Deine Einträge sind hier gespeichert und werden hochgeladen, sobald es wieder geht.';
+}
+function scheduleSync(ms){if(!SY)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,ms??2500)}
+async function syncNow(){
+  if(!SY)return;if(syncing){syncAgain=true;return}
+  syncing=true;syncState='busy';paintSyncDot();
+  try{
+    const k=await getKey();
+    for(let i=0;i<3;i++){
+      const f=await getFile(SY.repo,'data.json',SY.token);
+      const remote=f?await dec(k,f.data):null;
+      if(mergeRemote(remote)){saveLocalOnly();refreshView()}
+      const p=payload();
+      if(remote&&stable(remote)===stable(p))break;
+      try{await putFile(SY.repo,'data.json',await enc(k,p),f&&f.sha,SY.token,'Einträge aktualisiert');break}
+      catch(e){if((e.status===409||e.status===422)&&i<2)continue;throw e}
+    }
+    lastSync=Date.now();syncState='ok';
+  }catch(e){syncState=e.status===401||e.status===403?'auth':'off'}
+  finally{syncing=false;paintSyncDot();if(syncAgain){syncAgain=false;scheduleSync(500)}}
+}
+function refreshView(){
+  if($('#ov').classList.contains('open')){reSettings();return}
+  if(ui.tab==='heute'){if(ui.dirty||(app.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))return;loadDraft()}
+  if(ui.tab==='tagebuch'){const l=$('#jlist');if(l){l.innerHTML=rList();return}}
+  const y=scrollY;render();scrollTo(0,y);
+}
+function storeSY(){try{SY?localStorage.setItem(SK,JSON.stringify(SY)):localStorage.removeItem(SK)}catch(e){}ckey=null}
+async function setupSync(token,pw,repo){
+  const r=await gh(`${OWNER}/${repo}`,null,token);
+  if(r.status===401)throw new Error('Der Zugangsschlüssel ist ungültig.');
+  if(!r.ok)throw new Error('Das Repository „'+repo+'“ wurde nicht gefunden, oder der Schlüssel hat keinen Zugriff darauf.');
+  const j=await r.json();
+  if(j.private)throw new Error('Das Repository muss öffentlich sein, damit andere Geräte es finden. Deine Daten darin sind verschlüsselt.');
+  if(j.permissions&&!j.permissions.push)throw new Error('Der Schlüssel darf nicht schreiben. Setze bei „Contents“ „Read and write“.');
+  if(await getFile(repo,'vault.json',token))throw new Error('Hier ist schon ein Online-Speicher eingerichtet. Nutze „Mit bestehendem Speicher verbinden“.');
+  const salt=b64(crypto.getRandomValues(new Uint8Array(16))),k=await deriveKey(pw,salt);
+  await putFile(repo,'vault.json',{v:1,salt,token:await enc(k,{t:token})},null,token,'Online-Speicher angelegt');
+  SY={repo,token,key:b64(new Uint8Array(await crypto.subtle.exportKey('raw',k)))};storeSY();await syncNow();
+}
+async function unlockVault(pw,repo){
+  let f;try{f=await getFile(repo,'vault.json')}catch(e){throw new Error('Keine Verbindung. Prüfe dein Internet.')}
+  if(!f)throw new Error('Unter „'+OWNER+'/'+repo+'“ gibt es keinen Online-Speicher.');
+  const k=await deriveKey(pw,f.data.salt);let t;
+  try{t=(await dec(k,f.data.token)).t}catch(e){throw new Error('Falsches Passwort.')}
+  return {f,k,t};
+}
+async function joinSync(pw,repo){const {k,t}=await unlockVault(pw,repo);SY={repo,token:t,key:b64(new Uint8Array(await crypto.subtle.exportKey('raw',k)))};storeSY();await syncNow()}
+async function renewToken(token,pw,repo){
+  const {f,k}=await unlockVault(pw,repo);
+  const r=await gh(`${OWNER}/${repo}`,null,token);if(!r.ok)throw new Error('Der neue Schlüssel hat keinen Zugriff auf „'+repo+'“.');
+  await putFile(repo,'vault.json',Object.assign({},f.data,{token:await enc(k,{t:token})}),f.sha,token,'Zugangsschlüssel erneuert');
+  SY={repo,token,key:b64(new Uint8Array(await crypto.subtle.exportKey('raw',k)))};storeSY();await syncNow();
+}
+async function vaultExists(repo){try{return !!(await getFile(repo,'vault.json'))}catch(e){return false}}
+
 /* ---------- PIN-Sperre ---------- */
 const PK='mood10.pin',PA='mood10.pinAsked';
 let pinRec=null;try{pinRec=JSON.parse(localStorage.getItem(PK)||'null')}catch(e){}
@@ -454,6 +571,7 @@ function rSettings(){
   <details><summary>Gründe für schlechte Tage (1 bis 4)</summary><div class="chips" style="margin-top:12px">${tagList(S.settings.bad,'bad')}</div>${addForm('bad','Neuer Grund')}</details>
   <details><summary>Gründe für gute Tage (8 bis 10)</summary><div class="chips" style="margin-top:12px">${tagList(S.settings.good,'good')}</div>${addForm('good','Neuer Grund')}</details>
   <details><summary>Gefühle</summary><div class="chips" style="margin-top:12px">${tagList(S.settings.emotions,'emotions')}</div>${addForm('emotions','Neues Gefühl')}</details>
+  <div class="blk"><h2>Online-Speicher</h2>${rSync()}</div>
   <div class="blk"><h2>PIN-Sperre</h2><p class="note">${pinRec?'Aktiv. Beim Öffnen der App wird nach deiner 4-stelligen PIN gefragt.':'Aus. Mit einer PIN fragt die App bei jedem Öffnen danach.'}</p>
   <div class="row">${pinRec?'<button class="btn sec" data-act="pinchg">PIN ändern</button><button class="btn sec" data-act="pinoff">PIN ausschalten</button>':'<button class="btn" data-act="pinset">PIN festlegen</button>'}</div></div>
   <div class="blk"><h2>Daten und Backup</h2>
@@ -462,7 +580,26 @@ function rSettings(){
   <p class="note" id="bst"></p>
   <div class="row" style="margin-top:14px"><button class="btn dng" data-act="wipe">${wipeArm?'Wirklich alles löschen?':'Alle Einträge löschen'}</button></div></div>`;
 }
-function openSettings(){wipeArm=false;$('#sheet').innerHTML=rSettings();$('#ov').classList.add('open')}
+function rSync(){
+  const msg='<p class="lm" id="symsg" role="status" style="text-align:start"></p>';
+  if(SY&&syncForm!=='renew')return `<p class="note">Verbunden mit ${esc(OWNER)}/${esc(SY.repo)}. Deine Einträge sind dort mit deinem Passwort verschlüsselt und auf jedem Gerät abrufbar.</p><p class="note" id="syst">${esc(syncText())}</p>
+    <div class="row"><button class="btn sec" data-act="syncnow">Jetzt synchronisieren</button><button class="btn sec" data-act="syrenew">Schlüssel erneuern</button><button class="btn dng" data-act="syoff">${syOffArm?'Wirklich trennen?':'Dieses Gerät trennen'}</button></div>`;
+  if(syncForm==='setup'||syncForm==='renew')return `<form id="syform" data-mode="${syncForm}" style="display:grid;gap:10px">
+    <p class="note" style="margin:0">${syncForm==='setup'?'Einmalig auf deinem ersten Gerät. Du brauchst ein öffentliches Repository für die Daten und einen Zugangsschlüssel dafür.':'Neuen Zugangsschlüssel eintragen und mit deinem Passwort bestätigen.'}</p>
+    <input class="fld" id="syrepo" value="${esc(SY?SY.repo:'mood-daten')}" placeholder="Repository, z. B. mood-daten" aria-label="Repository" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <input class="fld" id="sytok" placeholder="Zugangsschlüssel (github_pat_…)" aria-label="Zugangsschlüssel" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">
+    <input class="fld" id="sypw" type="password" placeholder="${syncForm==='setup'?'Neues Passwort (mind. 8 Zeichen)':'Dein Passwort'}" aria-label="Passwort" autocomplete="${syncForm==='setup'?'new-password':'current-password'}">
+    ${syncForm==='setup'?'<input class="fld" id="sypw2" type="password" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen" autocomplete="new-password">':''}
+    <div class="row"><button class="btn">${syncForm==='setup'?'Einrichten':'Erneuern'}</button><button class="btn sec" type="button" data-act="sycancel">Abbrechen</button></div>${msg}</form>`;
+  if(syncForm==='join')return `<form id="syform" data-mode="join" style="display:grid;gap:10px">
+    <input class="fld" id="syrepo" value="mood-daten" placeholder="Repository" aria-label="Repository" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <input class="fld" id="sypw" type="password" placeholder="Dein Passwort" aria-label="Passwort" autocomplete="current-password">
+    <div class="row"><button class="btn">Verbinden</button><button class="btn sec" type="button" data-act="sycancel">Abbrechen</button></div>${msg}</form>`;
+  return `<p class="note">Aus. Deine Einträge liegen nur auf diesem Gerät. Mit dem Online-Speicher sind sie verschlüsselt auf GitHub gesichert und auf jedem Gerät mit deinem Passwort abrufbar.</p>
+    <div class="row"><button class="btn" data-act="sysetup">Einrichten</button><button class="btn sec" data-act="syjoin">Mit bestehendem Speicher verbinden</button></div>`;
+}
+let syOffArm=false;
+function openSettings(){wipeArm=false;syOffArm=false;syncForm=null;$('#sheet').innerHTML=rSettings();$('#ov').classList.add('open')}
 function reSettings(){const sh=$('#sheet'),top=sh.scrollTop,open=[...sh.querySelectorAll('details')].map(d=>d.open);sh.innerHTML=rSettings();sh.querySelectorAll('details').forEach((d,i)=>d.open=open[i]);sh.scrollTop=top}
 function closeSettings(){$('#ov').classList.remove('open');if(ui.tab==='heute')loadDraft();render()}
 const listAt=p=>p[0]==='p'&&/^p\d+$/.test(p)?S.settings.props[+p.slice(1)].items:S.settings[p];
@@ -490,6 +627,11 @@ document.addEventListener('click',e=>{
   if(ds.act==='lskip'){if(!pinRec)try{localStorage.setItem(PA,'1')}catch(e){}hideLock();if($('#ov').classList.contains('open'))reSettings();return}
   if(ds.act==='lforgot'){$('#lfbox').hidden=false;b.hidden=true;return}
   if(ds.act==='lwipe'){if(!lfArm){lfArm=true;b.textContent='Wirklich alles löschen?';return}try{localStorage.removeItem(LS);localStorage.removeItem(PK);localStorage.removeItem(PA)}catch(e){}location.reload();return}
+  if(ds.act==='sysetup'||ds.act==='syjoin'||ds.act==='syrenew'){syncForm=ds.act==='sysetup'?'setup':ds.act==='syjoin'?'join':'renew';reSettings();return}
+  if(ds.act==='sycancel'){syncForm=null;reSettings();return}
+  if(ds.act==='syncnow'){syncNow();return}
+  if(ds.act==='syoff'){if(!syOffArm){syOffArm=true;b.textContent='Wirklich trennen?';return}SY=null;storeSY();syncState='';syOffArm=false;paintSyncDot();reSettings();return}
+  if(ds.act==='jskip'){try{localStorage.setItem(JA,'1')}catch(e){}$('#join').hidden=true;afterJoin();return}
   if(ds.act==='pinset'){showLock('set1',()=>reSettings());return}
   if(ds.act==='pinchg'){showLock('verify',()=>showLock('set1',()=>reSettings()));return}
   if(ds.act==='pinoff'){showLock('verify',()=>{pinRec=null;try{localStorage.removeItem(PK)}catch(e){}reSettings()});return}
@@ -502,13 +644,13 @@ document.addEventListener('click',e=>{
   if(ds.day){goDay(ds.day);return}
   if(ds.range!=null){ui.range=+ds.range;render();return}
   if(ds.fm!=null){ui.fm=ds.fm;render();return}
-  if(ds.whoset!=null){S.settings.who=S.settings.who||[];toggle(S.settings.who,ds.whoset,b);save();return}
-  if(ds.rm){listAt(ds.rm).splice(+ds.i,1);save();reSettings();return}
+  if(ds.whoset!=null){S.settings.who=S.settings.who||[];toggle(S.settings.who,ds.whoset,b);touchSet();return}
+  if(ds.rm){listAt(ds.rm).splice(+ds.i,1);touchSet();reSettings();return}
   const a=ds.act;
   if(a==='prev')goDay(addDays(ui.date,-1));
   else if(a==='next'){if(ui.date<today())goDay(addDays(ui.date,1))}
   else if(a==='sl-'||a==='sl+'){d.sleep=d.sleep==null?7.5:Math.min(16,Math.max(0,d.sleep+(a==='sl+'?.5:-.5)));changed();const y=scrollY;render();scrollTo(0,y)}
-  else if(a==='del'){if(!delArm){delArm=true;b.textContent='Wirklich löschen?';return}delete S.entries[ui.date];save();loadDraft();status='Gelöscht';render()}
+  else if(a==='del'){if(!delArm){delArm=true;b.textContent='Wirklich löschen?';return}(S.deleted=S.deleted||{})[ui.date]=Date.now();delete S.entries[ui.date];save();loadDraft();status='Gelöscht';render()}
   else if(a==='cprev'||a==='cnext'){let[y,m]=ui.cal;m+=a==='cnext'?1:-1;if(m<0){m=11;y--}if(m>11){m=0;y++}ui.cal=[y,m];render()}
   else if(a==='yprev'||a==='ynext'){ui.cal=[ui.cal[0]+(a==='ynext'?1:-1),ui.cal[1]];const y=scrollY;render();scrollTo(0,y)}
   else if(a==='settings'){flush();openSettings()}
@@ -520,7 +662,7 @@ document.addEventListener('click',e=>{
     download('mood-'+today()+'.csv','\ufeff'+rows.join('\n'),'text/csv');$('#bst').textContent='CSV wird heruntergeladen.';
   }
   else if(a==='restore')$('#file').click();
-  else if(a==='wipe'){if(!wipeArm){wipeArm=true;b.textContent='Wirklich alles löschen?';return}S.entries={};save();wipeArm=false;reSettings();$('#bst').textContent='Alle Einträge gelöscht.'}
+  else if(a==='wipe'){if(!wipeArm){wipeArm=true;b.textContent='Wirklich alles löschen?';return}S.deleted=S.deleted||{};for(const k in S.entries)S.deleted[k]=Date.now();S.entries={};save();wipeArm=false;reSettings();$('#bst').textContent='Alle Einträge gelöscht.'}
 });
 $('#file').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;const st=$('#bst');
@@ -529,14 +671,30 @@ $('#file').addEventListener('change',async e=>{
     for(const x of list||[]){if(!x||!/^\d{4}-\d\d-\d\d$/.test(x.date))continue;const m=Math.round(+x.mood);if(!(m>=1&&m<=10))continue;
       const arr=v=>Array.isArray(v)?v.map(String):[];
       S.entries[x.date]={date:x.date,mood:m,reasons:arr(x.reasons),props:arr(x.props),who:x.who&&typeof x.who==='object'&&!Array.isArray(x.who)?Object.fromEntries(Object.entries(x.who).map(([a,b])=>[String(a),String(b)])):{},energy:+x.energy||0,sleep:x.sleep==null||x.sleep===''?null:+x.sleep,emotions:arr(x.emotions),highlight:String(x.highlight||''),note:String(x.note||''),updated:x.updated||Date.now()};n++}
-    if(j.settings&&Array.isArray(j.settings.props))S.settings=Object.assign(JSON.parse(JSON.stringify(DEF)),j.settings);
+    if(j.settings&&Array.isArray(j.settings.props)){S.settings=Object.assign(JSON.parse(JSON.stringify(DEF)),j.settings);S.setTs=Date.now()}
     save();reSettings();$('#bst').textContent=n+' Einträge aus dem Backup geladen.';
   }catch(err){st.textContent='Diese Datei ist kein gültiges Backup.'}
   e.target.value='';
 });
-document.addEventListener('submit',e=>{
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='syform'){e.preventDefault();const f=e.target,m=f.dataset.mode,msg=$('#symsg'),btn=f.querySelector('.btn');
+    const repo=($('#syrepo').value||'').trim(),tok=($('#sytok')?.value||'').trim(),pw=$('#sypw').value;
+    if(!repo){msg.textContent='Bitte den Namen des Repositorys eintragen.';return}
+    if(m!=='join'&&!tok){msg.textContent='Bitte den Zugangsschlüssel einfügen.';return}
+    if(m==='setup'&&pw.length<8){msg.textContent='Das Passwort braucht mindestens 8 Zeichen.';return}
+    if(m==='setup'&&pw!==$('#sypw2').value){msg.textContent='Die Passwörter sind nicht gleich.';return}
+    if(!pw){msg.textContent='Bitte dein Passwort eingeben.';return}
+    btn.disabled=true;msg.style.color='var(--mut)';msg.textContent='Einen Moment …';
+    try{if(m==='setup')await setupSync(tok,pw,repo);else if(m==='renew')await renewToken(tok,pw,repo);else await joinSync(pw,repo);syncForm=null;reSettings();refreshView()}
+    catch(err){btn.disabled=false;msg.style.color='';msg.textContent=err.message||'Das hat nicht geklappt.'}
+    return}
+  if(e.target.id==='jform'){e.preventDefault();const pw=$('#jpw').value,msg=$('#jmsg'),btn=e.target.querySelector('.btn');if(!pw){msg.textContent='Bitte dein Passwort eingeben.';return}
+    btn.disabled=true;msg.style.color='var(--mut)';msg.textContent='Einen Moment …';
+    try{await joinSync(pw,'mood-daten');try{localStorage.setItem(JA,'1')}catch(x){}$('#join').hidden=true;refreshView();afterJoin()}
+    catch(err){btn.disabled=false;msg.style.color='';msg.textContent=err.message}
+    return}
   e.preventDefault();const f=e.target,p=f.dataset.add,inp=f.querySelector('input'),v=inp.value.trim();
-  if(!p||!v)return;const l=listAt(p);if(!l.includes(v)){l.push(v);save()}
+  if(!p||!v)return;const l=listAt(p);if(!l.includes(v)){l.push(v);touchSet()}
   reSettings();const ni=$(`form[data-add="${p}"] input`);ni&&ni.focus();
 });
 document.addEventListener('input',e=>{
@@ -554,11 +712,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();lo
 
 function syncBar(){try{const c=getComputedStyle(document.documentElement).backgroundColor||'#fff',o=$('#tcol'),m=document.createElement('meta');m.name='theme-color';m.id='tcol';m.content=c;o?o.replaceWith(m):document.head.appendChild(m)}catch(e){}}
 addEventListener('pageshow',()=>setTimeout(syncBar,30));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBar();setTimeout(syncBar,300)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBar();setTimeout(syncBar,300);scheduleSync(300)}});
 syncBar();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBar,50))}catch(e){}
 loadDraft();render();
 let asked='1';try{asked=localStorage.getItem(PA)}catch(e){}
-if(pinRec)showLock('unlock');else if(!asked)showLock('set1');
+function afterJoin(){if(!pinRec&&!asked)showLock('set1')}
+paintSyncDot();
+if(pinRec){showLock('unlock');if(SY)syncNow()}
+else if(SY){syncNow();afterJoin()}
+else{let ja='1';try{ja=localStorage.getItem(JA)}catch(e){}
+  if(!ja&&!Object.keys(S.entries).length)vaultExists('mood-daten').then(x=>{if(x&&!SY){$('#join').hidden=false;setTimeout(()=>$('#jpw').focus(),100)}else afterJoin()});
+  else afterJoin()}
 }
 </script>
 </body>

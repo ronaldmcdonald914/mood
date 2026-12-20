@@ -436,7 +436,7 @@ async function pinDigit(x){
     const a=afterPin;hideLock();a&&a('set');return;
   }
   const ok=!!pinRec&&(await hashPin(p,pinRec.salt))===pinRec.hash;
-  if(ok){fails=0;const a=afterPin;hideLock();a&&a('ok');return}
+  if(ok){fails=0;const a=afterPin;hideLock();syncBar();a&&a('ok');return}
   fails++;pinBuf='';shake();
   if(fails>=5){fails=0;waitUntil=Date.now()+30000;paintLock('Zu viele Versuche. Warte 30 Sekunden.');setTimeout(()=>{if(lockMode)paintLock()},30100)}
   else paintLock('Falsche PIN');
@@ -552,7 +552,9 @@ addEventListener('pagehide',()=>{flush();lockNow()});
 let lastT=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();lockNow();return}const t=today();if(t===lastT)return;if(ui.date===lastT&&!ui.dirty){ui.date=t;if(ui.tab==='heute'){loadDraft();render()}}lastT=t});
 
-function syncBar(){try{$('#tcol').setAttribute('content',getComputedStyle(document.body).backgroundColor)}catch(e){}}
+function syncBar(){try{const c=getComputedStyle(document.documentElement).backgroundColor||'#fff',o=$('#tcol'),m=document.createElement('meta');m.name='theme-color';m.id='tcol';m.content=c;o?o.replaceWith(m):document.head.appendChild(m)}catch(e){}}
+addEventListener('pageshow',()=>setTimeout(syncBar,30));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBar();setTimeout(syncBar,300)}});
 syncBar();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBar,50))}catch(e){}
 loadDraft();render();
 let asked='1';try{asked=localStorage.getItem(PA)}catch(e){}

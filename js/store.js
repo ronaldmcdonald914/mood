@@ -1,0 +1,101 @@
+// Datenhaltung: Einträge und Einstellungen im Browser-Speicher.
+//
+// Datenformat (S):
+//   entries:  { 'JJJJ-MM-TT': Eintrag }
+//   deleted:  { 'JJJJ-MM-TT': Zeitstempel }   gelöschte Tage, damit die Löschung
+//                                             auch auf anderen Geräten ankommt
+//   settings: Listen (Eigenschaften, Gründe, Gefühle, "mit wem")
+//   setTs:    Zeitstempel der letzten Änderung an settings
+//
+// Eintrag: { date, mood 1–10, reasons[], props[], who{Eigenschaft: 'Namen'},
+//            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
+
+import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261220-5';
+import { copy, local, splitNames, today } from './util.js?v=20261220-5';
+import { hooks } from './hooks.js?v=20261220-5';
+
+export const S = { entries: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0 };
+export const storage = { ok: true };
+
+// ---------- Laden (mit Umstellung älterer Datenstände) ----------
+function load() {
+  let j = null;
+  try { j = JSON.parse(localStorage.getItem(KEYS.data) || 'null'); } catch (e) { storage.ok = false; }
+  if (!j) return;
+  S.entries = j.entries || {};
+  S.deleted = j.deleted || {};
+  S.setTs = j.setTs || 0;
+  if (j.settings) {
+    const old = j.settings.v !== SETTINGS_VERSION;
+    S.settings = Object.assign(copy(DEFAULTS), j.settings);
+    if (old) { // neue Standard-Eigenschaften übernehmen
+      S.settings.props = copy(DEFAULTS.props);
+      S.settings.who = [...DEFAULTS.who];
+      S.settings.v = SETTINGS_VERSION;
+    }
+  }
+}
+load();
+try { navigator.storage?.persist?.(); } catch (e) { /* Browser fragt evtl. nach */ }
+
+// ---------- Speichern ----------
+export function saveLocal() {
+  try { localStorage.setItem(KEYS.data, JSON.stringify(S)); storage.ok = true; }
+  catch (e) { storage.ok = false; }
+  return storage.ok;
+}
+export function save() { const ok = saveLocal(); hooks.afterSave(); return ok; }
+export function touchSettings() { S.setTs = Date.now(); save(); }
+
+// ---------- Einträge ----------
+export const blank = (date) => ({ date, mood: 0, reasons: [], props: [], who: {}, energy: 0, sleep: null, emotions: [], highlight: '', note: '' });
+export const sortedKeys = () => Object.keys(S.entries).sort();
+
+export function putEntry(e) { S.entries[e.date] = { ...copy(e), updated: Date.now() }; delete S.deleted[e.date]; return save(); }
+export function deleteEntry(date) { S.deleted[date] = Date.now(); delete S.entries[date]; save(); }
+export function deleteAll() { const t = Date.now(); for (const k in S.entries) S.deleted[k] = t; S.entries = {}; save(); }
+
+// Alle Namen, die je bei "mit wem?" eingetragen wurden (für Vorschläge)
+export function knownNames() {
+  const n = new Set();
+  for (const e of Object.values(S.entries)) for (const v of Object.values(e.who || {})) splitNames(v).forEach((x) => n.add(x));
+  return [...n].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+// Liste in den Einstellungen anhand ihres Pfads: 'p0'…'p4' = Eigenschaften-Gruppe, sonst 'bad', 'good', 'emotions'
+export const listAt = (p) => /^p\d+$/.test(p) ? S.settings.props[+p.slice(1)].items : S.settings[p];
+
+// ---------- Backup ----------
+export function exportBackup() {
+  return JSON.stringify({ app: 'mood10', version: 1, exported: new Date().toISOString(), settings: S.settings, entries: sortedKeys().map((k) => S.entries[k]) }, null, 1);
+}
+export function exportCsv() {
+  const q = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const rows = sortedKeys().map((k) => {
+    const e = S.entries[k];
+    const props = (e.props || []).map((p) => (e.who || {})[p] ? `${p} (${e.who[p]})` : p);
+    return [e.date, e.mood, (e.reasons || []).join(', '), props.join(', '), e.energy || '', e.sleep ?? '', (e.emotions || []).join(', '), e.highlight, e.note].map(q).join(';');
+  });
+  return '\ufeff' + ['Datum;Bewertung;Gründe;Eigenschaften;Energie;Schlaf;Gefühle;Highlight;Notiz', ...rows].join('\n');
+}
+// Liest ein Backup ein. Eingelesene Tage gelten als neueste Änderung (auch gegenüber anderen Geräten).
+export function importBackup(text) {
+  const j = JSON.parse(text), list = Array.isArray(j) ? j : j.entries;
+  const arr = (v) => Array.isArray(v) ? v.map(String) : [];
+  const now = Date.now();
+  let n = 0;
+  for (const x of list || []) {
+    if (!x || !/^\d{4}-\d\d-\d\d$/.test(x.date)) continue;
+    const m = Math.round(+x.mood);
+    if (!(m >= 1 && m <= 10)) continue;
+    const who = x.who && typeof x.who === 'object' && !Array.isArray(x.who) ? Object.fromEntries(Object.entries(x.who).map(([a, b]) => [String(a), String(b)])) : {};
+    S.entries[x.date] = { date: x.date, mood: m, reasons: arr(x.reasons), props: arr(x.props), who, energy: +x.energy || 0, sleep: x.sleep == null || x.sleep === '' ? null : +x.sleep, emotions: arr(x.emotions), highlight: String(x.highlight || ''), note: String(x.note || ''), updated: now };
+    delete S.deleted[x.date];
+    n++;
+  }
+  if (j.settings && Array.isArray(j.settings.props)) { S.settings = Object.assign(copy(DEFAULTS), j.settings, { v: SETTINGS_VERSION }); S.setTs = now; }
+  save();
+  return n;
+}
+
+export const backupName = (ext) => `mood-${ext === 'csv' ? '' : 'backup-'}${today()}.${ext}`;

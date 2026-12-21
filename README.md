@@ -31,6 +31,7 @@ js/
   hooks.js             Verbindungsstellen zwischen Modulen (gegen Kreis-Importe)
   views/
     today.js           Ansicht „Heute“
+    moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern
     people.js          Karte „Mit wem?“ mit der Namensliste
     calendar.js        Ansicht „Kalender“
     stats.js           Ansicht „Statistik“ mit Verlaufskurve

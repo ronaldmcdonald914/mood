@@ -20,9 +20,9 @@
 //          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-19';
-import { copy, local, splitNames, today } from './util.js?v=20261221-19';
-import { hooks } from './hooks.js?v=20261221-19';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-20';
+import { copy, local, splitNames, today } from './util.js?v=20261221-20';
+import { hooks } from './hooks.js?v=20261221-20';
 
 export const S = { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };
@@ -86,13 +86,15 @@ export function deleteAll() {
 }
 
 // ---------- Momente (Notizen über den Tag) ----------
-export function addNote(date, text) {
-  const t = Date.now(), id = 'n-' + t.toString(36) + Math.random().toString(36).slice(2, 6);
-  S.notes[id] = { id, date, t, text, updated: t };
+// t = Zeitpunkt des Moments, beim Nachtragen früher als jetzt
+export function addNote(date, text, t = Date.now()) {
+  const now = Date.now(), id = 'n-' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+  S.notes[id] = { id, date, t, text, updated: now };
   S.dirty[id] = true;
   save();
   return id;
 }
+export function updateNote(id, change) { S.notes[id] = { ...S.notes[id], ...change, updated: Date.now() }; S.dirty[id] = true; save(); }
 export function deleteNote(id) { S.deleted[id] = Date.now(); delete S.notes[id]; S.dirty[id] = true; save(); }
 export const notesOf = (date) => Object.values(S.notes).filter((n) => n.date === date).sort((a, b) => a.t - b.t);
 // Alles vom Gerät entfernen (beim Abmelden). Einstellungen zurück auf Standard.

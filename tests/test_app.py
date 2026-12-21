@@ -340,6 +340,36 @@ def test_settings(b, url, gh):
     return a
 
 
+def test_moments_detail(b, url, gh):
+    """Über den Tag: nachtragen, Uhrzeit und Text ändern, löschen, auf anderes Gerät"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.account('register', 'aaron@example.com', 'passwort123'); a.skip_pin()
+    rows = lambda x: x.pg.evaluate("[...document.querySelectorAll('.tline li>button')].map(e=>[...e.children].map(c=>c.textContent))")
+    a.click('[data-act="prev"]'); assert not a.pg.locator('[data-mact="new"]').count(), 'Nachtragen erst in der Detailansicht'
+    a.click('[data-emo="Ruhig"]')                                       # noch ohne Bewertung: darf nicht verloren gehen
+    a.fill('#mtext', 'Angefangen'); a.click('[data-act="moments"]')     # nicht abgeschickter Text kommt mit
+    assert a.pg.input_value('#mdtext') == 'Angefangen'
+    a.fill('#mdtime', '18:30'); a.click('#mdform .btn')
+    a.click('[data-mact="new"]'); a.fill('#mdtime', '07:05'); a.fill('#mdtext', 'Früh <b>raus</b>'); a.click('#mdform .btn')
+    assert rows(a) == [['07:05', 'Früh <b>raus</b>'], ['18:30', 'Angefangen']], rows(a)
+    note = a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).notes).find(n=>n.text==='Angefangen')")
+    d = a.pg.evaluate("t=>{const x=new Date(t);return [x.getFullYear(),x.getMonth()+1,x.getDate()].map(v=>String(v).padStart(2,'0')).join('-')}", note['t'])
+    assert d == note['date'] and note['updated'] > note['t'], note      # liegt am bearbeiteten Tag
+    a.click('.tline li:nth-child(1)>button'); a.fill('#mdtime', '20:00'); a.fill('#mdtext', 'Spät'); a.click('#mdform .btn')
+    assert rows(a) == [['18:30', 'Angefangen'], ['20:00', 'Spät']], rows(a)
+    a.click('[data-mact="back"]')
+    assert a.pg.locator('#moments .bub').count() == 2 and a.pg.locator('[data-emo="Ruhig"].on').count(), 'Eingaben unter Heute verloren'
+    a.wait(3000)
+    c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin()
+    c.click('[data-act="prev"]'); c.click('[data-act="moments"]'); assert rows(c) == [['18:30', 'Angefangen'], ['20:00', 'Spät']], rows(c)
+    c.click('.tline li:nth-child(1)>button'); c.fill('#mdtext', 'Vom zweiten Gerät'); c.click('#mdform .btn')
+    c.click('.tline li:nth-child(2)>button'); c.click('[data-mact="del"]'); assert len(rows(c)) == 1; c.click('[data-mact="del"]'); c.wait(3000)
+    a.click('[data-act="moments"]'); a.resume()
+    assert rows(a) == [['18:30', 'Vom zweiten Gerät']], rows(a)
+    a.click('nav [data-tab="heute"]'); assert a.pg.locator('.dnav').count()
+    return a, c
+
+
 def test_people_kept(b, url, gh):
     """Personen bleiben nach dem Abwählen, auf anderen Geräten und bis man sie entfernt"""
     fb = FakeFirebase()
@@ -571,7 +601,7 @@ def test_backup(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'backup': test_backup}
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup}
 
 if __name__ == '__main__':
     url = start_server()

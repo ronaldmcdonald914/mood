@@ -1,11 +1,11 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-19';
-import { S, notesOf } from '../store.js?v=20261221-19';
-import { ui } from '../draft.js?v=20261221-19';
-import { asksWho, chipText } from './people.js?v=20261221-19';
-import { face, moodColor, moodText } from '../scale.js?v=20261221-19';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-19';
+import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-20';
+import { S, notesOf } from '../store.js?v=20261221-20';
+import { ui } from '../draft.js?v=20261221-20';
+import { asksWho, chipText } from './people.js?v=20261221-20';
+import { face, moodColor, moodText } from '../scale.js?v=20261221-20';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-20';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -49,7 +49,7 @@ export function renderToday() {
   <div class="hero">${face(d.mood)}<b>${d.mood ? `${d.mood}<span>/10</span> · ${MOOD_LABELS[d.mood]}` : '<span>Tippe eine Zahl</span>'}</b></div>
   <div class="nums">${nums}</div>
   ${why}
-  <div class="blk"><h2>Über den Tag</h2><div class="moments" id="moments">${renderMoments(k)}</div>
+  <div class="blk"><h2 class="mhead"><button data-act="moments">Über den Tag${ICON_NEXT}</button></h2><div class="moments" id="moments">${renderMoments(k)}</div>
   <form class="composer" id="mform"><textarea class="fld" id="mtext" rows="1" maxlength="1000" placeholder="Was ist gerade los?" aria-label="Neuer Moment"></textarea><button class="send" aria-label="Senden">${ICON_SEND}</button></form></div>
   <div class="blk"><h2>Eigenschaften des Tages</h2>${props}</div>
   <div class="blk"><h2>Energie <span>${d.energy ? ENERGY_LABELS[d.energy] : ''}</span></h2><div class="seg">${energy}</div></div>

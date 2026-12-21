@@ -1,10 +1,10 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { S, blank, putEntry, storage } from './store.js?v=20261221-19';
-import { $, copy, today } from './util.js?v=20261221-19';
+import { S, blank, putEntry, storage } from './store.js?v=20261221-20';
+import { $, copy, today } from './util.js?v=20261221-20';
 
 export const ui = {
-  tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen
+  tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen | momente
   page: '',            // Unterseite der Einstellungen
   date: today(),       // bearbeiteter Tag
   draft: null,         // Kopie des Eintrags, an der gerade getippt wird

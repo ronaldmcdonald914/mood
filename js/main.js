@@ -1,28 +1,29 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-19';
-import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-19';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-19';
-import { hooks } from './hooks.js?v=20261221-19';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-19';
-import * as account from './account.js?v=20261221-19';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-19';
-import { renderMoments, renderToday } from './views/today.js?v=20261221-19';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-19';
-import { renderCalendar } from './views/calendar.js?v=20261221-19';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-19';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-19';
-import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-19';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-19';
+import { KEYS, tier } from './config.js?v=20261221-20';
+import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-20';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-20';
+import { hooks } from './hooks.js?v=20261221-20';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-20';
+import * as account from './account.js?v=20261221-20';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-20';
+import { renderMoments, renderToday } from './views/today.js?v=20261221-20';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-20';
+import { closeMoments, handleMomentsClick, handleMomentsForm, momentsBusy, momentsOpen, openMoments, renderDayMoments } from './views/moments.js?v=20261221-20';
+import { renderCalendar } from './views/calendar.js?v=20261221-20';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-20';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-20';
+import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-20';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-20';
 
 const app = $('#app');
-const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings };
+const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings, momente: renderDayMoments };
 let chartObserver = null;
 
 // ---------- Zeichnen ----------
 function render() {
   chartObserver?.disconnect(); chartObserver = null;
-  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === (ui.tab === 'momente' ? 'heute' : ui.tab)));
   app.innerHTML = VIEWS[ui.tab]();
   const c = $('#chart');
   if (c) { chartObserver = new ResizeObserver(drawChart); chartObserver.observe(c); }
@@ -31,6 +32,7 @@ function render() {
 function refresh() {
   const typing = app.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
   if (isOpen()) { if (!typing) reSettings(); return; }
+  if (momentsOpen()) { if (!momentsBusy()) keepScroll(render); return; }
   if (ui.tab === 'heute') {
     if (ui.dirty || typing || peopleOpen()) { if ($('#moments')) $('#moments').innerHTML = renderMoments(ui.date); return; }
     loadDraft();
@@ -58,6 +60,7 @@ function toggleIn(arr, v, b) { const i = arr.indexOf(v); i < 0 ? arr.push(v) : a
 
 function handleAppClick(b, onNames) {
   const d = ui.draft, ds = b.dataset, a = ds.act;
+  if (ds.tab === 'heute' && momentsOpen()) { closeMoments(); return; }
   if (ds.tab) { flush(); if (ds.tab === 'heute' && ui.tab !== 'heute') loadDraft(); ui.tab = ds.tab; render(); scrollTo(0, 0); return; }
   if (ds.day) { goDay(ds.day); return; }
   if (ds.note) { ui.noteArm = ui.noteArm === ds.note ? null : ds.note; paintMoments(); return; }
@@ -91,6 +94,7 @@ function handleAppClick(b, onNames) {
     }
     case 'yprev': case 'ynext': ui.cal = [ui.cal[0] + (a === 'ynext' ? 1 : -1), ui.cal[1]]; keepScroll(render); break;
     case 'settings': flush(); openSettings(); break;
+    case 'moments': flush(); openMoments($('#mtext').value.trim()); break;
   }
 }
 
@@ -108,7 +112,7 @@ document.addEventListener('click', (e) => {
   const nd = e.target.closest('[data-ndel]');
   if (nd) { deleteNote(nd.dataset.ndel); ui.noteArm = null; paintMoments(); return; }
   const b = e.target.closest('button'); if (!b) return;
-  if (handleLockClick(b) || (accountOpen() && handleAccountClick(b)) || (isOpen() && handleSettingsClick(b))) return;
+  if (handleLockClick(b) || (accountOpen() && handleAccountClick(b)) || (isOpen() && handleSettingsClick(b)) || (momentsOpen() && handleMomentsClick(b))) return;
   handleAppClick(b, !!e.target.closest('.whos'));
 });
 // Langes Drücken auf eine Eigenschaft mit "mit wem?" öffnet die Personen (Tastatur: Pfeil nach unten)
@@ -121,6 +125,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
   if (f.id === 'mform') sendMoment();
+  else if (f.id === 'mdform') handleMomentsForm(f);
   else if (f.id === 'pform') handlePeopleForm();
   else if (f.id === 'aform') handleAccountForm(f);
   else if (f.id === 'kform') handleAccountSettingsForm(f);
@@ -145,6 +150,7 @@ addEventListener('keydown', (e) => {
   const p = e.key === 'ArrowDown' && e.target.dataset?.prop;
   if (p && asksWho(p) && !peopleOpen()) { e.preventDefault(); tapProp(p, true); return; }
   if (e.key === 'Escape' && peopleOpen()) { closePeople(); return; }
+  if (e.key === 'Escape' && momentsOpen()) { closeMoments(); return; }
   if (e.key === 'Escape' && isOpen() && !accountOpen()) settingsBack();
   // Am Computer sendet Enter den Moment (Umschalt+Enter = neue Zeile), am Handy der Senden-Knopf
   if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'mtext' && matchMedia('(hover: hover)').matches) { e.preventDefault(); sendMoment(); }

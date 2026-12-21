@@ -18,30 +18,31 @@ export const FIREBASE = { apiKey: 'AIzaSyBnvzBt0n3xTPNQMtK1-nRY4OCjDl3TaCs', pro
 // Früherer Online-Speicher auf GitHub. Wird nur noch einmalig beim Umzug gelesen.
 export const LEGACY_REPO = 'mood-daten';
 
-// Version der Standardlisten. Hochzählen, wenn sich DEFAULTS.props ändern soll
-// und bestehende Geräte die neuen Eigenschaften übernehmen sollen.
+// Version der Standardlisten. Nur hochzählen, wenn bestehende Geräte die neuen Eigenschaften übernehmen sollen:
+// Das ersetzt ihre selbst angepassten Listen! Ohne Hochzählen gelten geänderte DEFAULTS nur für neue Nutzer.
 export const SETTINGS_VERSION = 3;
 
 export const DEFAULTS = {
   v: SETTINGS_VERSION,
   props: [
-    { name: 'Schule und Arbeit', items: ['Schule', 'Lange Schule', 'Früh Schluss', 'Freistunde', 'Gelernt', 'Klausur geschrieben', 'Krank gemacht', 'Arbeiten', 'Ferien'] },
-    { name: 'Leute', items: ['Mit Freunden getroffen', 'Telefoniert', 'Function', 'Zeit allein'] },
-    { name: 'Sport und Körper', items: ['Gym', 'Joggen', 'Spazieren', 'Ausgeschlafen', 'Zu spät ins Bett', 'Gesund gegessen', 'Fast Food', 'Krank'] },
-    { name: 'Freizeit', items: ['Serie oder Film', 'Gelesen', 'Musik gehört', 'Draußen', 'Schach', 'Sudoku'] },
-    { name: 'Sonstiges', items: ['Viel am Handy', 'Wenig Handy', 'Gutes Wetter', 'Regen', 'Unterwegs', 'Geld ausgegeben', 'Alkohol', 'Energydrink', 'Abholen lassen', 'Zimmer aufgeräumt', 'Zuhause geblieben', 'Spät nach Hause'] },
+    { name: 'Schule und Arbeit', items: ['Schule', 'Arbeit', 'Gelernt', 'Prüfung', 'Frei'] },
+    { name: 'Leute', items: ['Mit Freunden getroffen', 'Gruppentreffen', 'Familie', 'Telefoniert', 'Smalltalk', 'Zeit allein'] },
+    { name: 'Sport und Körper', items: ['Gym', 'Fußball', 'Joggen', 'Spazieren', 'Ausgeschlafen', 'Gesund gegessen', 'Krank'] },
+    { name: 'Freizeit', items: ['Serie oder Film', 'Gelesen', 'Musik gehört', 'Gezockt', 'Draußen'] },
+    { name: 'Wetter', items: ['Sonnig', 'Bewölkt', 'Regen', 'Schnee'] },
+    { name: 'Sonstiges', items: ['Viel am Handy', 'Aufgeräumt', 'Unterwegs', 'Zuhause geblieben'] },
   ],
   // Bei diesen Eigenschaften erscheint "mit wem?"
-  who: ['Mit Freunden getroffen', 'Telefoniert', 'Function', 'Gym', 'Joggen', 'Spazieren'],
+  who: ['Mit Freunden getroffen', 'Gruppentreffen', 'Telefoniert', 'Smalltalk', 'Gym', 'Fußball', 'Joggen', 'Spazieren'],
   whoV: 1, // Gym, Joggen, Spazieren sind schon ergänzt (siehe upgradeWho in store.js)
-  bad: ['Stress', 'Schlechte Note', 'Zu viel Schule', 'Streit', 'Ärger zu Hause', 'Einsam gefühlt', 'Zu wenig Schlaf', 'Krank oder Schmerzen', 'Langeweile', 'Unproduktiv', 'Überfordert', 'Enttäuscht worden', 'Zu viel Handy', 'Schlechtes Wetter', 'Sport lief schlecht', 'Sorgen gemacht'],
-  good: ['Zeit mit Freunden', 'Gute Note', 'Etwas geschafft', 'Sport gemacht', 'Ausgeschlafen', 'Entspannt', 'Etwas Neues erlebt', 'Gelacht', 'Zeit mit Familie', 'Hobby genossen', 'Gutes Wetter', 'Komplimente bekommen', 'Produktiv', 'Gutes Essen', 'Frei gehabt'],
-  emotions: ['Glücklich', 'Ruhig', 'Dankbar', 'Motiviert', 'Stolz', 'Verliebt', 'Gestresst', 'Müde', 'Genervt', 'Traurig', 'Ängstlich', 'Einsam', 'Gelangweilt', 'Wütend'],
+  bad: ['Stress', 'Streit', 'Zu wenig Schlaf', 'Krank', 'Einsam gefühlt', 'Langeweile', 'Überfordert', 'Sorgen gemacht'],
+  good: ['Zeit mit Freunden', 'Zeit mit Familie', 'Etwas geschafft', 'Sport gemacht', 'Ausgeschlafen', 'Entspannt', 'Gelacht', 'Gutes Essen'],
+  emotions: ['Glücklich', 'Ruhig', 'Dankbar', 'Motiviert', 'Stolz', 'Gestresst', 'Müde', 'Genervt', 'Traurig', 'Einsam'],
 };
 
 // Auswahl "mit wem?": Eintrag für "ohne andere" und Eigenschaften, bei denen er nicht angeboten wird
 export const ALONE = 'Alleine';
-export const NEVER_ALONE = ['Mit Freunden getroffen', 'Telefoniert', 'Function'];
+export const NEVER_ALONE = ['Mit Freunden getroffen', 'Gruppentreffen', 'Telefoniert', 'Smalltalk', 'Function'] /* Function: frühere Standardliste */;
 
 // Schlüssel im Browser-Speicher (localStorage). Nicht umbenennen, sonst sind
 // gespeicherte Daten auf den Geräten nicht mehr auffindbar.

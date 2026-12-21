@@ -292,7 +292,7 @@ def test_people_press(b, url, gh):
         x, y = r['x'] + 18, r['y'] + 19
         a.pg.mouse.move(x, y); a.pg.mouse.down(); a.pg.mouse.move(x, y - dy); a.wait(ms); a.pg.mouse.up(); a.wait(300)
     close = lambda: (a.pg.keyboard.press('Escape'), a.wait(300))
-    for p, alone in (('Function', 0), ('Spazieren', 1)):
+    for p, alone in (('Gruppentreffen', 0), ('Spazieren', 1)):
         a.click(f'[data-prop="{p}"]'); a.wait(300)
         assert a.pg.locator('#who [data-pers="Alleine"]').count() == alone, p
         a.pg.keyboard.press('Escape'); a.wait(300)
@@ -311,7 +311,7 @@ def test_people_press(b, url, gh):
     hold(700, dy=60); assert is_on() and not is_open(), 'Wischen zählt als langes Drücken'
     word(); a.wait(300); assert not is_on()
     hold(700); assert is_on() and is_open(), 'Langes Drücken schaltet nicht ein'
-    close(); a.pg.click('[data-prop="Schach"]', delay=700); a.wait(200); assert not is_open()  # ohne "mit wem?" normal
+    close(); a.pg.click('[data-prop="Gelesen"]', delay=700); a.wait(200); assert not is_open()  # ohne "mit wem?" normal
     return a
 
 
@@ -333,13 +333,13 @@ def test_settings(b, url, gh):
     a.fill('form[data-add] input', 'Gitarre'); a.pg.keyboard.press('Enter')
     a.fill('[data-rename] input', 'Freizeit'); a.pg.keyboard.press('Enter'); assert 'gibt es schon' in a.text('#cmsg')
     a.fill('[data-rename] input', 'Hobbys'); a.pg.keyboard.press('Enter'); assert title() == 'Hobbys'
-    assert props()[-1] == {'name': 'Hobbys', 'items': ['Gitarre']} and len(props()) == 6, props()
+    assert props()[-1] == {'name': 'Hobbys', 'items': ['Gitarre']} and len(props()) == 7, props()
     a.close_settings(); a.click('nav [data-tab="heute"]')
     assert 'Hobbys' in a.text('#app'); a.click('[data-mood="7"]'); a.click('[data-prop="Gitarre"]'); a.wait(700)
 
-    a.pg.reload(); a.wait(500); a.settings('eigenschaften'); a.click('[data-page="p5"]')
-    a.click('[data-act="catdel"]'); assert len(props()) == 6, 'Löschen ohne Rückfrage'
-    a.click('[data-act="catdel"]'); assert title() == 'Eigenschaften' and len(props()) == 5
+    a.pg.reload(); a.wait(500); a.settings('eigenschaften'); a.click('[data-page="p6"]')
+    a.click('[data-act="catdel"]'); assert len(props()) == 7, 'Löschen ohne Rückfrage'
+    a.click('[data-act="catdel"]'); assert title() == 'Eigenschaften' and len(props()) == 6
     a.click('nav [data-tab="heute"]'); assert 'Hobbys' not in a.text('#app')
     a.click('nav [data-tab="tagebuch"]'); assert 'Gitarre' in a.text('#jlist'), 'Gelöschte Kategorie ändert alte Tage'
     return a
@@ -688,6 +688,24 @@ def test_notebook(b, url, gh):
     return a
 
 
+def test_defaults(b, url, gh):
+    """Neue Nutzer bekommen die neuen Standardlisten, angepasste Listen auf alten Geräten bleiben"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate
+    cats = ev("[...document.querySelectorAll('#app .cat')].map(e=>e.textContent)")
+    assert cats == ['Schule und Arbeit', 'Leute', 'Sport und Körper', 'Freizeit', 'Wetter', 'Sonstiges'], cats
+    props = ev("[...document.querySelectorAll('[data-prop]')].map(e=>e.dataset.prop)")
+    assert len(props) == len(set(props)) and not {'Function', 'Alkohol', 'Schach', 'Sudoku', 'Energydrink'} & set(props), props
+    assert ev("(i=>[...document.querySelectorAll('[data-prop]')].filter(e=>i.includes(e.dataset.prop)&&e.hasAttribute('aria-haspopup')).length)(['Smalltalk','Gruppentreffen'])") == 2
+    a.click('[data-prop="Smalltalk"]'); a.wait(300); assert 'Alleine' not in a.text('#who'); a.pg.keyboard.press('Escape')
+    # Gerät mit eigenen Listen und altem Eintrag
+    ev("""()=>{const d=new Date(Date.now()-864e5).toISOString().slice(0,10);localStorage.setItem('mood10.v1',JSON.stringify({entries:{[d]:{date:d,mood:7,reasons:[],props:['Function'],who:{Function:'Lena'},energy:0,sleep:null,emotions:['Verliebt'],note:'',updated:1}},
+      settings:{v:3,whoV:1,props:[{name:'Meins',items:['Function','Bouldern']}],who:['Function'],bad:['A'],good:['B'],emotions:['Verliebt']},setTs:5}));localStorage.removeItem('mood10.entwuerfe')}""")
+    a.pg.reload(); a.wait(500)
+    assert ev("[...document.querySelectorAll('[data-prop],[data-emo]')].map(e=>e.dataset.prop||e.dataset.emo)") == ['Function', 'Bouldern', 'Verliebt']
+    a.click('nav [data-tab="tagebuch"]'); assert 'Function (Lena)' in a.text('#jlist')
+    return a
+
+
 def test_backup(b, url, gh):
     """Backup herunterladen und wieder einlesen"""
     a = App(b, url, gh); a.skip_pin()
@@ -704,7 +722,7 @@ def test_backup(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook}
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults}
 
 if __name__ == '__main__':
     url = start_server()

@@ -1,4 +1,6 @@
-// Kleine Hilfsfunktionen ohne Abhängigkeiten.
+// Kleine Hilfsfunktionen.
+
+import { ALONE } from './config.js?v=20261221-6';
 
 export const $ = (sel) => document.querySelector(sel);
 
@@ -24,7 +26,8 @@ export const copy = (o) => JSON.parse(JSON.stringify(o));
 export const stable = (o) => Array.isArray(o) ? '[' + o.map(stable).join(',') + ']'
   : o && typeof o === 'object' ? '{' + Object.keys(o).sort().map((k) => JSON.stringify(k) + ':' + stable(o[k])).join(',') + '}'
   : JSON.stringify(o);
-export const splitNames = (v) => String(v).split(',').map((x) => x.trim()).filter(Boolean);
+// 'Lena, Max' -> ['Lena', 'Max']; "allein" in jeder Schreibweise wird zu ALONE
+export const splitNames = (v) => String(v).split(',').map((x) => x.trim()).filter(Boolean).map((x) => /^alleine?$/i.test(x) ? ALONE : x);
 
 // ---------- Browser ----------
 export function local(keyName, value) {

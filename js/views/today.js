@@ -1,10 +1,11 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-5';
-import { S, knownNames, notesOf } from '../store.js?v=20261221-5';
-import { ui } from '../draft.js?v=20261221-5';
-import { face, moodColor, moodText } from '../scale.js?v=20261221-5';
-import { addDays, esc, fLong, hours, splitNames, today } from '../util.js?v=20261221-5';
+import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-6';
+import { S, notesOf } from '../store.js?v=20261221-6';
+import { ui } from '../draft.js?v=20261221-6';
+import { asksWho, chipText } from './people.js?v=20261221-6';
+import { face, moodColor, moodText } from '../scale.js?v=20261221-6';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-6';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -25,26 +26,11 @@ export const chips = (list, selected, field) => list.map((x) => {
   return `<button class="chip${on ? ' on' : ''}" data-${field}="${esc(x)}" aria-pressed="${on}">${esc(x)}</button>`;
 }).join('');
 
-// "Mit wem?": Namen als große Schrift zum Antippen, neue Namen direkt dahinter eintippen
-const WHO_MAX = 8; // so viele Namen ohne "weitere"
-export const whoName = (prop, name, on) => `<button class="pers${on ? ' on' : ''}" data-pers="${esc(name)}" data-for="${esc(prop)}" aria-pressed="${on}"><span>${esc(name)}</span></button>`;
-function whoBox(prop, d) {
-  const all = knownNames(prop, d), sel = splitNames((d.who || {})[prop] || '');
-  const shown = ui.whoAll ? all : all.filter((x, i) => i < WHO_MAX || sel.includes(x));
-  const more = all.length - shown.length;
-  return `<div class="whobox" role="group" aria-label="${esc(prop)}, mit wem?" style="--c:${d.mood ? moodColor(d.mood) : 'var(--ink)'}"><div class="cat">${esc(prop)}, mit wem?</div>
-    <div class="names">${shown.map((x) => whoName(prop, x, sel.includes(x))).join('')}<form class="persadd" data-whoform="${esc(prop)}"><input data-whonew="${esc(prop)}" maxlength="60" placeholder="${all.length ? 'Neuer Name' : 'Name'}" aria-label="${esc(prop)}: neuer Name" autocomplete="off" autocapitalize="words" enterkeyhint="done"></form></div>
-    ${more ? `<button class="lk more" data-act="whoall">${more} weitere</button>` : ''}</div>`;
-}
-
-// Eigenschaften-Chips; bei "mit wem?"-Eigenschaften steht die Namensauswahl direkt darunter
-function propChips(items, d) {
-  return items.map((x) => {
-    const on = d.props.includes(x);
-    const h = `<button class="chip${on ? ' on' : ''}" data-prop="${esc(x)}" aria-pressed="${on}">${esc(x)}</button>`;
-    return on && (S.settings.who || []).includes(x) ? h + whoBox(x, d) : h;
-  }).join('');
-}
+// Eigenschaften-Chips; bei "mit wem?"-Eigenschaften stehen die gewählten Namen klein dahinter
+const propChips = (items, d) => items.map((x) => {
+  const on = d.props.includes(x);
+  return `<button class="chip${on ? ' on' : ''}" data-prop="${esc(x)}" aria-pressed="${on}"${asksWho(x) ? ' aria-haspopup="dialog"' : ''}>${chipText(x, d)}</button>`;
+}).join('');
 
 export function renderToday() {
   const d = ui.draft, k = ui.date, t = today(), tr = tier(d.mood);

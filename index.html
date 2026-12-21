@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/figtree-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css?v=20261221-5">
+<link rel="stylesheet" href="css/app.css?v=20261221-6">
 </head>
 <body>
 
@@ -31,6 +31,10 @@
   <button data-tab="statistik"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistik</button>
   <button data-tab="tagebuch"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>Tagebuch</button>
 </div></nav>
+
+<!-- Karte "Mit wem?" (js/views/people.js) -->
+<div id="whoback"></div>
+<div id="who" role="dialog" aria-label="Mit wem?"></div>
 
 <!-- Sperrbildschirm für die PIN (js/lock.js) -->
 <div class="lock" id="lock" role="dialog" aria-modal="true" aria-label="PIN-Sperre" hidden>
@@ -59,6 +63,6 @@
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Einstellungen"><div class="sheet" id="sheet"></div></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
-<script type="module" src="js/main.js?v=20261221-5"></script>
+<script type="module" src="js/main.js?v=20261221-6"></script>
 </body>
 </html>

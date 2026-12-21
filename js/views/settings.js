@@ -1,13 +1,13 @@
 // Einstellungen: Konto, Listen bearbeiten, PIN, Backup.
 
-import { BAD, GOOD } from '../config.js?v=20261221-5';
-import { S, backupName, deleteAll, exportBackup, exportCsv, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-5';
-import { loadDraft, ui } from '../draft.js?v=20261221-5';
-import { hooks } from '../hooks.js?v=20261221-5';
-import { lock, showLock, disablePin } from '../lock.js?v=20261221-5';
-import * as account from '../account.js?v=20261221-5';
-import { showAccount } from './account.js?v=20261221-5';
-import { $, download, esc } from '../util.js?v=20261221-5';
+import { BAD, GOOD } from '../config.js?v=20261221-6';
+import { S, backupName, deleteAll, exportBackup, exportCsv, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-6';
+import { loadDraft, ui } from '../draft.js?v=20261221-6';
+import { hooks } from '../hooks.js?v=20261221-6';
+import { lock, showLock, disablePin } from '../lock.js?v=20261221-6';
+import * as account from '../account.js?v=20261221-6';
+import { showAccount } from './account.js?v=20261221-6';
+import { $, download, esc } from '../util.js?v=20261221-6';
 
 // Zustand nur für dieses Blatt
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false };

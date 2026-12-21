@@ -2,11 +2,11 @@
 // Geräte, die damit verbunden waren, holen beim Anmelden einmal den letzten Stand
 // von dort ab. Danach wird die alte Verbindung vom Gerät gelöscht.
 
-import { KEYS } from './config.js?v=20261221-5';
-import { S } from './store.js?v=20261221-5';
-import { decrypt, importKey } from './crypto.js?v=20261221-5';
-import { getJson } from './github.js?v=20261221-5';
-import { local } from './util.js?v=20261221-5';
+import { KEYS } from './config.js?v=20261221-6';
+import { S, upgradeWho } from './store.js?v=20261221-6';
+import { decrypt, importKey } from './crypto.js?v=20261221-6';
+import { getJson } from './github.js?v=20261221-6';
+import { local } from './util.js?v=20261221-6';
 
 export async function legacyPull() {
   let old = null;
@@ -21,7 +21,7 @@ export async function legacyPull() {
       if ((r.updated || 0) > (S.deleted[k] || 0) && (!l || (r.updated || 0) > (l.updated || 0))) S.entries[k] = r;
     }
     for (const k in S.deleted) if (S.entries[k] && (S.entries[k].updated || 0) <= S.deleted[k]) delete S.entries[k];
-    if (R.settings && (R.setTs || 0) > (S.setTs || 0)) { S.settings = R.settings; S.setTs = R.setTs; }
+    if (R.settings && (R.setTs || 0) > (S.setTs || 0)) { S.settings = upgradeWho(R.settings); S.setTs = R.setTs; }
   }
   for (const k of [KEYS.sync, KEYS.joinAsked, KEYS.mail]) local(k, null);
   return true;

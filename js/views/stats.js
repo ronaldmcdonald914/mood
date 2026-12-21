@@ -1,10 +1,10 @@
 // Ansicht "Statistik": Kennzahlen, Verlauf und Zusammenhänge.
 
-import { BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261221-5';
-import { S, sortedKeys } from '../store.js?v=20261221-5';
-import { ui } from '../draft.js?v=20261221-5';
-import { moodColor } from '../scale.js?v=20261221-5';
-import { $, addDays, daysBetween, esc, num, parse, splitNames, today } from '../util.js?v=20261221-5';
+import { ALONE, BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261221-6';
+import { S, sortedKeys } from '../store.js?v=20261221-6';
+import { ui } from '../draft.js?v=20261221-6';
+import { moodColor } from '../scale.js?v=20261221-6';
+import { $, addDays, daysBetween, esc, num, parse, splitNames, today } from '../util.js?v=20261221-6';
 
 // Einträge im gewählten Zeitraum (ui.range Tage bis heute, 0 = alle)
 function inRange() {
@@ -49,7 +49,7 @@ function people(list) {
   const byName = {};
   list.forEach((e) => {
     const seen = new Set();
-    Object.values(e.who || {}).forEach((v) => splitNames(v).forEach((x) => seen.add(x)));
+    Object.values(e.who || {}).forEach((v) => splitNames(v).forEach((x) => x !== ALONE && seen.add(x)));
     seen.forEach((x) => (byName[x] = byName[x] || []).push(e));
   });
   return Object.entries(byName).sort((a, b) => b[1].length - a[1].length).slice(0, 10)

@@ -7,12 +7,12 @@
 // Ablauf einer Synchronisierung: neue Dokumente vom Server holen und einarbeiten
 // (neuester Stand pro Tag gewinnt), danach alles hochladen, was in S.dirty steht.
 
-import { KEYS } from './config.js?v=20261221-5';
-import { S, saveLocal, clearLocal, markAllDirty } from './store.js?v=20261221-5';
-import { hooks } from './hooks.js?v=20261221-5';
-import { $, local } from './util.js?v=20261221-5';
-import * as fb from './firebase.js?v=20261221-5';
-import { legacyPull } from './legacy.js?v=20261221-5';
+import { KEYS } from './config.js?v=20261221-6';
+import { S, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261221-6';
+import { hooks } from './hooks.js?v=20261221-6';
+import { $, local } from './util.js?v=20261221-6';
+import * as fb from './firebase.js?v=20261221-6';
+import { legacyPull } from './legacy.js?v=20261221-6';
 
 export const configured = fb.configured;
 export let session = null;
@@ -38,7 +38,7 @@ function applyRemote(docs) {
   for (const d of docs) {
     if (d.srv && later(d.srv, S.srv)) S.srv = d.srv;
     if (d.id === 'settings') {
-      if (d.updated > (S.setTs || 0)) { try { S.settings = JSON.parse(d.json); S.setTs = d.updated; delete S.dirty.settings; changed = true; } catch (e) { /* kaputtes Dokument */ } }
+      if (d.updated > (S.setTs || 0)) { try { S.settings = upgradeWho(JSON.parse(d.json)); S.setTs = d.updated; delete S.dirty.settings; changed = true; } catch (e) { /* kaputtes Dokument */ } }
       continue;
     }
     const k = d.id, box = k.startsWith('n-') ? S.notes : S.entries; // Moment oder Tag

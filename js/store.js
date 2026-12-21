@@ -16,12 +16,18 @@
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-5';
-import { copy, local, splitNames, today } from './util.js?v=20261221-5';
-import { hooks } from './hooks.js?v=20261221-5';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-6';
+import { copy, local, splitNames, today } from './util.js?v=20261221-6';
+import { hooks } from './hooks.js?v=20261221-6';
 
 export const S = { entries: {}, notes: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };
+
+// Einmalig: "mit wem?" auch bei Gym, Joggen, Spazieren fragen. Eigene Listen bleiben unverändert.
+export function upgradeWho(s) {
+  if (s && !s.whoV) { s.who = [...new Set([...(s.who || DEFAULTS.who), 'Gym', 'Joggen', 'Spazieren'])]; s.whoV = 1; }
+  return s;
+}
 
 // ---------- Laden (mit Umstellung älterer Datenstände) ----------
 function load() {
@@ -37,7 +43,7 @@ function load() {
   S.srv = j.srv || null;
   if (j.settings) {
     const old = j.settings.v !== SETTINGS_VERSION;
-    S.settings = Object.assign(copy(DEFAULTS), j.settings);
+    S.settings = Object.assign(copy(DEFAULTS), upgradeWho(j.settings));
     if (old) { // neue Standard-Eigenschaften übernehmen
       S.settings.props = copy(DEFAULTS.props);
       S.settings.who = [...DEFAULTS.who];
@@ -84,20 +90,22 @@ export function clearLocal() { Object.assign(S, { entries: {}, notes: {}, delete
 // Alle Daten auf diesem Gerät als "noch hochzuladen" markieren
 export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.notes) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
 
-// Namen zur Auswahl bei "mit wem?": zuerst die, mit denen man genau das am häufigsten macht.
+// Namen zur Auswahl bei "mit wem?": zuerst die, mit denen man genau das am häufigsten macht,
+// danach die übrigen. "Alleine" ist nur dabei, wenn man genau das schon alleine gemacht hat.
 // Der bearbeitete Tag zählt nicht mit, sonst springt die Reihenfolge beim Antippen; seine neuen Namen stehen am Ende.
 export function knownNames(prop, draft) {
   const n = new Map();
   for (const e of Object.values(S.entries)) {
     if (e.date === draft.date) continue;
     for (const [p, v] of Object.entries(e.who || {})) for (const x of splitNames(v)) {
+      if (x === ALONE && p !== prop) continue;
       const c = n.get(x) || [0, 0];
       if (p === prop) c[0]++;
       c[1]++; n.set(x, c);
     }
   }
   const list = [...n].sort(([a, x], [b, y]) => y[0] - x[0] || y[1] - x[1] || a.localeCompare(b, 'de')).map(([x]) => x);
-  return [...new Set([...list, ...Object.values(draft.who || {}).flatMap(splitNames)])];
+  return [...new Set([...list, ...Object.values(draft.who || {}).flatMap(splitNames).filter((x) => x !== ALONE)])];
 }
 
 // Liste in den Einstellungen anhand ihres Pfads: 'p0'…'p4' = Eigenschaften-Gruppe, sonst 'bad', 'good', 'emotions'
@@ -137,7 +145,7 @@ export function importBackup(text) {
     S.notes[x.id] = { id: x.id, date: x.date, t: +x.t || now, text: String(x.text), updated: now };
     delete S.deleted[x.id]; S.dirty[x.id] = true;
   }
-  if (j.settings && Array.isArray(j.settings.props)) { S.settings = Object.assign(copy(DEFAULTS), j.settings, { v: SETTINGS_VERSION }); S.setTs = now; S.dirty.settings = true; }
+  if (j.settings && Array.isArray(j.settings.props)) { S.settings = Object.assign(copy(DEFAULTS), upgradeWho(j.settings), { v: SETTINGS_VERSION }); S.setTs = now; S.dirty.settings = true; }
   save();
   return n;
 }

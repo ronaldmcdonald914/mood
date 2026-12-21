@@ -162,6 +162,7 @@ class App:
             for host in ('identitytoolkit', 'securetoken', 'firestore'):
                 self.ctx.route(f'https://{host}.googleapis.com/**', fb.handle)
         self.pg = self.ctx.new_page()
+        self.pg.set_default_timeout(10000)  # Fehlschläge schneller melden
         self.errors = []
         self.pg.on('pageerror', lambda e: self.errors.append(str(e)))
         self.pg.goto(url)
@@ -205,10 +206,9 @@ def test_entry(b, url, gh):
     assert a.visible('.why'), 'Gründe-Kasten fehlt bei schlechtem Tag'
     a.click('[data-rsn="Stress"]')
     a.click('[data-prop="Telefoniert"]'); a.wait(100)
-    assert a.pg.evaluate("document.activeElement.dataset.whonew") == 'Telefoniert', 'Namensfeld bekommt keinen Fokus'
-    order = a.pg.evaluate("[...document.querySelector('.whobox').parentElement.children].map(e=>e.dataset.prop||'BOX')")
-    assert order[order.index('Telefoniert') + 1] == 'BOX', 'Namensfeld steht nicht direkt unter der Option'
-    a.pg.keyboard.type('Lena, Max'); a.pg.keyboard.press('Enter'); a.wait(800)
+    assert a.pg.evaluate("document.activeElement.id") == 'pnew', 'Namensfeld bekommt keinen Fokus'
+    a.pg.keyboard.type('Lena, Max'); a.pg.keyboard.press('Enter'); a.pg.keyboard.press('Escape'); a.wait(800)
+    assert 'Lena, Max' in a.text('[data-prop="Telefoniert"]')
     a.pg.reload(); a.wait(500)
     e = a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries)[0]")
     assert e['mood'] == 3 and e['reasons'] == ['Stress'] and e['who']['Telefoniert'] == 'Lena, Max', e
@@ -219,29 +219,49 @@ def test_entry(b, url, gh):
 
 
 def test_people(b, url, gh):
-    """Mit wem: Namen antippen, neue eintippen, häufigste zuerst, nichts geht verloren"""
+    """Mit wem: Karte, Reihenfolge pro Aktivität, Alleine, neue Namen, Entfernen, alte Einstellungen"""
     a = App(b, url, gh); a.skip_pin()
-    a.pg.evaluate("""()=>{const d={entries:{}};const who=[{Telefoniert:'Mama, Lena'},{Telefoniert:'Mama'},{Function:'Zoe, Lena'},{Function:'Zoe, <b>X</b>'},{Function:'Zoe, A, B, C, D, E, F'}];
+    a.pg.evaluate("""()=>{const d={entries:{},settings:{v:3,who:['Telefoniert','Schach'],props:[{name:'X',items:['Telefoniert','Gym','Schach','Meins']}]}};
+      const who=[{Telefoniert:'Mama, Lena'},{Telefoniert:'Mama'},{Gym:'allein'},{Gym:'Alleine'},{Gym:'Zoe, <b>X</b>'},{Schach:'A, B, C, D, E, F'}];
       who.forEach((w,i)=>{const k='2026-01-0'+(i+1);d.entries[k]={date:k,mood:7,reasons:[],props:Object.keys(w),who:w,energy:0,sleep:null,emotions:[],highlight:'',note:'',updated:1}});
       localStorage.setItem('mood10.v1',JSON.stringify(d))}""")
     a.pg.reload(); a.wait(500); a.skip_pin()
-    names = lambda: a.pg.evaluate("[...document.querySelectorAll('.pers')].map(e=>e.dataset.pers)")
-    who = lambda: a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries).find(e=>e.date>'2026-01-09').who")
-    a.click('[data-mood="8"]'); a.click('[data-prop="Telefoniert"]'); a.wait(100)
-    assert names()[:3] == ['Mama', 'Lena', 'Zoe'], names()
-    assert len(names()) == 8 and a.pg.evaluate("document.activeElement.tagName") != 'INPUT'
-    a.click('[data-act="whoall"]'); assert len(names()) == 10 and '<b>X</b>' in names()
-    a.click('[data-pers="Zoe"]'); a.click('[data-pers="Mama"]'); a.click('[data-pers="Zoe"]')
-    a.fill('[data-whonew]', 'lena'); a.pg.keyboard.press('Enter')  # bekannter Name, andere Schreibweise
-    a.fill('[data-whonew]', 'Tom'); a.click('[data-energy="3"]')   # ohne Enter weitergetippt
-    a.wait(800)
-    assert who() == {'Telefoniert': 'Mama, Lena, Tom'}, who()
-    assert names().count('Lena') == 1 and a.pg.evaluate("document.querySelectorAll('.pers.on').length") == 3
-    a.fill('[data-whonew]', 'Kim'); a.background(); a.wait(100)    # App verlassen
-    assert who()['Telefoniert'].endswith('Tom, Kim'), who()
-    for n in ('Mama', 'Lena', 'Tom', 'Kim'): a.click(f'[data-pers="{n}"]')
-    a.wait(800)
-    assert who() == {}, who()
+    names = lambda: a.pg.evaluate("[...document.querySelectorAll('#who [data-pers]')].map(e=>e.dataset.pers)")
+    on = lambda: a.pg.evaluate("[...document.querySelectorAll('#who .on')].map(e=>e.dataset.pers)")
+    is_open = lambda: a.pg.evaluate("document.body.classList.contains('picking')")
+    entry = lambda: a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries).find(e=>e.date>'2026-01-09')")
+    prop = lambda p: a.click(f'[data-prop="{p}"]')
+    pers = lambda n: a.click(f'[data-pers="{n}"]')
+    a.click('[data-mood="8"]')
+    s = a.pg.evaluate("import(document.querySelector('script[type=module]').src.replace('main.js','store.js')).then(m=>m.S.settings)")
+    assert s['who'] == ['Telefoniert', 'Schach', 'Gym', 'Joggen', 'Spazieren'] and s['props'][0]['items'][-1] == 'Meins', s
+
+    prop('Telefoniert'); a.wait(300)
+    assert is_open() and names()[:2] == ['Mama', 'Lena'] and 'Alleine' not in names() and len(names()) == 5, names()
+    assert a.pg.evaluate("document.activeElement.id") != 'pnew', 'Tastatur geht unnötig auf'
+    a.click('[data-pact="all"]'); assert len(names()) == 10 and '<b>X</b>' in names(), names()
+    pers('Zoe'); pers('Mama'); pers('Zoe')
+    a.fill('#pnew', 'lena'); a.pg.keyboard.press('Enter')   # bekannter Name, andere Schreibweise
+    a.fill('#pnew', 'Tom'); a.pg.mouse.click(385, 100); a.wait(800)  # daneben getippt, ohne Enter
+    assert not is_open() and entry()['who'] == {'Telefoniert': 'Mama, Lena, Tom'}, entry()
+    assert 'Mama, Lena +1' in a.text('[data-prop="Telefoniert"]')
+
+    prop('Gym'); a.wait(300)
+    assert names()[0] == 'Alleine' and names().count('Alleine') == 1, names()  # am häufigsten alleine
+    pers('Zoe'); pers('Alleine'); assert on() == ['Alleine'], on()
+    pers('Zoe'); assert on() == ['Zoe'], on()
+    pers('Alleine'); a.fill('#pnew', 'Kim'); a.background(); a.wait(100)       # App verlassen
+    assert entry()['who']['Gym'] == 'Kim' and not is_open(), entry()
+
+    prop('Schach'); a.wait(300)
+    assert names()[0] == 'A' and names()[-1] == 'Alleine', names()             # noch nie alleine: ganz unten
+    a.click('[data-pact="remove"]'); a.wait(800)
+    assert not is_open() and entry()['props'] == ['Telefoniert', 'Gym'], entry()
+    prop('Gym'); a.wait(300); pers('Kim'); pers('Alleine'); a.pg.keyboard.press('Escape'); a.wait(800)
+    assert entry()['who']['Gym'] == 'Alleine'
+    a.click('nav [data-tab="statistik"]'); a.wait(300)
+    people = a.text('#app').split('Mit wem du Zeit verbringst')[1]
+    assert 'Mama' in people and 'Alleine' not in people, 'Alleine zählt als Person'
     return a
 
 
@@ -402,7 +422,7 @@ def test_moments(b, url, gh):
 def test_backup(b, url, gh):
     """Backup herunterladen und wieder einlesen"""
     a = App(b, url, gh); a.skip_pin()
-    a.click('[data-mood="7"]'); a.click('[data-prop="Gym"]'); a.wait(700)
+    a.click('[data-mood="7"]'); a.click('[data-prop="Gym"]'); a.pg.keyboard.press('Escape'); a.wait(700)
     a.click('[data-act="settings"]')
     with a.pg.expect_download() as dl: a.click('[data-act="backup"]')
     path = dl.value.path()

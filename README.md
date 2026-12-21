@@ -30,6 +30,7 @@ js/
   hooks.js             Verbindungsstellen zwischen Modulen (gegen Kreis-Importe)
   views/
     today.js           Ansicht „Heute“
+    people.js          Karte „Mit wem?“ mit der Namensliste
     calendar.js        Ansicht „Kalender“
     stats.js           Ansicht „Statistik“ mit Verlaufskurve
     journal.js         Ansicht „Tagebuch“
@@ -50,7 +51,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
   entries:  { "2026-12-20": { date, mood, reasons[], props[], who{}, energy, sleep, emotions[], highlight, note, updated } },
   notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Chat-Blasen, Zeitleiste im Tagebuch)
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage (für die Synchronisierung)
-  settings: { v, props:[{name, items[]}], who[], bad[], good[], emotions[] },
+  settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[] },
   setTs:    1766200000000,                      // letzte Änderung an settings
   owner:    "uid" | null,                       // Konto, zu dem die Daten gehören
   dirty:    { "2026-12-20": true, "settings": true }, // noch hochzuladen
@@ -60,7 +61,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 
 - `mood` 1–10, `energy` 0–5 (0 = nicht eingetragen), `sleep` Stunden oder `null`
 - `who` ordnet einer Eigenschaft Namen zu, z. B. `{ "Telefoniert": "Lena, Max" }`
-  (Auswahl in `whoBox()` in `views/today.js`, Reihenfolge nach Häufigkeit in `knownNames()`)
+  oder `{ "Gym": "Alleine" }`. Alle Eigenschaften teilen sich die Namen, sortiert wird pro Eigenschaft nach Häufigkeit (`knownNames()`)
 - `updated` ist der Zeitstempel der letzten Änderung. Bei der Synchronisierung gewinnt pro Tag der neueste Stand.
 
 Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.

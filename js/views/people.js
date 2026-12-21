@@ -1,0 +1,129 @@
+// "Mit wem?": kleine Karte unter der angetippten Eigenschaft mit der Namensliste.
+//
+// Alle Aktivitäten teilen sich einen Namensvorrat, aber jede hat ihre eigene Reihenfolge
+// (häufigste zuerst). "Alleine" ist ein Name wie jeder andere und rückt genauso nach oben.
+// Gespeichert wird ein Text pro Eigenschaft: who['Gym'] = 'Lena, Max' oder 'Alleine'.
+
+import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-6';
+import { S, knownNames } from '../store.js?v=20261221-6';
+import { changed, ui } from '../draft.js?v=20261221-6';
+import { moodColor } from '../scale.js?v=20261221-6';
+import { $, esc, splitNames } from '../util.js?v=20261221-6';
+
+const MAX = 5; // so viele Namen ohne "weitere"
+const NAV = 80; // Platz für die Navigation unten
+let prop = null, all = false, above = false;
+
+export const asksWho = (p) => (S.settings.who || []).includes(p);
+export const peopleOpen = () => prop != null;
+const chosen = (p, d = ui.draft) => splitNames((d.who || {})[p] || '');
+const chip = () => document.querySelector(`#app [data-prop="${CSS.escape(prop)}"]`);
+
+// Inhalt des Eigenschaften-Chips: "Telefoniert Lena, Max +1"
+export function chipText(p, d) {
+  const l = d.props.includes(p) && asksWho(p) ? chosen(p, d) : [];
+  return esc(p) + (l.length ? ` <span>${esc(l.slice(0, 2).join(', '))}${l.length > 2 ? ' +' + (l.length - 2) : ''}</span>` : '');
+}
+
+function draw() {
+  const sel = chosen(prop), row = (x) => `<button class="pers${sel.includes(x) ? ' on' : ''}" data-pers="${esc(x)}" aria-pressed="${sel.includes(x)}"><i></i><span>${esc(x)}</span></button>`;
+  const names = knownNames(prop, ui.draft);
+  const few = names.filter((x, i) => i < MAX || sel.includes(x));
+  const shown = all || names.length - few.length < 2 ? names : few; // "1 weitere" lohnt sich nicht
+  const more = names.length - shown.length;
+  // Noch nie alleine gemacht: "Alleine" steht unten bereit, außer wo es keinen Sinn ergibt
+  const alone = !names.includes(ALONE) && (sel.includes(ALONE) || !NEVER_ALONE.includes(prop));
+  $('#who').innerHTML = `<div class="plist">${shown.map(row).join('')}
+    ${more ? `<button class="pers more" data-pact="all"><i></i><span>${more} weitere</span></button>` : ''}${alone ? row(ALONE) : ''}</div>
+    <form class="pers" id="pform"><i></i><input id="pnew" maxlength="60" placeholder="Neuer Name" aria-label="Neuer Name" autocomplete="off" autocapitalize="words" enterkeyhint="done"></form>
+    <button class="prem" data-pact="remove">Entfernen</button>`;
+}
+// Auswahl in Karte und Chip anzeigen, ohne die Liste neu aufzubauen
+function sync() {
+  const sel = chosen(prop);
+  document.querySelectorAll('#who [data-pers]').forEach((b) => { const on = sel.includes(b.dataset.pers); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const c = chip(); if (c) c.innerHTML = chipText(prop, ui.draft);
+  place();
+}
+// Karte an den Chip setzen (Seitenkoordinaten, damit sie beim Scrollen mitgeht)
+function place() {
+  const c = chip(); if (!c) return;
+  const r = c.getBoundingClientRect(), w = $('#who');
+  w.style.left = Math.max(16, Math.min(r.left, document.documentElement.clientWidth - w.offsetWidth - 16)) + 'px';
+  w.style.top = scrollY + (above ? r.top - w.offsetHeight - 8 : r.bottom + 8) + 'px';
+}
+
+function setPerson(name, on) {
+  const who = ui.draft.who;
+  // "Alleine" und andere Personen schließen sich aus
+  const l = chosen(prop).filter((x) => x !== name && !(on && (name === ALONE || x === ALONE)));
+  if (on) l.push(name);
+  if (l.length) who[prop] = l.join(', '); else delete who[prop];
+  changed();
+}
+// Getippte Namen übernehmen; bekannte Namen werden ausgewählt statt doppelt angelegt
+function takeNames() {
+  const i = $('#pnew'), names = i ? splitNames(i.value) : [];
+  if (!names.length) return;
+  for (const raw of names) {
+    const known = knownNames(prop, ui.draft);
+    setPerson(known.includes(raw) ? raw : known.find((x) => x.toLowerCase() === raw.toLowerCase()) || raw, true);
+  }
+  const typing = document.activeElement === i;
+  draw(); sync();
+  if (typing) $('#pnew').focus({ preventScroll: true });
+}
+
+export function openPeople(p) {
+  prop = p; all = false;
+  const w = $('#who');
+  w.style.setProperty('--c', ui.draft.mood ? moodColor(ui.draft.mood) : 'var(--ink)');
+  w.setAttribute('aria-label', p + ', mit wem?');
+  draw();
+  // Unten kein Platz: nach oben klappen, wenn dort genug ist
+  const r = chip().getBoundingClientRect(), h = w.offsetHeight + 16;
+  above = r.bottom + h > innerHeight - NAV && r.top - h > 60;
+  sync();
+  document.body.classList.add('picking');
+  const over = w.getBoundingClientRect().bottom + 12 - (innerHeight - NAV);
+  if (!above && over > 0) scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  // Tastatur nur öffnen, wenn es noch nichts zum Antippen gibt
+  if (!w.querySelector('[data-pers]')) $('#pnew').focus({ preventScroll: true });
+}
+export function closePeople() {
+  if (prop == null) return;
+  takeNames();
+  const c = chip(), back = $('#who').contains(document.activeElement);
+  if (back) document.activeElement.blur();
+  document.body.classList.remove('picking');
+  prop = null;
+  // Nach dem Ausblenden nach oben setzen, sonst verlängert die unsichtbare Karte andere Ansichten
+  setTimeout(() => { if (prop == null) $('#who').style.top = '0'; }, 260);
+  if (back) c?.focus({ preventScroll: true });
+}
+
+// Gibt true zurück, wenn der Klick zur Karte gehörte. Klicks daneben schließen sie.
+export function handlePeopleClick(target) {
+  if (prop == null) return false;
+  if (target.id === 'pnew') return true;
+  const b = target.closest('#who button');
+  if (!b) { if (target.closest('#who')) return true; closePeople(); return target.id === 'whoback'; }
+  const { pers, pact } = b.dataset;
+  if (pact === 'remove') {
+    const d = ui.draft, c = chip();
+    $('#pnew').value = '';
+    d.props = d.props.filter((x) => x !== prop); delete d.who[prop];
+    c.classList.remove('on'); c.setAttribute('aria-pressed', false); c.innerHTML = chipText(prop, d);
+    changed(); closePeople(); return true;
+  }
+  const on = !b.classList.contains('on');
+  takeNames(); // angefangenen Namen nicht verlieren
+  if (pact === 'all') { all = true; draw(); }
+  else setPerson(pers, on);
+  sync();
+  return true;
+}
+export function handlePeopleForm() { if ($('#pnew').value.trim()) takeNames(); else $('#pnew').blur(); }
+export function handlePeopleInput(t) { if (t.value.includes(',')) takeNames(); }
+// Feld verlassen: erst nach dem Klick übernehmen, damit nichts unter dem Finger verrutscht
+export function handlePeopleChange(t) { setTimeout(() => { if (t.isConnected && document.activeElement !== t) takeNames(); }, 200); }

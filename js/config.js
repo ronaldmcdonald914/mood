@@ -29,11 +29,16 @@ export const DEFAULTS = {
     { name: 'Sonstiges', items: ['Viel am Handy', 'Wenig Handy', 'Gutes Wetter', 'Regen', 'Unterwegs', 'Geld ausgegeben', 'Alkohol', 'Energydrink', 'Abholen lassen', 'Zimmer aufgeräumt', 'Zuhause geblieben', 'Spät nach Hause'] },
   ],
   // Bei diesen Eigenschaften erscheint "mit wem?"
-  who: ['Mit Freunden getroffen', 'Telefoniert', 'Function'],
+  who: ['Mit Freunden getroffen', 'Telefoniert', 'Function', 'Gym', 'Joggen', 'Spazieren'],
+  whoV: 1, // Gym, Joggen, Spazieren sind schon ergänzt (siehe upgradeWho in store.js)
   bad: ['Stress', 'Schlechte Note', 'Zu viel Schule', 'Streit', 'Ärger zu Hause', 'Einsam gefühlt', 'Zu wenig Schlaf', 'Krank oder Schmerzen', 'Langeweile', 'Unproduktiv', 'Überfordert', 'Enttäuscht worden', 'Zu viel Handy', 'Schlechtes Wetter', 'Sport lief schlecht', 'Sorgen gemacht'],
   good: ['Zeit mit Freunden', 'Gute Note', 'Etwas geschafft', 'Sport gemacht', 'Ausgeschlafen', 'Entspannt', 'Etwas Neues erlebt', 'Gelacht', 'Zeit mit Familie', 'Hobby genossen', 'Gutes Wetter', 'Komplimente bekommen', 'Produktiv', 'Gutes Essen', 'Frei gehabt'],
   emotions: ['Glücklich', 'Ruhig', 'Dankbar', 'Motiviert', 'Stolz', 'Verliebt', 'Gestresst', 'Müde', 'Genervt', 'Traurig', 'Ängstlich', 'Einsam', 'Gelangweilt', 'Wütend'],
 };
+
+// Auswahl "mit wem?": Eintrag für "ohne andere" und Eigenschaften, bei denen er nicht angeboten wird
+export const ALONE = 'Alleine';
+export const NEVER_ALONE = ['Mit Freunden getroffen', 'Telefoniert'];
 
 // Schlüssel im Browser-Speicher (localStorage). Nicht umbenennen, sonst sind
 // gespeicherte Daten auf den Geräten nicht mehr auffindbar.

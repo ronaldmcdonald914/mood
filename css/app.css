@@ -216,7 +216,11 @@ details .chips{margin-top:12px}
 .form .lk{justify-self:start;padding:0}
 
 /* ---------- Sperrbildschirm (PIN) und Verbinden-Dialog ---------- */
-body.locked header,body.locked main,body.locked nav,body.locked .ov{visibility:hidden}
+/* Die PIN-Sperre ist eine normale Seite und kein festes Vollbild: Von einem festen Vollbild merkt sich iOS
+   die Farbe für die Statusleiste und behält sie. Beim Verlassen der App (iOS macht ein helles und ein dunkles
+   Vorschaubild) blieb der Balken sonst schwarz. Darum auch display:none statt visibility:hidden. */
+body.locked header,body.locked main,body.locked nav,body.locked .ov,body.locked #acct{display:none}
+#lock{position:absolute;inset:0 0 auto;min-height:100%;overflow:visible}
 .lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
 .lock svg.lf{width:64px;height:64px}
 .lock h1{font-size:22px;letter-spacing:-.01em;text-align:center}

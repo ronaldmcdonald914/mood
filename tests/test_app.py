@@ -380,6 +380,25 @@ def test_pin(b, url, gh):
     return a
 
 
+def test_lock_bar(b, url, gh):
+    """Sperre ohne festes Vollbild (sonst schwarzer Balken auf dem iPhone), danach dieselbe Stelle"""
+    a = App(b, url, gh)
+    if a.visible('#acct'): a.click('#acct [data-act="acskip"]'); a.wait(200)
+    a.pin('1234'); a.pin('1234')
+    a.pg.evaluate("scrollTo(0, 500)"); a.wait(100)
+    a.pg.emulate_media(color_scheme='dark'); a.background(); a.wait(100); a.pg.emulate_media(color_scheme='light'); a.wait(100)
+    fixed = a.pg.evaluate("[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&/fixed|sticky/.test(getComputedStyle(e).position)).map(e=>e.id||e.tagName)")
+    assert fixed == [], fixed
+    box = a.pg.evaluate("(r=>[r.top,r.left,r.width,r.height>=innerHeight,scrollY])(document.querySelector('#lock').getBoundingClientRect())")
+    assert box == [0, 0, 390, True, 0], box
+    assert a.pg.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].filter(m=>matchMedia(m.media).matches).map(m=>m.content)") == ['#ffffff']
+    a.resume(); a.pin('1234'); assert a.pg.evaluate("scrollY") == 500, 'Nach dem Entsperren an anderer Stelle'
+    # Querformat: Tasten bleiben per Scrollen erreichbar
+    a.pg.set_viewport_size({'width': 700, 'height': 360}); a.background(); a.wait(100); a.pin('1204'); assert a.text('#lm') == 'Falsche PIN'
+    a.pin('1234'); assert not a.visible('#lock')
+    return a
+
+
 def test_pin_forgot_clears_sync(b, url, gh):
     """'PIN vergessen' meldet auch vom Konto ab, sonst kämen die Einträge ohne Passwort zurück"""
     a = App(b, url, gh)
@@ -507,7 +526,7 @@ def test_backup(b, url, gh):
     return a
 
 
-TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
+TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'backup': test_backup}
 

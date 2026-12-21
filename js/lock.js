@@ -1,25 +1,34 @@
 // PIN-Sperre: 4-stellige PIN, nur als Hash auf dem Gerät gespeichert.
 // Modi: unlock (entsperren) · set1/set2 (neue PIN, zweimal) · verify (vor Ändern/Ausschalten)
 
-import { KEYS } from './config.js?v=20261221-14';
-import { hashPin, randomB64 } from './crypto.js?v=20261221-14';
-import { flush } from './draft.js?v=20261221-14';
-import { hooks } from './hooks.js?v=20261221-14';
-import { $, local } from './util.js?v=20261221-14';
+import { KEYS } from './config.js?v=20261221-15';
+import { hashPin, randomB64 } from './crypto.js?v=20261221-15';
+import { flush } from './draft.js?v=20261221-15';
+import { hooks } from './hooks.js?v=20261221-15';
+import { $, local } from './util.js?v=20261221-15';
 
 export const lock = { rec: null, mode: null };
 try { lock.rec = JSON.parse(local(KEYS.pin) || 'null'); } catch (e) { lock.rec = null; }
 
 let buf = '', first = '', fails = 0, waitUntil = 0, after = null, wipeArm = false;
 
+// Der Rest der App ist während der Sperre ausgeblendet; danach geht es an derselben Stelle weiter
+let scroll = null;
+
 export function showLock(mode, then) {
+  if (!scroll) { scroll = { page: scrollY, sheet: $('#sheet').scrollTop }; }
   lock.mode = mode; buf = ''; after = then || null; wipeArm = false;
   $('#lfbox').hidden = true;
   document.body.classList.add('locked');
   $('#lock').hidden = false;
+  scrollTo(0, 0);
   paint();
 }
-export function hideLock() { $('#lock').hidden = true; lock.mode = null; buf = ''; document.body.classList.remove('locked'); }
+export function hideLock() {
+  $('#lock').hidden = true; lock.mode = null; buf = '';
+  document.body.classList.remove('locked');
+  if (scroll) { scrollTo(0, scroll.page); $('#sheet').scrollTop = scroll.sheet; scroll = null; }
+}
 export function lockNow() { if (lock.rec && lock.mode !== 'unlock') { flush(); showLock('unlock'); } }
 export const pinAsked = () => !!local(KEYS.pinAsked);
 export function disablePin() { lock.rec = null; local(KEYS.pin, null); }
@@ -50,7 +59,7 @@ export async function digit(x) {
     const a = after; hideLock(); a && a('set'); return;
   }
   const ok = !!lock.rec && (await hashPin(p, lock.rec.salt)) === lock.rec.hash;
-  if (ok) { fails = 0; const a = after; hideLock(); hooks.syncBar(); a && a('ok'); return; }
+  if (ok) { fails = 0; const a = after; hideLock(); a && a('ok'); return; }
   fails++; buf = ''; shake();
   if (fails >= 5) { fails = 0; waitUntil = Date.now() + 30000; paint('Zu viele Versuche. Warte 30 Sekunden.'); setTimeout(() => { if (lock.mode) paint(); }, 30100); }
   else paint('Falsche PIN');

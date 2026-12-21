@@ -1,19 +1,19 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-14';
-import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-14';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-14';
-import { hooks } from './hooks.js?v=20261221-14';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-14';
-import * as account from './account.js?v=20261221-14';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-14';
-import { renderMoments, renderToday } from './views/today.js?v=20261221-14';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-14';
-import { renderCalendar } from './views/calendar.js?v=20261221-14';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-14';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-14';
-import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-14';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-14';
+import { KEYS, tier } from './config.js?v=20261221-15';
+import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-15';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-15';
+import { hooks } from './hooks.js?v=20261221-15';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-15';
+import * as account from './account.js?v=20261221-15';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-15';
+import { renderMoments, renderToday } from './views/today.js?v=20261221-15';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-15';
+import { renderCalendar } from './views/calendar.js?v=20261221-15';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-15';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-15';
+import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-15';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-15';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal };
@@ -51,16 +51,7 @@ function sendMoment() {
 
 function goDay(k) { flush(); ui.date = k; ui.tab = 'heute'; loadDraft(); render(); scrollTo(0, 0); }
 
-// Farbe der Statusleiste auf iPhones an den Hintergrund anpassen (Meta-Tag neu einsetzen, sonst übernimmt iOS sie nicht)
-function syncBar() {
-  try {
-    const m = document.createElement('meta');
-    m.name = 'theme-color'; m.id = 'tcol'; m.content = getComputedStyle(document.documentElement).backgroundColor || '#fff';
-    $('#tcol') ? $('#tcol').replaceWith(m) : document.head.appendChild(m);
-  } catch (e) { /* egal */ }
-}
-
-Object.assign(hooks, { render, refresh, afterSave: () => account.schedule(), syncBar });
+Object.assign(hooks, { render, refresh, afterSave: () => account.schedule() });
 
 // ---------- Klicks auf "Heute", Kalender, Statistik, Tagebuch ----------
 function toggleIn(arr, v, b) { const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); }
@@ -159,13 +150,11 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'mtext' && matchMedia('(hover: hover)').matches) { e.preventDefault(); sendMoment(); }
 });
 
-// App verlassen: speichern und sperren. Zurückkommen: Statusleiste, Datum, Synchronisierung.
+// App verlassen: speichern und sperren. Zurückkommen: Datum, Synchronisierung.
 let lastDay = today();
 addEventListener('pagehide', () => { closePeople(); flush(); lockNow(); });
-addEventListener('pageshow', () => setTimeout(syncBar, 30));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { closePeople(); flush(); lockNow(); return; }
-  syncBar(); setTimeout(syncBar, 300);
   account.schedule(300);
   const t = today();
   if (t !== lastDay) { // über Mitternacht offen gewesen: auf den neuen Tag springen
@@ -173,10 +162,8 @@ document.addEventListener('visibilitychange', () => {
     lastDay = t;
   }
 });
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(syncBar, 50)); } catch (e) { /* alte Browser */ }
 
 // ---------- Start ----------
-syncBar();
 loadDraft();
 render();
 account.paint();

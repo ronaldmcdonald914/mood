@@ -6,5 +6,4 @@ export const hooks = {
   render() {},        // aktuelle Ansicht neu zeichnen
   refresh() {},       // neu zeichnen, ohne ein Feld zu stören, in dem gerade getippt wird
   afterSave() {},     // nach jedem Speichern (startet die Synchronisierung)
-  syncBar() {},       // Farbe der iPhone-Statusleiste anpassen
 };

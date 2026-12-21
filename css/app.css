@@ -124,6 +124,8 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .composer.line::before,.tline li:last-child .line::before{display:none}
 .composer.line::after{box-sizing:border-box;background:var(--bg);border:2px solid var(--c10)}
 .composer.line:focus-within::after{background:var(--c10)}
+/* Noch kein Moment: nur ein Schnipsel in voller Breite. Punkt und Linie kommen mit der ersten Nachricht. */
+#moments:empty+.composer>.bm,#moments:empty+.composer::after{display:none}
 .scrap{position:relative;flex:1;display:flex;align-items:flex-start;padding:16px 0 18px}
 .scrap>*{position:relative}
 .scrap .bt{flex:1;padding:0 14px;white-space:pre-wrap;overflow-wrap:anywhere}

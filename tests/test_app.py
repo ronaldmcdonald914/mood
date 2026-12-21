@@ -626,6 +626,11 @@ def test_notebook(b, url, gh):
     assert a.pg.input_value('#nt') == long and a.pg.locator('[data-prop="Gelesen"].on').count() and a.entries() == []
     n = ev("(e=>[e.scrollHeight-e.clientHeight,e.clientHeight%34])(document.querySelector('#nt'))")
     assert n == [0, 0], n                                                    # nichts abgeschnitten, ganze Zeilen
+    # Ohne Momente kein Punkt und kein Einzug, nach der ersten Nachricht schon (und nach dem Löschen wieder nicht)
+    bare = lambda: ev("[getComputedStyle(document.querySelector('.composer'),'::after').display=='none', Math.round(document.querySelector('.composer .scrap').getBoundingClientRect().left-document.querySelector('.book').getBoundingClientRect().left)]")
+    assert bare() == [True, 0], bare()
+    a.fill('#mtext', 'Kurz'); a.click('#mform .send'); a.wait(100); assert bare()[0] is False and bare()[1] > 40, bare()
+    a.click('#moments .line'); a.click('#moments [data-ndel]'); a.wait(100); assert bare() == [True, 0], bare()
     a.fill('#mtext', 'Erster Moment, der ziemlich lang ist und umbricht'); a.click('#mform .send'); a.wait(100)
     # Text sitzt auf den Linien: Notizbuch ab dem Innenabstand, Schnipsel ab 16 px
     off = ev("[(document.querySelector('#nt').getBoundingClientRect().top-document.querySelector('.book').getBoundingClientRect().top-10)%34,document.querySelector('.line .bt').offsetTop-16,document.querySelector('#mform .grow').offsetTop-16]")

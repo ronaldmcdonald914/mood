@@ -391,8 +391,17 @@ def test_lock_bar(b, url, gh):
     assert fixed == [], fixed
     box = a.pg.evaluate("(r=>[r.top,r.left,r.width,r.height>=innerHeight,scrollY])(document.querySelector('#lock').getBoundingClientRect())")
     assert box == [0, 0, 390, True, 0], box
-    assert a.pg.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].filter(m=>matchMedia(m.media).matches).map(m=>m.content)") == ['#ffffff']
-    a.resume(); a.pin('1234'); assert a.pg.evaluate("scrollY") == 500, 'Nach dem Entsperren an anderer Stelle'
+    # Vorschaubild im anderen Design: im Hintergrund darf sich nichts umstellen
+    look = lambda: a.pg.evaluate("[document.querySelector('meta[name=theme-color]').content, getComputedStyle(document.documentElement).backgroundColor]")
+    light, dark = ['#ffffff', 'rgb(255, 255, 255)'], ['#111214', 'rgb(17, 18, 20)']
+    a.pg.emulate_media(color_scheme='dark'); a.wait(500); assert look() == light, look()
+    a.pg.emulate_media(color_scheme='light')
+    a.pg.evaluate("window.seen=[];new MutationObserver(()=>seen.push(document.querySelector('meta[name=theme-color]').content)).observe(document.querySelector('meta[name=theme-color]'),{attributes:true})")
+    a.resume(); assert look() == light and '#fefefe' in a.pg.evaluate('seen'), 'Farbe wird beim Zurückkommen nicht neu gemeldet'
+    a.pg.emulate_media(color_scheme='dark'); a.wait(500); assert look() == dark, look()   # echter Wechsel, App offen
+    a.background(); a.pg.emulate_media(color_scheme='light'); a.wait(400); assert look() == dark
+    a.resume(); assert look() == light, look()                                          # Wechsel, während sie zu war
+    a.pin('1234'); assert a.pg.evaluate("scrollY") == 500, 'Nach dem Entsperren an anderer Stelle'
     # Querformat: Tasten bleiben per Scrollen erreichbar
     a.pg.set_viewport_size({'width': 700, 'height': 360}); a.background(); a.wait(100); a.pin('1204'); assert a.text('#lm') == 'Falsche PIN'
     a.pin('1234'); assert not a.visible('#lock')

@@ -1,13 +1,13 @@
 // Einstellungen: Konto, Listen bearbeiten, PIN, Backup.
 
-import { BAD, GOOD } from '../config.js?v=20261221-15';
-import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-15';
-import { loadDraft, ui } from '../draft.js?v=20261221-15';
-import { hooks } from '../hooks.js?v=20261221-15';
-import { lock, showLock, disablePin } from '../lock.js?v=20261221-15';
-import * as account from '../account.js?v=20261221-15';
-import { showAccount } from './account.js?v=20261221-15';
-import { $, download, esc } from '../util.js?v=20261221-15';
+import { BAD, GOOD } from '../config.js?v=20261221-16';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-16';
+import { loadDraft, ui } from '../draft.js?v=20261221-16';
+import { hooks } from '../hooks.js?v=20261221-16';
+import { lock, showLock, disablePin } from '../lock.js?v=20261221-16';
+import * as account from '../account.js?v=20261221-16';
+import { showAccount } from './account.js?v=20261221-16';
+import { $, download, esc } from '../util.js?v=20261221-16';
 
 // Zustand nur für dieses Blatt
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false };
@@ -55,7 +55,8 @@ function renderSettings() {
   <p class="note">${storage.ok ? `${n} Einträge auf diesem Gerät.` : 'Dieser Browser erlaubt gerade kein Speichern. Öffne die Seite in Safari bzw. Chrome und nicht im privaten Modus.'} Lade ab und zu ein Backup herunter, damit nichts verloren geht.</p>
   <div class="row"><button class="btn" data-act="backup">Backup herunterladen</button><button class="btn sec" data-act="restore">Backup laden</button><button class="btn sec" data-act="csv">Als CSV herunterladen</button></div>
   <p class="note" id="bst"></p>
-  <div class="row" style="margin-top:14px"><button class="btn dng" data-act="wipe">${st.wipeArm ? 'Wirklich alles löschen?' : 'Alle Einträge löschen'}</button></div></div>`;
+  <div class="row" style="margin-top:14px"><button class="btn dng" data-act="wipe">${st.wipeArm ? 'Wirklich alles löschen?' : 'Alle Einträge löschen'}</button></div></div>
+  <p class="note">Version ${new URL(import.meta.url).searchParams.get('v') || '–'}</p>`;
 }
 
 export const isOpen = () => $('#ov').classList.contains('open');

@@ -15,6 +15,7 @@ css/app.css            Alle Styles, nach Bereichen gegliedert
 fonts/                 Schrift Figtree (OFL-Lizenz), lokal statt von Google
 icons/                 App-Symbole
 js/
+  theme.js             Hell/dunkel und Farbe der iPhone-Statusleiste (läuft vor allem anderen)
   main.js              Einstieg: Zeichnen, Klicks/Eingaben verteilen, Start
   config.js            Skala, Schwellen, Standardlisten, Speicher-Schlüssel
   store.js             Einträge und Einstellungen im Browser, Backup, CSV

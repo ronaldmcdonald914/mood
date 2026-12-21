@@ -1,12 +1,12 @@
 // Dialog für Anmelden, Konto erstellen und Passwort zurücksetzen.
 
-import { KEYS } from '../config.js?v=20261221-30';
-import * as account from '../account.js?v=20261221-30';
-import { hooks } from '../hooks.js?v=20261221-30';
-import { $, esc, local } from '../util.js?v=20261221-30';
+import { KEYS } from '../config.js?v=20261221-31';
+import * as account from '../account.js?v=20261221-31';
+import { hooks } from '../hooks.js?v=20261221-31';
+import { $, esc, local } from '../util.js?v=20261221-31';
 
 const st = { mode: 'login', email: '', msg: '', done: null };
-const FACE = '<svg class="lf" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:var(--c10)"/><circle cx="14.5" cy="16" r="2" style="fill:#fff"/><circle cx="25.5" cy="16" r="2" style="fill:#fff"/><path d="M13 23Q20 31 27 23" style="fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round"/></svg>';
+const PEN = '<svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/><path d="M14 6.5l3.5 3.5M13 20h7"/></svg>';
 
 const TEXT = {
   login: ['Anmelden', 'Melde dich an, dann sind deine Einträge auf allen Geräten da.', 'Anmelden'],
@@ -17,13 +17,13 @@ const TEXT = {
 function render() {
   const m = st.mode;
   if (m === 'sent') {
-    return `${FACE}<h1>E-Mail ist unterwegs</h1>
+    return `${PEN}<h1>E-Mail ist unterwegs</h1>
     <p class="note">Wir haben eine E-Mail an <b>${esc(st.email)}</b> geschickt. Öffne den Link darin, lege ein neues Passwort fest und melde dich danach hier an. Schau auch im Spam-Ordner nach.</p>
     <div class="form"><button class="btn" data-act="aclogin">Zur Anmeldung</button></div>`;
   }
   const [title, note, button] = TEXT[m];
   const pw = (id, ph, ac) => `<input class="fld" id="${id}" type="password" autocomplete="${ac}" placeholder="${ph}" aria-label="${ph}">`;
-  return `${FACE}<h1>${title}</h1><p class="note">${note}</p>
+  return `${PEN}<h1>${title}</h1><p class="note">${note}</p>
   <form id="aform" class="form" data-mode="${m}">
     <input class="fld" id="aemail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="E-Mail" aria-label="E-Mail" value="${esc(st.email)}">
     ${m === 'login' ? pw('apw', 'Passwort', 'current-password') : ''}

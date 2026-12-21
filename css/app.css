@@ -279,7 +279,7 @@ body.locked #who,body.locked #whoback{display:none}
 body.locked header,body.locked main,body.locked nav,body.locked #acct{display:none}
 #lock{position:absolute;inset:0 0 auto;min-height:100%;overflow:visible}
 .lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
-.lock svg.lf{width:64px;height:64px}
+.lock svg.lf{flex:none;width:52px;height:52px;stroke:var(--c10);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .lock h1{font-size:22px;letter-spacing:-.01em;text-align:center}
 .lock .msg{text-align:center}
 .lock .note{text-align:center;max-width:320px;margin:0}

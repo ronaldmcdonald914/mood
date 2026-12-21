@@ -1,12 +1,12 @@
 // Ansicht "Über den Tag": alle Momente eines Tages als Zeitleiste, mit Nachtragen, Ändern und Löschen.
 // Wird unter "Heute" über die Überschrift "Über den Tag" geöffnet.
 
-import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261221-30';
-import { loadDraft, ui } from '../draft.js?v=20261221-30';
-import { hooks } from '../hooks.js?v=20261221-30';
-import { time } from './today.js?v=20261221-30';
-import { timeField } from './timewheel.js?v=20261221-30';
-import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261221-30';
+import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261221-31';
+import { loadDraft, ui } from '../draft.js?v=20261221-31';
+import { hooks } from '../hooks.js?v=20261221-31';
+import { time } from './today.js?v=20261221-31';
+import { timeField } from './timewheel.js?v=20261221-31';
+import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261221-31';
 
 const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 let open = null;   // offenes Formular: 'new', id eines Moments oder null

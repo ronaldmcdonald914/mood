@@ -1,10 +1,10 @@
 // Ansicht "Kalender": Monatsübersicht und Jahr in Pixeln.
 
-import { BAD, GOOD } from '../config.js?v=20261221-4';
-import { S } from '../store.js?v=20261221-4';
-import { ui } from '../draft.js?v=20261221-4';
-import { moodColor, moodText } from '../scale.js?v=20261221-4';
-import { fLong, num, pad, today } from '../util.js?v=20261221-4';
+import { BAD, GOOD } from '../config.js?v=20261221-5';
+import { S } from '../store.js?v=20261221-5';
+import { ui } from '../draft.js?v=20261221-5';
+import { moodColor, moodText } from '../scale.js?v=20261221-5';
+import { fLong, num, pad, today } from '../util.js?v=20261221-5';
 
 const ICON_PREV = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_NEXT = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';

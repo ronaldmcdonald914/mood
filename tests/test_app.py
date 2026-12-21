@@ -205,16 +205,43 @@ def test_entry(b, url, gh):
     assert a.visible('.why'), 'Gründe-Kasten fehlt bei schlechtem Tag'
     a.click('[data-rsn="Stress"]')
     a.click('[data-prop="Telefoniert"]'); a.wait(100)
-    assert a.pg.evaluate("document.activeElement.dataset.who") == 'Telefoniert', 'Namensfeld bekommt keinen Fokus'
+    assert a.pg.evaluate("document.activeElement.dataset.whonew") == 'Telefoniert', 'Namensfeld bekommt keinen Fokus'
     order = a.pg.evaluate("[...document.querySelector('.whobox').parentElement.children].map(e=>e.dataset.prop||'BOX')")
     assert order[order.index('Telefoniert') + 1] == 'BOX', 'Namensfeld steht nicht direkt unter der Option'
-    a.pg.keyboard.type('Lena, Max'); a.wait(800)
+    a.pg.keyboard.type('Lena, Max'); a.pg.keyboard.press('Enter'); a.wait(800)
     a.pg.reload(); a.wait(500)
     e = a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries)[0]")
     assert e['mood'] == 3 and e['reasons'] == ['Stress'] and e['who']['Telefoniert'] == 'Lena, Max', e
     a.click('[data-mood="9"]'); a.wait(700)
     e = a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries)[0]")
     assert e['reasons'] == [], 'Gründe bleiben beim Wechsel von schlecht zu gut stehen'
+    return a
+
+
+def test_people(b, url, gh):
+    """Mit wem: Namen antippen, neue eintippen, häufigste zuerst, nichts geht verloren"""
+    a = App(b, url, gh); a.skip_pin()
+    a.pg.evaluate("""()=>{const d={entries:{}};const who=[{Telefoniert:'Mama, Lena'},{Telefoniert:'Mama'},{Function:'Zoe, Lena'},{Function:'Zoe, <b>X</b>'},{Function:'Zoe, A, B, C, D, E, F'}];
+      who.forEach((w,i)=>{const k='2026-01-0'+(i+1);d.entries[k]={date:k,mood:7,reasons:[],props:Object.keys(w),who:w,energy:0,sleep:null,emotions:[],highlight:'',note:'',updated:1}});
+      localStorage.setItem('mood10.v1',JSON.stringify(d))}""")
+    a.pg.reload(); a.wait(500); a.skip_pin()
+    names = lambda: a.pg.evaluate("[...document.querySelectorAll('.pers')].map(e=>e.dataset.pers)")
+    who = lambda: a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries).find(e=>e.date>'2026-01-09').who")
+    a.click('[data-mood="8"]'); a.click('[data-prop="Telefoniert"]'); a.wait(100)
+    assert names()[:3] == ['Mama', 'Lena', 'Zoe'], names()
+    assert len(names()) == 8 and a.pg.evaluate("document.activeElement.tagName") != 'INPUT'
+    a.click('[data-act="whoall"]'); assert len(names()) == 10 and '<b>X</b>' in names()
+    a.click('[data-pers="Zoe"]'); a.click('[data-pers="Mama"]'); a.click('[data-pers="Zoe"]')
+    a.fill('[data-whonew]', 'lena'); a.pg.keyboard.press('Enter')  # bekannter Name, andere Schreibweise
+    a.fill('[data-whonew]', 'Tom'); a.click('[data-energy="3"]')   # ohne Enter weitergetippt
+    a.wait(800)
+    assert who() == {'Telefoniert': 'Mama, Lena, Tom'}, who()
+    assert names().count('Lena') == 1 and a.pg.evaluate("document.querySelectorAll('.pers.on').length") == 3
+    a.fill('[data-whonew]', 'Kim'); a.background(); a.wait(100)    # App verlassen
+    assert who()['Telefoniert'].endswith('Tom, Kim'), who()
+    for n in ('Mama', 'Lena', 'Tom', 'Kim'): a.click(f'[data-pers="{n}"]')
+    a.wait(800)
+    assert who() == {}, who()
     return a
 
 
@@ -386,7 +413,7 @@ def test_backup(b, url, gh):
     return a
 
 
-TESTS = {'entry': test_entry, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
+TESTS = {'entry': test_entry, 'people': test_people, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'backup': test_backup}
 

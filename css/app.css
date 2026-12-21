@@ -94,8 +94,19 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .why{border:0;padding:16px;border-radius:16px;margin-bottom:18px;background:color-mix(in srgb,var(--c) 14%,var(--bg))}
 .why .chip{background:var(--bg);border-color:transparent}
 .why .chip.on{background:var(--ink);color:var(--bg)}
-.whobox{flex-basis:100%;padding:4px 0 6px}
-.whobox .cat{display:block;margin:4px 0 6px}
+/* Mit wem? Namen als große Schrift, Auswahl = dunkel mit feiner Linie in der Farbe des Tages */
+.whobox{flex-basis:100%;padding:10px 0 14px}
+.whobox .cat{margin:0 0 2px}
+.names{display:flex;flex-wrap:wrap;align-items:center;column-gap:20px}
+.pers{min-height:46px;max-width:100%;font-size:25px;font-weight:600;line-height:1.35;letter-spacing:-.02em;color:var(--mut);text-align:start;overflow-wrap:anywhere;transition:color .25s}
+.pers span{padding-bottom:3px;background:linear-gradient(var(--c),var(--c)) 0 100%/0 3px no-repeat;transition:background-size .35s cubic-bezier(.2,.7,.2,1)}
+.pers.on{color:var(--ink)}
+.pers.on span{background-size:100% 3px}
+.persadd{flex:1 1 150px;max-width:260px}
+.persadd input{width:100%;height:46px;padding:0;border:0;border-radius:0;background:none;font-size:25px;font-weight:400;letter-spacing:-.02em;caret-color:var(--c)}
+.persadd input::placeholder{color:var(--mut);opacity:.6}
+.persadd input:focus{outline:0;box-shadow:inset 0 -1px var(--mut)}
+.whobox .more{padding:0}
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .seg button{height:44px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--mut)}
 .seg button.on{background:var(--ink);color:var(--bg);font-weight:600}

@@ -16,9 +16,9 @@
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-4';
-import { copy, local, splitNames, today } from './util.js?v=20261221-4';
-import { hooks } from './hooks.js?v=20261221-4';
+import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-5';
+import { copy, local, splitNames, today } from './util.js?v=20261221-5';
+import { hooks } from './hooks.js?v=20261221-5';
 
 export const S = { entries: {}, notes: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };
@@ -84,11 +84,20 @@ export function clearLocal() { Object.assign(S, { entries: {}, notes: {}, delete
 // Alle Daten auf diesem Gerät als "noch hochzuladen" markieren
 export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.notes) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
 
-// Alle Namen, die je bei "mit wem?" eingetragen wurden (für Vorschläge)
-export function knownNames() {
-  const n = new Set();
-  for (const e of Object.values(S.entries)) for (const v of Object.values(e.who || {})) splitNames(v).forEach((x) => n.add(x));
-  return [...n].sort((a, b) => a.localeCompare(b, 'de'));
+// Namen zur Auswahl bei "mit wem?": zuerst die, mit denen man genau das am häufigsten macht.
+// Der bearbeitete Tag zählt nicht mit, sonst springt die Reihenfolge beim Antippen; seine neuen Namen stehen am Ende.
+export function knownNames(prop, draft) {
+  const n = new Map();
+  for (const e of Object.values(S.entries)) {
+    if (e.date === draft.date) continue;
+    for (const [p, v] of Object.entries(e.who || {})) for (const x of splitNames(v)) {
+      const c = n.get(x) || [0, 0];
+      if (p === prop) c[0]++;
+      c[1]++; n.set(x, c);
+    }
+  }
+  const list = [...n].sort(([a, x], [b, y]) => y[0] - x[0] || y[1] - x[1] || a.localeCompare(b, 'de')).map(([x]) => x);
+  return [...new Set([...list, ...Object.values(draft.who || {}).flatMap(splitNames)])];
 }
 
 // Liste in den Einstellungen anhand ihres Pfads: 'p0'…'p4' = Eigenschaften-Gruppe, sonst 'bad', 'good', 'emotions'

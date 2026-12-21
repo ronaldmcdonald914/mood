@@ -1,18 +1,18 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-4';
-import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-4';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-4';
-import { hooks } from './hooks.js?v=20261221-4';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-4';
-import * as account from './account.js?v=20261221-4';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-4';
-import { renderMoments, renderToday } from './views/today.js?v=20261221-4';
-import { renderCalendar } from './views/calendar.js?v=20261221-4';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-4';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-4';
-import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-4';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-4';
+import { KEYS, tier } from './config.js?v=20261221-5';
+import { S, addNote, deleteEntry, deleteNote, knownNames } from './store.js?v=20261221-5';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-5';
+import { hooks } from './hooks.js?v=20261221-5';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-5';
+import * as account from './account.js?v=20261221-5';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-5';
+import { renderMoments, renderToday, whoName } from './views/today.js?v=20261221-5';
+import { renderCalendar } from './views/calendar.js?v=20261221-5';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-5';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-5';
+import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-5';
+import { $, addDays, keepScroll, local, splitNames, today } from './util.js?v=20261221-5';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal };
@@ -48,6 +48,30 @@ function sendMoment() {
   box.focus({ preventScroll: true });
 }
 
+// ---------- Mit wem? ----------
+// Gespeichert wird wie bisher ein Text pro Eigenschaft: 'Lena, Max'
+function setPerson(prop, name, on) {
+  const who = ui.draft.who, l = splitNames(who[prop] || '').filter((x) => x !== name);
+  if (on) l.push(name);
+  if (l.length) who[prop] = l.join(', '); else delete who[prop];
+  changed();
+}
+// Getippte Namen übernehmen; schon bekannte Namen werden ausgewählt statt doppelt angelegt
+function takeNames(input) {
+  if (!input?.isConnected) return;
+  const prop = input.dataset.whonew, names = splitNames(input.value);
+  input.value = '';
+  for (const raw of names) {
+    const same = (x) => x.toLowerCase() === raw.toLowerCase();
+    const known = knownNames(prop, ui.draft), name = known.includes(raw) ? raw : known.find(same) || raw;
+    setPerson(prop, name, true);
+    const b = [...input.closest('.names').querySelectorAll('.pers')].find((x) => x.dataset.pers === name);
+    if (b) { b.classList.add('on'); b.setAttribute('aria-pressed', true); }
+    else input.form.insertAdjacentHTML('beforebegin', whoName(prop, name, true));
+  }
+}
+const takeAllNames = (except) => document.querySelectorAll('[data-whonew]').forEach((i) => { if (i !== except && i.value) takeNames(i); });
+
 function goDay(k) { flush(); ui.date = k; ui.tab = 'heute'; loadDraft(); render(); scrollTo(0, 0); }
 
 // Farbe der Statusleiste auf iPhones an den Hintergrund anpassen (Meta-Tag neu einsetzen, sonst übernimmt iOS sie nicht)
@@ -78,17 +102,24 @@ function handleAppClick(b) {
   }
   if (ds.rsn != null) { toggleIn(d.reasons, ds.rsn, b); changed(); return; }
   if (ds.emo != null) { toggleIn(d.emotions, ds.emo, b); changed(); return; }
+  if (ds.pers != null) {
+    const on = !b.classList.contains('on');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    setPerson(ds.for, ds.pers, on); return;
+  }
   if (ds.prop != null) {
     toggleIn(d.props, ds.prop, b);
-    if ((S.settings.who || []).includes(ds.prop)) { // Namensfeld ein- oder ausblenden
+    if ((S.settings.who || []).includes(ds.prop)) { // Namensauswahl ein- oder ausblenden
       if (!d.props.includes(ds.prop)) delete d.who[ds.prop];
       keepScroll(render);
-      if (d.props.includes(ds.prop)) document.querySelector(`input[data-who="${CSS.escape(ds.prop)}"]`)?.focus({ preventScroll: true });
+      // Tastatur nur öffnen, wenn es noch keine Namen zum Antippen gibt
+      if (d.props.includes(ds.prop) && !knownNames(ds.prop, d).length) document.querySelector(`[data-whonew="${CSS.escape(ds.prop)}"]`)?.focus({ preventScroll: true });
     }
     changed(); return;
   }
   if (ds.energy) { d.energy = d.energy === +ds.energy ? 0 : +ds.energy; changed(); keepScroll(render); return; }
   switch (a) {
+    case 'whoall': ui.whoAll = true; keepScroll(render); break;
     case 'prev': goDay(addDays(ui.date, -1)); break;
     case 'next': if (ui.date < today()) goDay(addDays(ui.date, 1)); break;
     case 'sl-': case 'sl+':
@@ -117,6 +148,7 @@ function offerAccount() {
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', (e) => {
+  takeAllNames(e.target); // angefangenen Namen nicht verlieren
   const nd = e.target.closest('[data-ndel]');
   if (nd) { deleteNote(nd.dataset.ndel); ui.noteArm = null; paintMoments(); return; }
   const b = e.target.closest('button'); if (!b) return;
@@ -127,18 +159,21 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
   if (f.id === 'mform') sendMoment();
+  else if (f.dataset.whoform != null) { const i = f.querySelector('input'); i.value.trim() ? takeNames(i) : i.blur(); }
   else if (f.id === 'aform') handleAccountForm(f);
   else if (f.id === 'kform') handleAccountSettingsForm(f);
   else if (f.dataset.add) handleAddForm(f);
 });
 document.addEventListener('input', (e) => {
   const t = e.target;
-  if (t.dataset.who != null) { ui.draft.who[t.dataset.who] = t.value; changed(); }
+  if (t.dataset.whonew != null) { if (t.value.includes(',')) takeNames(t); }
   else if (t.id === 'hl') { ui.draft.highlight = t.value; changed(); }
   else if (t.id === 'nt') { ui.draft.note = t.value; changed(); }
   else if (t.id === 'mtext') { t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
   else if (t.id === 'q') { ui.q = t.value; $('#jlist').innerHTML = renderList(); }
 });
+// Feld verlassen: Namen übernehmen, aber erst nach dem Klick, damit nichts unter dem Finger verrutscht
+document.addEventListener('change', (e) => { if (e.target.dataset.whonew != null) setTimeout(() => { if (document.activeElement !== e.target) takeNames(e.target); }, 200); });
 $('#file').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) await handleBackupFile(f); e.target.value = ''; });
 $('#ov').addEventListener('click', (e) => { if (e.target.id === 'ov') closeSettings(); });
 addEventListener('keydown', (e) => {
@@ -154,10 +189,10 @@ addEventListener('keydown', (e) => {
 
 // App verlassen: speichern und sperren. Zurückkommen: Statusleiste, Datum, Synchronisierung.
 let lastDay = today();
-addEventListener('pagehide', () => { flush(); lockNow(); });
+addEventListener('pagehide', () => { takeAllNames(); flush(); lockNow(); });
 addEventListener('pageshow', () => setTimeout(syncBar, 30));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { flush(); lockNow(); return; }
+  if (document.hidden) { takeAllNames(); flush(); lockNow(); return; }
   syncBar(); setTimeout(syncBar, 300);
   account.schedule(300);
   const t = today();

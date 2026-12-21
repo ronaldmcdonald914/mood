@@ -614,6 +614,13 @@ def test_notebook(b, url, gh):
     left = lambda: ev("Math.round(document.querySelector('.rscroll').scrollLeft/62)+1")
     order = ev("['#nt','#moments','.rscroll','[data-prop]'].map(s=>document.querySelector(s).getBoundingClientRect().top)")
     assert order == sorted(order), order
+    gap = ev("(b=>b.length==2&&b[1].getBoundingClientRect().top-b[0].getBoundingClientRect().bottom)(document.querySelectorAll('.book'))")
+    assert gap >= 12, 'Tagebuch und Momente sind keine getrennten Blätter'
+    # iPad: Fensterlicht geht über die ganze Breite
+    a.pg.set_viewport_size({'width': 1024, 'height': 1366}); w = ev("[getComputedStyle(document.body).backgroundSize, document.body.clientWidth, document.body.clientHeight>=innerHeight]")
+    assert w[0].startswith('100% ') and w[1:] == [1024, True], w
+    assert ev("[document.querySelector('header').offsetWidth, document.querySelector('header b').getBoundingClientRect().left-document.querySelector('.dnav').getBoundingClientRect().left]") == [1024, 0], 'Kopfzeile nicht über die ganze Breite'
+    a.pg.set_viewport_size({'width': 390, 'height': 844})
     # Schreiben vor dem Bewerten: übersteht Ansichtswechsel und Neuladen
     long = 'Langer Text, der umbricht. ' * 14
     a.fill('#nt', long); a.click('[data-prop="Gelesen"]'); a.click('nav [data-tab="kalender"]'); a.click('nav [data-tab="heute"]')
@@ -622,7 +629,7 @@ def test_notebook(b, url, gh):
     n = ev("(e=>[e.scrollHeight-e.clientHeight,e.clientHeight%34])(document.querySelector('#nt'))")
     assert n == [0, 0], n                                                    # nichts abgeschnitten, ganze Zeilen
     a.fill('#mtext', 'Erster Moment, der ziemlich lang ist und umbricht'); a.click('#mform .send'); a.wait(100)
-    off = ev("(t=>['#moments .line','#mtext','.rate'].map(s=>s=='.rate'?0:(document.querySelector(s).getBoundingClientRect().top-t)%34))(document.querySelector('.book').getBoundingClientRect().top)")
+    off = ev("['#nt','#moments .line','#mtext'].map(s=>{const e=document.querySelector(s),b=e.closest('.book');return (e.getBoundingClientRect().top-b.getBoundingClientRect().top-parseFloat(getComputedStyle(b).paddingTop))%34})")
     assert max(abs(x) for x in off) < .1, off
     # Ohne Bewertung steht das Lineal da, setzt aber nichts. Schieben mit dem Finger setzt den Wert.
     assert a.text('#ml') == 'Schieben oder tippen' and left() == 5

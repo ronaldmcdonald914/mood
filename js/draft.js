@@ -1,7 +1,7 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { S, blank, draftOf, putDraft, putEntry, storage } from './store.js?v=20261221-29';
-import { $, copy, today } from './util.js?v=20261221-29';
+import { S, blank, draftOf, putDraft, putEntry, storage } from './store.js?v=20261221-30';
+import { $, copy, today } from './util.js?v=20261221-30';
 
 export const ui = {
   tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen | momente

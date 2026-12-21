@@ -1,12 +1,12 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, tier } from '../config.js?v=20261221-29';
-import { S, notesOf } from '../store.js?v=20261221-29';
-import { ui } from '../draft.js?v=20261221-29';
-import { asksWho, chipText } from './people.js?v=20261221-29';
-import { moodColor } from '../scale.js?v=20261221-29';
-import { renderRuler } from './ruler.js?v=20261221-29';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-29';
+import { ENERGY_LABELS, tier } from '../config.js?v=20261221-30';
+import { S, notesOf } from '../store.js?v=20261221-30';
+import { ui } from '../draft.js?v=20261221-30';
+import { asksWho, chipText } from './people.js?v=20261221-30';
+import { moodColor } from '../scale.js?v=20261221-30';
+import { renderRuler } from './ruler.js?v=20261221-30';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-30';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -51,7 +51,8 @@ export function renderToday() {
   <button class="ib" data-act="next" aria-label="Nächster Tag" ${k >= t ? 'disabled' : ''}>${ICON_NEXT}</button></div>
   <section class="book"><h2><label for="nt">Tagebucheintrag:</label></h2>
   ${grow(`<textarea id="nt" placeholder="Schreib auf, was heute los war …">${esc(d.note)}</textarea>`, d.note)}
-  <h2 class="mhead"><button data-act="moments">Über den Tag:${ICON_NEXT}</button></h2><div class="moments" id="moments">${renderMoments(k)}</div>
+  </section>
+  <section class="book"><h2 class="mhead"><button data-act="moments">Über den Tag:${ICON_NEXT}</button></h2><div class="moments" id="moments">${renderMoments(k)}</div>
   <form class="composer" id="mform">${grow('<textarea id="mtext" rows="1" maxlength="1000" placeholder="Was ist gerade los?" aria-label="Neuer Moment"></textarea>', '')}<button class="send" aria-label="Senden">${ICON_SEND}</button></form></section>
   ${renderRuler()}
   <div id="why">${renderWhy()}</div>

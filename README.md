@@ -32,6 +32,7 @@ js/
   views/
     today.js           Ansicht „Heute“
     moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern
+    timewheel.js       Eigenes Zeitrad (Stunde, Minute) als Karte
     people.js          Karte „Mit wem?“ mit der Namensliste
     calendar.js        Ansicht „Kalender“
     stats.js           Ansicht „Statistik“ mit Verlaufskurve

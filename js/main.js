@@ -1,20 +1,21 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-20';
-import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-20';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-20';
-import { hooks } from './hooks.js?v=20261221-20';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-20';
-import * as account from './account.js?v=20261221-20';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-20';
-import { renderMoments, renderToday } from './views/today.js?v=20261221-20';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-20';
-import { closeMoments, handleMomentsClick, handleMomentsForm, momentsBusy, momentsOpen, openMoments, renderDayMoments } from './views/moments.js?v=20261221-20';
-import { renderCalendar } from './views/calendar.js?v=20261221-20';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-20';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-20';
-import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-20';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-20';
+import { KEYS, tier } from './config.js?v=20261221-21';
+import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-21';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-21';
+import { hooks } from './hooks.js?v=20261221-21';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-21';
+import * as account from './account.js?v=20261221-21';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-21';
+import { renderMoments, renderToday } from './views/today.js?v=20261221-21';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-21';
+import { closeMoments, handleMomentsClick, handleMomentsForm, momentsBusy, momentsOpen, openMoments, renderDayMoments } from './views/moments.js?v=20261221-21';
+import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261221-21';
+import { renderCalendar } from './views/calendar.js?v=20261221-21';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-21';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-21';
+import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-21';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-21';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings, momente: renderDayMoments };
@@ -108,7 +109,7 @@ function offerAccount() {
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', (e) => {
-  if (wasHeld() || handlePeopleClick(e.target)) return;
+  if (wasHeld() || handlePeopleClick(e.target) || handleTimeClick(e.target)) return;
   const nd = e.target.closest('[data-ndel]');
   if (nd) { deleteNote(nd.dataset.ndel); ui.noteArm = null; paintMoments(); return; }
   const b = e.target.closest('button'); if (!b) return;
@@ -150,6 +151,7 @@ addEventListener('keydown', (e) => {
   const p = e.key === 'ArrowDown' && e.target.dataset?.prop;
   if (p && asksWho(p) && !peopleOpen()) { e.preventDefault(); tapProp(p, true); return; }
   if (e.key === 'Escape' && peopleOpen()) { closePeople(); return; }
+  if (e.key === 'Escape' && timeOpen()) { closeTime(); return; }
   if (e.key === 'Escape' && momentsOpen()) { closeMoments(); return; }
   if (e.key === 'Escape' && isOpen() && !accountOpen()) settingsBack();
   // Am Computer sendet Enter den Moment (Umschalt+Enter = neue Zeile), am Handy der Senden-Knopf

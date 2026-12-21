@@ -182,6 +182,11 @@ class App:
         if page: self.click(f'[data-page="{page}"]')
     def close_settings(self):
         while self.pg.locator('.shead').count(): self.click('[data-act="back"]')
+    def time(self, hm):  # Zeitrad öffnen, drehen, daneben tippen
+        self.click('.twbtn')
+        self.pg.evaluate("v=>document.querySelectorAll('.twcol').forEach((c,i)=>{c.scrollTop=+v[i]*40})", hm.split(':')); self.wait(150)
+        self.pg.mouse.click(5, 80); self.wait(50)
+        assert self.pg.input_value('#mdtime') == hm == self.text('.twbtn') and not self.pg.locator('.twcard').is_visible(), hm
     def account(self, mode, email, pw):  # Konto-Dialog ausfüllen
         if not self.visible('#acct'):
             self.settings('konto'); self.click('[data-act="kreg"]' if mode == 'register' else '[data-act="klogin"]')
@@ -349,13 +354,19 @@ def test_moments_detail(b, url, gh):
     a.click('[data-emo="Ruhig"]')                                       # noch ohne Bewertung: darf nicht verloren gehen
     a.fill('#mtext', 'Angefangen'); a.click('[data-act="moments"]')     # nicht abgeschickter Text kommt mit
     assert a.pg.input_value('#mdtext') == 'Angefangen'
-    a.fill('#mdtime', '18:30'); a.click('#mdform .btn')
-    a.click('[data-mact="new"]'); a.fill('#mdtime', '07:05'); a.fill('#mdtext', 'Früh <b>raus</b>'); a.click('#mdform .btn')
+    a.time('18:30'); a.click('#mdform .btn')
+    a.click('[data-mact="new"]'); a.time('07:05'); a.fill('#mdtext', 'Früh <b>raus</b>'); a.click('#mdform .btn')
     assert rows(a) == [['07:05', 'Früh <b>raus</b>'], ['18:30', 'Angefangen']], rows(a)
     note = a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).notes).find(n=>n.text==='Angefangen')")
     d = a.pg.evaluate("t=>{const x=new Date(t);return [x.getFullYear(),x.getMonth()+1,x.getDate()].map(v=>String(v).padStart(2,'0')).join('-')}", note['t'])
     assert d == note['date'] and note['updated'] > note['t'], note      # liegt am bearbeiteten Tag
-    a.click('.tline li:nth-child(1)>button'); a.fill('#mdtime', '20:00'); a.fill('#mdtext', 'Spät'); a.click('#mdform .btn')
+    # Rad: steht auf der bisherigen Zeit, Zeile antippen wählt sie, Escape schließt nur die Karte
+    a.click('.tline li:nth-child(2)>button'); a.click('.twbtn'); a.wait(100)
+    assert a.pg.evaluate("[...document.querySelectorAll('.twcol')].map(c=>c.scrollTop/40)") == [18, 30]
+    a.click('[data-part="h"] [data-i="19"]'); a.wait(700); assert a.text('.twbtn') == '19:30', a.text('.twbtn')
+    a.pg.keyboard.press('Escape'); assert a.pg.locator('#mdform').count() and not a.pg.locator('.twcard').is_visible()
+    a.time('00:00'); a.time('23:59'); a.click('[data-mact="cancel"]'); assert rows(a)[1][0] == '18:30'
+    a.click('.tline li:nth-child(1)>button'); a.time('20:00'); a.fill('#mdtext', 'Spät'); a.click('#mdform .btn')
     assert rows(a) == [['18:30', 'Angefangen'], ['20:00', 'Spät']], rows(a)
     a.click('[data-mact="back"]')
     assert a.pg.locator('#moments .bub').count() == 2 and a.pg.locator('[data-emo="Ruhig"].on').count(), 'Eingaben unter Heute verloren'

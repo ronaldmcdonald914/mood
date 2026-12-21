@@ -1,11 +1,11 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-9';
-import { S, notesOf } from '../store.js?v=20261221-9';
-import { ui } from '../draft.js?v=20261221-9';
-import { asksWho, chipText } from './people.js?v=20261221-9';
-import { face, moodColor, moodText } from '../scale.js?v=20261221-9';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-9';
+import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-10';
+import { S, notesOf } from '../store.js?v=20261221-10';
+import { ui } from '../draft.js?v=20261221-10';
+import { asksWho, chipText } from './people.js?v=20261221-10';
+import { face, moodColor, moodText } from '../scale.js?v=20261221-10';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-10';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });

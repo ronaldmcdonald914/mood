@@ -289,6 +289,8 @@ def test_people_press(b, url, gh):
     word(); a.wait(300); assert is_on() and 'Alex, Lukas' in a.text(chip), 'Namen nach Versehen weg'
     close(); a.click(chip + ' .whos'); a.wait(300); assert is_on() and is_open(), 'Tipp auf Namen öffnet nicht'
     close(); hold(700); assert is_on() and is_open(), 'Langes Drücken öffnet nicht'
+    sel = lambda s: a.pg.evaluate(f"getComputedStyle(document.querySelector('{s}')).userSelect")
+    assert sel('#whoback') == sel('body') == sel('#who') == 'none' and sel('#pnew') == sel('#nt') == 'text', 'Langes Drücken markiert die Seite'
     a.click('[data-pers="Alex"]'); a.click('[data-pers="Lukas"]')  # der nächste Tipp zählt wieder
     close(); assert a.text(chip + ' .whos') == '+'
     a.click(chip + ' .whos'); a.wait(300); assert is_open(); close()

@@ -1,13 +1,13 @@
 // Einstellungen: Konto, Listen bearbeiten, PIN, Backup.
 
-import { BAD, GOOD } from '../config.js?v=20261221-13';
-import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-13';
-import { loadDraft, ui } from '../draft.js?v=20261221-13';
-import { hooks } from '../hooks.js?v=20261221-13';
-import { lock, showLock, disablePin } from '../lock.js?v=20261221-13';
-import * as account from '../account.js?v=20261221-13';
-import { showAccount } from './account.js?v=20261221-13';
-import { $, download, esc } from '../util.js?v=20261221-13';
+import { BAD, GOOD } from '../config.js?v=20261221-14';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-14';
+import { loadDraft, ui } from '../draft.js?v=20261221-14';
+import { hooks } from '../hooks.js?v=20261221-14';
+import { lock, showLock, disablePin } from '../lock.js?v=20261221-14';
+import * as account from '../account.js?v=20261221-14';
+import { showAccount } from './account.js?v=20261221-14';
+import { $, download, esc } from '../util.js?v=20261221-14';
 
 // Zustand nur für dieses Blatt
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false };

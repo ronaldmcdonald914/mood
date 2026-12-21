@@ -347,7 +347,7 @@ def test_views(b, url, gh):
         assert '<b>fett</b>' in a.text('#jlist'), 'Notiz wird nicht als reiner Text angezeigt'
         assert 'Kino' not in a.text('#jlist'), 'Highlight wird noch angezeigt'
         a.click('#jlist .ent'); a.wait(200)
-        assert 'Highlight' not in a.text('#app')
+        assert 'Highlight' not in a.text('#app') and 'Tagebucheintrag' in a.text('#app')
         a.click('[data-energy="5"]'); a.wait(700)  # alter Text bleibt beim Bearbeiten gespeichert
         assert a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries).filter(e=>e.highlight==='Kino').length") == 20
         a.click('nav [data-tab="tagebuch"]'); a.wait(200)

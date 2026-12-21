@@ -1,11 +1,11 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-13';
-import { S, notesOf } from '../store.js?v=20261221-13';
-import { ui } from '../draft.js?v=20261221-13';
-import { asksWho, chipText } from './people.js?v=20261221-13';
-import { face, moodColor, moodText } from '../scale.js?v=20261221-13';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-13';
+import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-14';
+import { S, notesOf } from '../store.js?v=20261221-14';
+import { ui } from '../draft.js?v=20261221-14';
+import { asksWho, chipText } from './people.js?v=20261221-14';
+import { face, moodColor, moodText } from '../scale.js?v=20261221-14';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-14';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -55,6 +55,6 @@ export function renderToday() {
   <div class="blk"><h2>Energie <span>${d.energy ? ENERGY_LABELS[d.energy] : ''}</span></h2><div class="seg">${energy}</div></div>
   <div class="blk"><h2>Schlaf <span>${d.sleep == null ? 'nicht eingetragen' : ''}</span></h2><div class="step"><button class="ib" data-act="sl-" aria-label="Weniger Schlaf"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><output>${d.sleep == null ? '–' : hours(d.sleep)}</output><button class="ib" data-act="sl+" aria-label="Mehr Schlaf"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div></div>
   <div class="blk"><h2>Gefühle</h2><div class="chips">${chips(S.settings.emotions, d.emotions, 'emo')}</div></div>
-  <div class="blk"><h2>Notizen zum Tag</h2><textarea class="fld" id="nt" placeholder="Was ist passiert, was geht dir durch den Kopf?">${esc(d.note)}</textarea></div>
+  <div class="blk"><h2>Tagebucheintrag</h2><textarea class="fld" id="nt" aria-label="Tagebucheintrag" placeholder="Schreib auf, was heute los war …">${esc(d.note)}</textarea></div>
   <div class="foot"><span id="st">${esc(ui.status)}</span>${S.entries[k] ? `<button class="del" data-act="del">${ui.delArm ? 'Wirklich löschen?' : 'Eintrag löschen'}</button>` : ''}</div>`;
 }

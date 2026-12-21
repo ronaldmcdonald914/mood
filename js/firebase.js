@@ -8,7 +8,7 @@
 //   deleted  true = Tag wurde gelöscht
 //   srv      Zeitstempel des Servers, damit Geräte nur Neues abholen
 
-import { FIREBASE } from './config.js?v=20261221-13';
+import { FIREBASE } from './config.js?v=20261221-14';
 
 export const configured = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
 const AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';

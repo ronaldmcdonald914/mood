@@ -1,10 +1,14 @@
 // Eigenes Zeitrad: Knopf mit der Uhrzeit, darunter klappt eine Karte mit zwei Rädern auf (Stunde, Minute).
+// Die Räder laufen endlos: Die Zahlen stehen oft hintereinander, und sobald das Rad ruht, springt es
+// unsichtbar zur selben Zahl in der Mitte zurück.
 // Der Wert steht in einem versteckten Feld ('HH:MM') und wird beim Drehen sofort übernommen.
 
-import { $, pad } from '../util.js?v=20261221-21';
+import { $, pad } from '../util.js?v=20261221-22';
 
 const ROW = 40; // Höhe einer Zeile, wie --row in css/app.css
-const wheel = (part, n, label) => `<div class="twcol" data-part="${part}" role="listbox" tabindex="0" aria-label="${label}">${Array.from({ length: n }, (_, i) => `<div role="option" data-i="${i}">${pad(i)}</div>`).join('')}</div>`;
+const ROWS = 960; // Zeilen pro Rad, teilbar durch 24 und 60; die Hälfte davon ist wieder eine 00
+const wheel = (part, n, label) => `<div class="twcol" data-part="${part}" data-n="${n}" role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="${n - 1}" aria-label="${label}"></div>`;
+const fill = (col) => { if (!col.children.length) col.innerHTML = Array.from({ length: ROWS }, (_, k) => `<div data-k="${k}" aria-hidden="true">${pad(k % col.dataset.n)}</div>`).join(''); };
 
 export const timeField = (id, hm) => `<div class="mtime"><span>Uhrzeit</span><input type="hidden" id="${id}" value="${hm}">
   <button class="fld twbtn" type="button" data-tw="${id}" aria-haspopup="dialog" aria-expanded="false" aria-label="Uhrzeit ${hm}">${hm}</button>
@@ -16,9 +20,21 @@ const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 function mark(col, i) {
   col.querySelector('.on')?.classList.remove('on');
-  col.querySelectorAll('[aria-selected]').forEach((x) => x.removeAttribute('aria-selected'));
-  const row = col.children[i]; row.classList.add('on'); row.setAttribute('aria-selected', 'true');
+  col.children[i].classList.add('on');
+  col.setAttribute('aria-valuenow', i % col.dataset.n);
 }
+// Auf Zeile i stellen, ohne Bewegung
+function put(col, i) { mark(col, i); col.scrollTop = i * ROW; }
+// Zurück zur Mitte, aber nur wenn das Rad ruht und kein Finger darauf liegt (sonst ruckelt es auf dem iPhone)
+let touching = false, rest = null;
+const recenter = () => {
+  if (touching) return;
+  card()?.querySelectorAll('.twcol').forEach((col) => {
+    const i = Math.round(col.scrollTop / ROW), mid = ROWS / 2 + i % col.dataset.n;
+    if (Math.abs(i - mid) >= ROWS / 8 && Math.abs(col.scrollTop - i * ROW) < 1) put(col, mid);
+  });
+};
+const waitRest = () => { clearTimeout(rest); rest = setTimeout(recenter, 200); };
 function openTime(btn) {
   document.activeElement?.blur(); // Tastatur zu
   const box = btn.parentElement, c = box.querySelector('.twcard'), parts = $('#' + btn.dataset.tw).value.split(':').map(Number);
@@ -26,7 +42,7 @@ function openTime(btn) {
   btn.setAttribute('aria-expanded', 'true');
   const r = btn.getBoundingClientRect();
   c.classList.toggle('up', r.bottom + c.offsetHeight + 16 > innerHeight - 80 && r.top - c.offsetHeight > 70);
-  c.querySelectorAll('.twcol').forEach((col, k) => { mark(col, parts[k]); col.scrollTop = parts[k] * ROW; });
+  c.querySelectorAll('.twcol').forEach((col, k) => { fill(col); put(col, ROWS / 2 + parts[k]); });
 }
 export function closeTime() {
   const c = card(); if (!c) return;
@@ -48,10 +64,12 @@ function read(col) {
 export function handleTimeClick(target) {
   const btn = target.closest('[data-tw]');
   if (!timeOpen()) { if (btn) openTime(btn); return !!btn; }
-  const row = target.closest('.twcol [data-i]');
-  if (row) row.parentElement.scrollTo({ top: row.dataset.i * ROW, behavior: calm() ? 'auto' : 'smooth' });
+  const row = target.closest('.twcol [data-k]');
+  if (row) row.parentElement.scrollTo({ top: row.dataset.k * ROW, behavior: calm() ? 'auto' : 'smooth' });
   else if (!target.closest('.twcard')) closeTime();
   return true;
 }
 // Scrollen blubbert nicht nach oben, deshalb in der Fangphase
-document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('twcol') && timeOpen()) read(e.target); }, true);
+document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('twcol') && timeOpen()) { read(e.target); waitRest(); } }, true);
+document.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+for (const t of ['touchend', 'touchcancel']) document.addEventListener(t, (e) => { touching = e.touches.length > 0; if (timeOpen()) waitRest(); }, { passive: true });

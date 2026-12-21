@@ -19,9 +19,9 @@
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-7';
-import { copy, local, splitNames, today } from './util.js?v=20261221-7';
-import { hooks } from './hooks.js?v=20261221-7';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-8';
+import { copy, local, splitNames, today } from './util.js?v=20261221-8';
+import { hooks } from './hooks.js?v=20261221-8';
 
 export const S = { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };

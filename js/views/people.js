@@ -4,11 +4,11 @@
 // (häufigste zuerst). "Alleine" ist ein Name wie jeder andere und rückt genauso nach oben.
 // Gespeichert wird ein Text pro Eigenschaft: who['Gym'] = 'Lena, Max' oder 'Alleine'.
 
-import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-7';
-import { S, knownNames, rememberPerson } from '../store.js?v=20261221-7';
-import { changed, ui } from '../draft.js?v=20261221-7';
-import { moodColor } from '../scale.js?v=20261221-7';
-import { $, esc, splitNames } from '../util.js?v=20261221-7';
+import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-8';
+import { S, knownNames, rememberPerson } from '../store.js?v=20261221-8';
+import { changed, ui } from '../draft.js?v=20261221-8';
+import { moodColor } from '../scale.js?v=20261221-8';
+import { $, esc, splitNames } from '../util.js?v=20261221-8';
 
 const MAX = 5; // so viele Namen ohne "weitere"
 const NAV = 80; // Platz für die Navigation unten
@@ -25,6 +25,8 @@ export function chipText(p, d) {
   return esc(p) + (l.length ? ` <span>${esc(l.slice(0, 2).join(', '))}${l.length > 2 ? ' +' + (l.length - 2) : ''}</span>` : '');
 }
 
+// Das Eingabefeld ist ein Suchfeld und enthält nirgends das Wort "Name", sonst bietet Safari
+// die eigenen Kontaktdaten zum Ausfüllen an (autocomplete="off" allein ignoriert Safari).
 function draw() {
   const sel = chosen(prop), row = (x) => `<button class="pers${sel.includes(x) ? ' on' : ''}" data-pers="${esc(x)}" aria-pressed="${sel.includes(x)}"><i></i><span>${esc(x)}</span></button>`;
   const names = knownNames(prop, ui.draft);
@@ -35,7 +37,7 @@ function draw() {
   const alone = !names.includes(ALONE) && (sel.includes(ALONE) || !NEVER_ALONE.includes(prop));
   $('#who').innerHTML = `<div class="plist">${shown.map(row).join('')}
     ${more ? `<button class="pers more" data-pact="all"><i></i><span>${more} weitere</span></button>` : ''}${alone ? row(ALONE) : ''}</div>
-    <form class="pers" id="pform"><i></i><input id="pnew" maxlength="60" placeholder="Neuer Name" aria-label="Neuer Name" autocomplete="off" autocapitalize="words" enterkeyhint="done"></form>
+    <form class="pers" id="pform"><i></i><input id="pnew" type="search" name="search" maxlength="60" placeholder="Neue Person" aria-label="Neue Person" autocomplete="off" autocapitalize="words" enterkeyhint="done"></form>
     <button class="prem" data-pact="remove">Entfernen</button>`;
 }
 // Auswahl in Karte und Chip anzeigen, ohne die Liste neu aufzubauen

@@ -207,6 +207,8 @@ def test_entry(b, url, gh):
     a.click('[data-rsn="Stress"]')
     a.click('[data-prop="Telefoniert"]'); a.wait(100)
     assert a.pg.evaluate("document.activeElement.id") == 'pnew', 'Namensfeld bekommt keinen Fokus'
+    html = a.pg.evaluate("document.querySelector('#pnew').outerHTML").lower()
+    assert 'type="search"' in html and 'neuer name' not in html, 'Safari bietet Kontaktdaten an'
     a.pg.keyboard.type('Lena, Max'); a.pg.keyboard.press('Enter'); a.pg.keyboard.press('Escape'); a.wait(800)
     assert 'Lena, Max' in a.text('[data-prop="Telefoniert"]')
     a.pg.reload(); a.wait(500)

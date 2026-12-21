@@ -110,6 +110,8 @@ body.locked #who,body.locked #whoback{display:none}
 .pers.on i{background:var(--c);transform:scale(1.35)}
 .pers.more i,form.pers i{visibility:hidden}
 .pers input{flex:1;height:42px;padding:0;border:0;background:none;color:var(--ink);font-size:16px;caret-color:var(--c)}
+.pers input{-webkit-appearance:none;appearance:none;border-radius:0}
+.pers input::-webkit-search-cancel-button,.pers input::-webkit-search-decoration{display:none}
 .pers input:focus{outline:0}
 .pers input::placeholder{color:var(--mut);font-size:15px;opacity:1}
 .prem{display:block;width:100%;min-height:42px;padding:0 16px 0 34px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);text-align:start}

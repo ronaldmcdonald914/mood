@@ -7,12 +7,12 @@
 // Ablauf einer Synchronisierung: neue Dokumente vom Server holen und einarbeiten
 // (neuester Stand pro Tag gewinnt), danach alles hochladen, was in S.dirty steht.
 
-import { KEYS } from './config.js?v=20261221-38';
-import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261221-38';
-import { hooks } from './hooks.js?v=20261221-38';
-import { $, local } from './util.js?v=20261221-38';
-import * as fb from './firebase.js?v=20261221-38';
-import { legacyPull } from './legacy.js?v=20261221-38';
+import { KEYS } from './config.js?v=20261221-39';
+import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261221-39';
+import { hooks } from './hooks.js?v=20261221-39';
+import { $, local } from './util.js?v=20261221-39';
+import * as fb from './firebase.js?v=20261221-39';
+import { legacyPull } from './legacy.js?v=20261221-39';
 
 export const configured = fb.configured;
 export let session = null;

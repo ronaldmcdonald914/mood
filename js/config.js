@@ -25,12 +25,12 @@ export const SETTINGS_VERSION = 3;
 export const DEFAULTS = {
   v: SETTINGS_VERSION,
   props: [
-    { name: 'Schule und Arbeit', items: ['Schule', 'Arbeit', 'Gelernt', 'Prüfung', 'Frei'] },
+    { name: 'Schule und Arbeit', items: ['Schule', 'Arbeit', 'Gelernt', 'Prüfung', 'Entfall'] },
     { name: 'Leute', items: ['Mit Freunden getroffen', 'Gruppentreffen', 'Familie', 'Telefoniert', 'Smalltalk', 'Zeit allein'] },
     { name: 'Sport und Körper', items: ['Gym', 'Fußball', 'Joggen', 'Spazieren', 'Ausgeschlafen', 'Gesund gegessen', 'Krank'] },
-    { name: 'Freizeit', items: ['Serie oder Film', 'Gelesen', 'Musik gehört', 'Gezockt', 'Draußen'] },
+    { name: 'Freizeit', items: ['Serie oder Film', 'Gelesen', 'Musik gehört', 'Draußen'] },
     { name: 'Wetter', items: ['Sonnig', 'Bewölkt', 'Regen', 'Schnee'] },
-    { name: 'Sonstiges', items: ['Viel am Handy', 'Aufgeräumt', 'Unterwegs', 'Zuhause geblieben'] },
+    { name: 'Sonstiges', items: ['Viel am Handy', 'Aufgeräumt', 'Gereist', 'Zuhause geblieben'] },
   ],
   // Bei diesen Eigenschaften erscheint "mit wem?"
   who: ['Mit Freunden getroffen', 'Gruppentreffen', 'Telefoniert', 'Smalltalk', 'Gym', 'Fußball', 'Joggen', 'Spazieren'],

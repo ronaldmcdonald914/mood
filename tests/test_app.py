@@ -694,7 +694,7 @@ def test_defaults(b, url, gh):
     cats = ev("[...document.querySelectorAll('#app .cat')].map(e=>e.textContent)")
     assert cats == ['Schule und Arbeit', 'Leute', 'Sport und Körper', 'Freizeit', 'Wetter', 'Sonstiges'], cats
     props = ev("[...document.querySelectorAll('[data-prop]')].map(e=>e.dataset.prop)")
-    assert len(props) == len(set(props)) and not {'Function', 'Alkohol', 'Schach', 'Sudoku', 'Energydrink'} & set(props), props
+    assert len(props) == len(set(props)) and {'Entfall', 'Gereist'} <= set(props) and not {'Frei', 'Gezockt', 'Unterwegs', 'Function', 'Alkohol', 'Schach', 'Sudoku', 'Energydrink'} & set(props), props
     assert ev("(i=>[...document.querySelectorAll('[data-prop]')].filter(e=>i.includes(e.dataset.prop)&&e.hasAttribute('aria-haspopup')).length)(['Smalltalk','Gruppentreffen'])") == 2
     a.click('[data-prop="Smalltalk"]'); a.wait(300); assert 'Alleine' not in a.text('#who'); a.pg.keyboard.press('Escape')
     # Gerät mit eigenen Listen und altem Eintrag

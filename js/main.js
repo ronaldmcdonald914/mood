@@ -1,23 +1,23 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-38';
-import { S, addNote, deleteEntry, deleteNote, draftOf } from './store.js?v=20261221-38';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-38';
-import { hooks } from './hooks.js?v=20261221-38';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-38';
-import * as account from './account.js?v=20261221-38';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-38';
-import { renderMoments, renderToday, renderWhy } from './views/today.js?v=20261221-38';
-import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261221-38';
-import './views/caret.js?v=20261221-38';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-38';
-import { closeMoments, handleMomentsClick, handleMomentsForm, momentsBusy, momentsOpen, openMoments, renderDayMoments } from './views/moments.js?v=20261221-38';
-import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261221-38';
-import { renderCalendar } from './views/calendar.js?v=20261221-38';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-38';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-38';
-import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-38';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-38';
+import { KEYS, tier } from './config.js?v=20261221-39';
+import { S, addNote, deleteEntry, deleteNote, draftOf } from './store.js?v=20261221-39';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-39';
+import { hooks } from './hooks.js?v=20261221-39';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-39';
+import * as account from './account.js?v=20261221-39';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-39';
+import { renderMoments, renderToday, renderWhy } from './views/today.js?v=20261221-39';
+import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261221-39';
+import './views/caret.js?v=20261221-39';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-39';
+import { closeMoments, handleMomentsClick, handleMomentsForm, momentsBusy, momentsOpen, openMoments, renderDayMoments } from './views/moments.js?v=20261221-39';
+import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261221-39';
+import { renderCalendar } from './views/calendar.js?v=20261221-39';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-39';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-39';
+import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-39';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-39';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings, momente: renderDayMoments };

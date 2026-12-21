@@ -378,7 +378,7 @@ def test_moments_detail(b, url, gh):
     a.click('.tline li:nth-child(1)>button'); a.time('20:00'); a.fill('#mdtext', 'Spät'); a.click('#mdform .btn')
     assert rows(a) == [['18:30', 'Angefangen'], ['20:00', 'Spät']], rows(a)
     a.click('[data-mact="back"]')
-    assert a.pg.locator('#moments .bub').count() == 2 and a.pg.locator('[data-emo="Ruhig"].on').count(), 'Eingaben unter Heute verloren'
+    assert a.pg.locator('#moments .line').count() == 2 and a.pg.locator('[data-emo="Ruhig"].on').count(), 'Eingaben unter Heute verloren'
     a.wait(3000)
     c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin()
     c.click('[data-act="prev"]'); c.click('[data-act="moments"]'); assert rows(c) == [['18:30', 'Angefangen'], ['20:00', 'Spät']], rows(c)
@@ -402,8 +402,10 @@ def test_people_kept(b, url, gh):
     a.click(who + ' .whos'); a.wait(300); a.click('[data-pers="Alex"]'); a.click('[data-pers="Lukas"]'); a.pg.keyboard.press('Escape'); a.wait(300)
     a.click(who + ' .whos'); a.wait(300); assert sorted(names(a)) == ['Alex', 'Lukas'], names(a)
     a.fill('#pnew', 'Tom'); a.pg.keyboard.press('Enter'); a.wait(300)
-    a.pg.reload(); a.wait(500); a.click(who); a.wait(300)
+    a.pg.reload(); a.wait(500); assert 'Tom' in a.text(who)                 # Entwurf ohne Bewertung bleibt
+    a.click(who + ' .whos'); a.wait(300)
     assert sorted(names(a)) == ['Alex', 'Lukas', 'Tom'], names(a)
+    a.click('[data-pers="Tom"]')
     a.pg.keyboard.press('Escape'); a.wait(3000)
     c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin()
     c.click(who); c.wait(300); assert sorted(names(c)) == ['Alex', 'Lukas', 'Tom'], names(c)
@@ -477,11 +479,11 @@ def test_lock_bar(b, url, gh):
     assert box == [0, 0, 390, True, 0], box
     # Vorschaubild im anderen Design: im Hintergrund darf sich nichts umstellen
     look = lambda: a.pg.evaluate("[document.querySelector('meta[name=theme-color]').content, getComputedStyle(document.documentElement).backgroundColor]")
-    light, dark = ['#ffffff', 'rgb(255, 255, 255)'], ['#111214', 'rgb(17, 18, 20)']
+    light, dark = ['#f1e8d9', 'rgb(241, 232, 217)'], ['#231c17', 'rgb(35, 28, 23)']
     a.pg.emulate_media(color_scheme='dark'); a.wait(500); assert look() == light, look()
     a.pg.emulate_media(color_scheme='light')
     a.pg.evaluate("window.seen=[];new MutationObserver(()=>seen.push(document.querySelector('meta[name=theme-color]').content)).observe(document.querySelector('meta[name=theme-color]'),{attributes:true})")
-    a.resume(); assert look() == light and '#fefefe' in a.pg.evaluate('seen'), 'Farbe wird beim Zurückkommen nicht neu gemeldet'
+    a.resume(); assert look() == light and '#f1e8d8' in a.pg.evaluate('seen'), 'Farbe wird beim Zurückkommen nicht neu gemeldet'
     a.pg.emulate_media(color_scheme='dark'); a.wait(500); assert look() == dark, look()   # echter Wechsel, App offen
     a.background(); a.pg.emulate_media(color_scheme='light'); a.wait(400); assert look() == dark
     a.resume(); assert look() == light, look()                                          # Wechsel, während sie zu war
@@ -596,13 +598,63 @@ def test_moments(b, url, gh):
     a.fill('#q', 'klausur'); a.wait(150)
     assert a.pg.evaluate("document.querySelectorAll('#jlist .ent').length") == 1
     a.click('#jlist .ent'); a.wait(200)
-    a.click('#moments .bub'); a.click('#moments [data-ndel]'); a.wait(3000)
-    assert a.pg.evaluate("document.querySelectorAll('#moments .bub').length") == 1
+    a.click('#moments .line'); a.click('#moments [data-ndel]'); a.wait(3000)
+    assert a.pg.evaluate("document.querySelectorAll('#moments .line').length") == 1
     c = App(b, url, gh, fb=fb)
     c.fill('#aemail', 'aaron@example.com'); c.fill('#apw', 'passwort123'); c.click('#aform .btn'); c.wait(2500); c.skip_pin()
     texts = c.pg.evaluate("[...document.querySelectorAll('#moments .bt')].map(x=>x.textContent)")
     assert texts == ['Mathe-Klausur <geschafft>'], texts
     return a, c
+
+
+def test_notebook(b, url, gh):
+    """Notizbuch: Entwurf ohne Bewertung bleibt, Text auf den Linien, Lineal schieben, Kopfzeile deckend"""
+    fb = FakeFirebase(); a = App(b, url, gh, fb=fb); a.skip_pin()
+    ev = a.pg.evaluate; stored = lambda: ev("Object.values(JSON.parse(localStorage.getItem('mood10.v1')||'{\"entries\":{}}').entries)[0]")
+    left = lambda: ev("Math.round(document.querySelector('.rscroll').scrollLeft/62)+1")
+    order = ev("['#nt','#moments','.rscroll','[data-prop]'].map(s=>document.querySelector(s).getBoundingClientRect().top)")
+    assert order == sorted(order), order
+    # Schreiben vor dem Bewerten: übersteht Ansichtswechsel und Neuladen
+    long = 'Langer Text, der umbricht. ' * 14
+    a.fill('#nt', long); a.click('[data-prop="Gelesen"]'); a.click('nav [data-tab="kalender"]'); a.click('nav [data-tab="heute"]')
+    assert a.pg.input_value('#nt') == long; a.pg.reload(); a.wait(500)
+    assert a.pg.input_value('#nt') == long and a.pg.locator('[data-prop="Gelesen"].on').count() and a.entries() == []
+    n = ev("(e=>[e.scrollHeight-e.clientHeight,e.clientHeight%34])(document.querySelector('#nt'))")
+    assert n == [0, 0], n                                                    # nichts abgeschnitten, ganze Zeilen
+    a.fill('#mtext', 'Erster Moment, der ziemlich lang ist und umbricht'); a.click('#mform .send'); a.wait(100)
+    off = ev("(t=>['#moments .line','#mtext','.rate'].map(s=>s=='.rate'?0:(document.querySelector(s).getBoundingClientRect().top-t)%34))(document.querySelector('.book').getBoundingClientRect().top)")
+    assert max(abs(x) for x in off) < .1, off
+    # Ohne Bewertung steht das Lineal da, setzt aber nichts. Schieben mit dem Finger setzt den Wert.
+    assert a.text('#ml') == 'Schieben oder tippen' and left() == 5
+    cdp = a.pg.context.new_cdp_session(a.pg)
+    def swipe(dx):
+        ev("document.querySelector('.rscroll').scrollIntoView({block:'center'})"); a.wait(100)
+        y = ev("(r=>r.top+r.height/2)(document.querySelector('.rscroll').getBoundingClientRect())")
+        t = lambda k, x: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k == 'touchEnd' else [{'x': x, 'y': y}]})
+        t('touchStart', 195)
+        for i in range(1, 11): t('touchMove', 195 + dx * i / 10); a.wait(16)
+        a.wait(120); t('touchEnd', 0); a.wait(1300)
+    swipe(-200); m = left()
+    assert m > 5 and stored()['mood'] == m and a.pg.locator(f'.num.on[data-mood="{m}"]').count() == 1, (m, stored())
+    assert stored()['note'] == long and ev("localStorage.getItem('mood10.entwuerfe')") is None, 'Entwurf nicht übernommen'
+    a.click('[data-mood="9"]'); a.wait(900); assert stored()['mood'] == 9 == left() and a.text('#ml') == 'Großartig'
+    a.click('[data-rsn="Gelacht"]'); swipe(60); assert stored()['reasons'] == ['Gelacht'], 'Gründe weg, obwohl der Tag gut bleibt'
+    a.click('[data-energy="3"]'); a.wait(100); assert left() == stored()['mood'], 'Lineal springt beim Neuzeichnen'
+    # Kopfzeile: oben durchsichtig, beim Scrollen deckend
+    head = lambda: ev("getComputedStyle(document.querySelector('header')).backgroundColor")
+    assert head() == 'rgb(241, 232, 217)', head()
+    ev("scrollTo(0,0)"); a.wait(100); assert head() == 'rgba(0, 0, 0, 0)', head()
+    # Entwurf und fremde Bewertung desselben Tages werden zusammengeführt
+    a.click('[data-act="prev"]'); a.fill('#nt', 'Von hier'); a.click('[data-act="next"]')
+    ev("""()=>{const k='mood10.v1',j=JSON.parse(localStorage.getItem(k)),d=Object.keys(JSON.parse(localStorage.getItem('mood10.entwuerfe')))[0];j.entries[d]={date:d,mood:4,reasons:[],props:[],who:{},energy:0,sleep:null,emotions:[],note:'Von dort',updated:1};localStorage.setItem(k,JSON.stringify(j))}""")
+    a.pg.reload(); a.wait(500); a.click('[data-act="prev"]'); assert a.pg.input_value('#nt') == 'Von dort\n\nVon hier'
+    # Abmelden löscht auch Entwürfe
+    a.click('[data-act="prev"]'); a.fill('#nt', 'Geheim'); a.account('register', 'a@example.com', 'passwort123'); a.skip_pin()
+    assert 'Geheim' in ev("localStorage.getItem('mood10.entwuerfe')")
+    a.wait(2500); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
+    assert ev("localStorage.getItem('mood10.entwuerfe')") is None, 'Entwurf bleibt nach dem Abmelden liegen'
+    a.skip_pin(); a.close_settings(); assert a.pg.input_value('#nt') == ''
+    return a
 
 
 def test_backup(b, url, gh):
@@ -621,7 +673,7 @@ def test_backup(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup}
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook}
 
 if __name__ == '__main__':
     url = start_server()

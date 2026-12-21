@@ -20,9 +20,9 @@
 //          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-28';
-import { copy, local, splitNames, today } from './util.js?v=20261221-28';
-import { hooks } from './hooks.js?v=20261221-28';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-29';
+import { copy, local, splitNames, stable, today } from './util.js?v=20261221-29';
+import { hooks } from './hooks.js?v=20261221-29';
 
 export const S = { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };
@@ -82,7 +82,17 @@ export function deleteEntry(date) { S.deleted[date] = Date.now(); delete S.entri
 export function deleteAll() {
   const t = Date.now();
   for (const k of [...Object.keys(S.entries), ...Object.keys(S.notes), ...Object.keys(S.people)]) { S.deleted[k] = t; S.dirty[k] = true; }
-  S.entries = {}; S.notes = {}; S.people = {}; save();
+  S.entries = {}; S.notes = {}; S.people = {}; local(KEYS.drafts, null); save();
+}
+
+// ---------- Entwürfe ----------
+// Ein Tag wird erst mit Bewertung zum Eintrag. Bis dahin liegt Geschriebenes hier: { 'JJJJ-MM-TT': Eintrag ohne mood }
+const drafts = () => { try { return JSON.parse(local(KEYS.drafts) || '{}') || {}; } catch (e) { return {}; } };
+export const draftOf = (date) => drafts()[date];
+export function putDraft(date, e) { // e = null: Entwurf entfernen
+  const all = drafts();
+  if (e && stable(e) !== stable(blank(date))) all[date] = e; else if (all[date]) delete all[date]; else return;
+  local(KEYS.drafts, Object.keys(all).length ? JSON.stringify(all) : null);
 }
 
 // ---------- Momente (Notizen über den Tag) ----------
@@ -98,7 +108,7 @@ export function updateNote(id, change) { S.notes[id] = { ...S.notes[id], ...chan
 export function deleteNote(id) { S.deleted[id] = Date.now(); delete S.notes[id]; S.dirty[id] = true; save(); }
 export const notesOf = (date) => Object.values(S.notes).filter((n) => n.date === date).sort((a, b) => a.t - b.t);
 // Alles vom Gerät entfernen (beim Abmelden). Einstellungen zurück auf Standard.
-export function clearLocal() { Object.assign(S, { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null }); saveLocal(); }
+export function clearLocal() { Object.assign(S, { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null }); local(KEYS.drafts, null); saveLocal(); }
 // Alle Daten auf diesem Gerät als "noch hochzuladen" markieren
 export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.notes) S.dirty[k] = true; for (const k in S.people) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
 

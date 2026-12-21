@@ -12,7 +12,7 @@ Die App ist eine reine statische Website (HTML, CSS, JavaScript) ohne eigenen Se
 index.html             Gerüst: Kopf, Navigation, Sperrbildschirm, Dialoge
 manifest.webmanifest   Name und Symbol für den Home-Bildschirm
 css/app.css            Alle Styles, nach Bereichen gegliedert
-fonts/                 Schrift Figtree (OFL-Lizenz), lokal statt von Google
+fonts/                 Schriften Figtree, Caveat, Newsreader, Courier Prime (OFL-Lizenz), lokal statt von Google
 icons/                 App-Symbole
 js/
   theme.js             Hell/dunkel und Farbe der iPhone-Statusleiste (läuft vor allem anderen)
@@ -26,11 +26,12 @@ js/
   legacy.js            Einmaliger Umzug vom früheren GitHub-Speicher
   crypto.js            PIN-Hash, Entschlüsseln für den Umzug
   github.js            Lesen einer Datei über die GitHub-API (nur Umzug)
-  scale.js             Farben und Gesichter zur Bewertung
+  scale.js             Farben zur Bewertung
   util.js              Datum, Text, kleine Helfer
   hooks.js             Verbindungsstellen zwischen Modulen (gegen Kreis-Importe)
   views/
-    today.js           Ansicht „Heute“
+    today.js           Ansicht „Heute“: Notizbuch (Tagebucheintrag, Momente), Bewertung, Eigenschaften
+    ruler.js           Lineal zum Bewerten
     moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern
     timewheel.js       Eigenes Zeitrad (Stunde, Minute) als Karte
     people.js          Karte „Mit wem?“ mit der Namensliste
@@ -52,7 +53,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 ```js
 {
   entries:  { "2026-12-20": { date, mood, reasons[], props[], who{}, energy, sleep, emotions[], highlight, note, updated } },
-  notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Chat-Blasen, Zeitleiste im Tagebuch)
+  notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Zeilen im Notizbuch, Zeitleiste im Tagebuch)
   people:   { "n-p-…": { name, updated } },             // gemerkte Personen für „mit wem?“ (entfernte stehen in deleted)
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage (für die Synchronisierung)
   settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[] },
@@ -68,6 +69,8 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
   oder `{ "Gym": "Alleine" }`. Alle Eigenschaften teilen sich die Namen, sortiert wird pro Eigenschaft nach Häufigkeit (`knownNames()`)
 - `highlight` stammt von der entfernten Funktion „Highlight des Tages“: wird nicht mehr angezeigt, alte Texte bleiben gespeichert (auch im Backup)
 - `updated` ist der Zeitstempel der letzten Änderung. Bei der Synchronisierung gewinnt pro Tag der neueste Stand.
+
+Ein Tag wird erst mit Bewertung zum Eintrag. Bis dahin liegt Geschriebenes als Entwurf nur auf dem Gerät (`mood10.entwuerfe`), beim Abmelden wird es gelöscht.
 
 Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
 

@@ -1,21 +1,22 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-28';
-import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-28';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-28';
-import { hooks } from './hooks.js?v=20261221-28';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-28';
-import * as account from './account.js?v=20261221-28';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-28';
-import { renderMoments, renderToday } from './views/today.js?v=20261221-28';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-28';
-import { closeMoments, handleMomentsClick, handleMomentsForm, momentsBusy, momentsOpen, openMoments, renderDayMoments } from './views/moments.js?v=20261221-28';
-import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261221-28';
-import { renderCalendar } from './views/calendar.js?v=20261221-28';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-28';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-28';
-import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-28';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-28';
+import { KEYS, tier } from './config.js?v=20261221-29';
+import { S, addNote, deleteEntry, deleteNote, draftOf } from './store.js?v=20261221-29';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-29';
+import { hooks } from './hooks.js?v=20261221-29';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-29';
+import * as account from './account.js?v=20261221-29';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-29';
+import { renderMoments, renderToday, renderWhy } from './views/today.js?v=20261221-29';
+import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261221-29';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-29';
+import { closeMoments, handleMomentsClick, handleMomentsForm, momentsBusy, momentsOpen, openMoments, renderDayMoments } from './views/moments.js?v=20261221-29';
+import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261221-29';
+import { renderCalendar } from './views/calendar.js?v=20261221-29';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-29';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-29';
+import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-29';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-29';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings, momente: renderDayMoments };
@@ -26,6 +27,7 @@ function render() {
   chartObserver?.disconnect(); chartObserver = null;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === (ui.tab === 'momente' ? 'heute' : ui.tab)));
   app.innerHTML = VIEWS[ui.tab]();
+  mountRuler();
   const c = $('#chart');
   if (c) { chartObserver = new ResizeObserver(drawChart); chartObserver.observe(c); }
 }
@@ -35,7 +37,7 @@ function refresh() {
   if (isOpen()) { if (!typing) reSettings(); return; }
   if (momentsOpen()) { if (!momentsBusy()) keepScroll(render); return; }
   if (ui.tab === 'heute') {
-    if (ui.dirty || typing || peopleOpen()) { if ($('#moments')) $('#moments').innerHTML = renderMoments(ui.date); return; }
+    if (ui.dirty || typing || peopleOpen() || rulerBusy()) { if ($('#moments')) $('#moments').innerHTML = renderMoments(ui.date); return; }
     loadDraft();
   }
   if (ui.tab === 'tagebuch' && $('#jlist')) { $('#jlist').innerHTML = renderList(); return; }
@@ -47,7 +49,7 @@ function sendMoment() {
   const box = $('#mtext'), text = box.value.trim();
   if (!text) return;
   addNote(ui.date, text);
-  box.value = ''; box.style.height = '';
+  box.value = ''; box.parentElement.dataset.v = '';
   ui.noteArm = null; paintMoments();
   box.focus({ preventScroll: true });
 }
@@ -55,6 +57,15 @@ function sendMoment() {
 function goDay(k) { flush(); ui.date = k; ui.tab = 'heute'; loadDraft(); render(); scrollTo(0, 0); }
 
 Object.assign(hooks, { render, refresh, afterSave: () => account.schedule() });
+
+// ---------- Bewertung ----------
+initRuler((m) => {
+  const d = ui.draft;
+  if (m === d.mood) return;
+  if (tier(m) !== tier(d.mood)) d.reasons = []; // Gründe passen nur zur jeweiligen Stufe
+  d.mood = m; changed();
+  const w = $('#why'); if (w) w.innerHTML = renderWhy();
+});
 
 // ---------- Klicks auf "Heute", Kalender, Statistik, Tagebuch ----------
 function toggleIn(arr, v, b) { const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); }
@@ -67,11 +78,7 @@ function handleAppClick(b, onNames) {
   if (ds.note) { ui.noteArm = ui.noteArm === ds.note ? null : ds.note; paintMoments(); return; }
   if (ds.range != null) { ui.range = +ds.range; render(); return; }
   if (ds.fm != null) { ui.fm = ds.fm; render(); return; }
-  if (ds.mood) {
-    const m = +ds.mood;
-    if (tier(m) !== tier(d.mood)) d.reasons = []; // Gründe passen nur zur jeweiligen Stufe
-    d.mood = m; changed(); keepScroll(render); return;
-  }
+  if (ds.mood) { chooseMood(+ds.mood); return; }
   if (ds.rsn != null) { toggleIn(d.reasons, ds.rsn, b); changed(); return; }
   if (ds.emo != null) { toggleIn(d.emotions, ds.emo, b); changed(); return; }
   if (ds.prop != null) {
@@ -135,9 +142,9 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.parentElement.classList.contains('grow')) t.parentElement.dataset.v = t.value;
   if (t.id === 'pnew') handlePeopleInput(t);
   else if (t.id === 'nt') { ui.draft.note = t.value; changed(); }
-  else if (t.id === 'mtext') { t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
   else if (t.id === 'q') { ui.q = t.value; $('#jlist').innerHTML = renderList(); }
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'pnew') handlePeopleChange(e.target); });
@@ -158,6 +165,10 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'mtext' && matchMedia('(hover: hover)').matches) { e.preventDefault(); sendMoment(); }
 });
 
+// Oben scheint das Fensterlicht durch die Kopfzeile, beim Scrollen wird sie deckend (sonst läuft der Text durch "Mood")
+const paintTop = () => document.body.classList.toggle('top', scrollY < 5);
+addEventListener('scroll', paintTop, { passive: true });
+
 // App verlassen: speichern und sperren. Zurückkommen: Datum, Synchronisierung.
 let lastDay = today();
 addEventListener('pagehide', () => { closePeople(); flush(); lockNow(); });
@@ -166,7 +177,7 @@ document.addEventListener('visibilitychange', () => {
   account.schedule(300);
   const t = today();
   if (t !== lastDay) { // über Mitternacht offen gewesen: auf den neuen Tag springen
-    if (ui.date === lastDay && !ui.dirty) { ui.date = t; if (ui.tab === 'heute') { loadDraft(); render(); } }
+    if (ui.date === lastDay && !ui.dirty && !draftOf(lastDay)) { ui.date = t; if (ui.tab === 'heute') { loadDraft(); render(); } }
     lastDay = t;
   }
 });
@@ -174,6 +185,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------- Start ----------
 loadDraft();
 render();
+paintTop();
 account.paint();
 if (lock.rec) showLock('unlock', offerAccount);
 else offerAccount();

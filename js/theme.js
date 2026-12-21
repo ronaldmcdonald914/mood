@@ -4,7 +4,7 @@
 // Vorschaubilder kurz auf das andere Design und hält sie dabei manchmal mittendrin an. Dann blieb die Statusleiste
 // schwarz, obwohl die App hell war. Darum gilt ein Wechsel nur, wenn die App sichtbar ist und er kurz anhält.
 (() => {
-  const BAR = { light: ['#ffffff', '#fefefe'], dark: ['#111214', '#121315'] }; // = --bg in css/app.css, dazu ein kaum anderer Ton
+  const BAR = { light: ['#f1e8d9', '#f1e8d8'], dark: ['#231c17', '#231c18'] }; // = --bg in css/app.css, dazu ein kaum anderer Ton
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
   let mode = '', timer = null;
@@ -12,6 +12,7 @@
   function apply() {
     mode = dark.matches ? 'dark' : 'light';
     root.style.colorScheme = mode;
+    root.dataset.mode = mode; // für das Licht im Hintergrund
     meta.content = BAR[mode][0];
   }
   // WebKit meldet die Farbe nur weiter, wenn sie sich ändert: kurz den Nachbarton setzen, dann den richtigen

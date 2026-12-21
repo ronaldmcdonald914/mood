@@ -7,7 +7,7 @@ Aarons persönliche Mood-App. Aufbau, Datenformat und Abläufe stehen in `README
 - Sprache: Deutsch, auch in der App, in Commit-Nachrichten und Code-Kommentaren.
 - Aaron hat erlaubt, Änderungen an diesem Repository ohne Rückfrage zu committen und auf `main` zu pushen. GitHub Pages veröffentlicht `main` automatisch.
 - Kein Build-Schritt, keine Frameworks, keine Abhängigkeiten zur Laufzeit. Reine ES-Module.
-- Design: minimalistisch, Schrift Figtree, Bewertungsfarben `--c1` bis `--c10`. Neue Teile an bestehende Klassen in `css/app.css` anlehnen.
+- Design: minimalistisch und gemütlich (Beige, Papier), Schrift Figtree, Notizbuch auf „Heute“ in Caveat, Überschriften in Newsreader, Bewertungsfarben `--c1` bis `--c10`. Neue Teile an bestehende Klassen in `css/app.css` anlehnen.
 
 ## Vor jedem Push
 

@@ -1,7 +1,7 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { S, blank, putEntry, storage } from './store.js?v=20261221-28';
-import { $, copy, today } from './util.js?v=20261221-28';
+import { S, blank, draftOf, putDraft, putEntry, storage } from './store.js?v=20261221-29';
+import { $, copy, today } from './util.js?v=20261221-29';
 
 export const ui = {
   tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen | momente
@@ -22,19 +22,32 @@ export const ui = {
 let timer = null;
 
 export function loadDraft() {
-  ui.draft = Object.assign(blank(ui.date), copy(S.entries[ui.date] || {}));
+  const saved = S.entries[ui.date], open = draftOf(ui.date);
+  ui.draft = Object.assign(blank(ui.date), copy(saved || open || {}));
+  if (saved && open) mergeDraft(open);
   ui.dirty = false;
   ui.delArm = false;
   ui.noteArm = null;
   ui.whoMemo = {};
-  ui.status = S.entries[ui.date] ? 'Gespeichert' : '';
+  ui.status = saved ? 'Gespeichert' : open ? OPEN : '';
+}
+const OPEN = 'Gemerkt. Bewerte noch den Tag, dann wird er gespeichert.';
+// Tag wurde inzwischen auf einem anderen Gerät bewertet: Text von hier anhängen, Leeres auffüllen
+function mergeDraft(open) {
+  const d = ui.draft;
+  if (open.note && !d.note.includes(open.note)) d.note = [d.note, open.note].filter(Boolean).join('\n\n');
+  for (const k of ['props', 'emotions']) if (!d[k].length) d[k] = open[k];
+  if (!Object.keys(d.who).length) d.who = open.who;
+  if (!d.energy) d.energy = open.energy;
+  if (d.sleep == null) d.sleep = open.sleep;
+  putDraft(ui.date, null); putEntry(d);
 }
 
-// Nach jeder Änderung: kurz warten, dann speichern (nur mit Bewertung)
+// Nach jeder Änderung: kurz warten, dann speichern. Ohne Bewertung nur als Entwurf auf dem Gerät.
 export function changed() {
-  ui.dirty = true;
   clearTimeout(timer);
-  if (!ui.draft.mood) { setStatus('Wähle eine Bewertung, dann wird gespeichert'); return; }
+  if (!ui.draft.mood) { putDraft(ui.date, ui.draft); setStatus(OPEN); return; }
+  ui.dirty = true;
   setStatus('…');
   timer = setTimeout(flush, 500);
 }
@@ -43,7 +56,9 @@ export function flush() {
   clearTimeout(timer);
   if (!ui.dirty || !ui.draft.mood) return;
   ui.dirty = false;
-  setStatus(putEntry(ui.draft) ? 'Gespeichert' : 'Speichern im Browser nicht möglich');
+  const ok = putEntry(ui.draft);
+  if (ok) putDraft(ui.draft.date, null);
+  setStatus(ok ? 'Gespeichert' : 'Speichern im Browser nicht möglich');
 }
 
 export function setStatus(t) { ui.status = t; const e = $('#st'); if (e) e.textContent = t; }

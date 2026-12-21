@@ -49,6 +49,7 @@ export const KEYS = {
   data: 'mood10.v1',        // Einträge und Einstellungen
   pin: 'mood10.pin',        // PIN (nur als Hash)
   pinAsked: 'mood10.pinAsked',
+  drafts: 'mood10.entwuerfe',     // angefangene Tage ohne Bewertung (nur auf diesem Gerät)
   session: 'mood10.session',      // Anmeldung (Firebase-Tokens)
   accountAsked: 'mood10.accountAsked', // Konto-Dialog schon einmal gezeigt
   // Alt (GitHub-Speicher), nur noch für den Umzug und zum Aufräumen:

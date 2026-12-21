@@ -370,7 +370,9 @@ def test_moments_detail(b, url, gh):
     a.time('23:59'); a.click('.twbtn')
     spin('h', 1); spin('m', 1); assert a.text('.twbtn') == '00:00', a.text('.twbtn')
     spin('h', -1); spin('m', -1); assert a.text('.twbtn') == '23:59', a.text('.twbtn')
-    for _ in range(12): spin('m', 125)                                   # 25 Runden, mehr als das Rad lang ist
+    for n in range(1, 13):                                               # 25 Runden, mehr als das Rad lang ist
+        spin('m', 125)
+        a.pg.wait_for_function("hm=>document.querySelector('.twbtn').textContent===hm", arg=f'23:{(59 + 125 * n) % 60:02d}', timeout=3000)
     assert a.text('.twbtn') == '23:59' and a.pg.evaluate("document.querySelector('[data-part=m]').scrollTop/40") < 700, a.text('.twbtn')
     a.pg.keyboard.press('Escape'); a.time('00:00'); a.click('[data-mact="cancel"]'); assert rows(a)[1][0] == '18:30'
     a.click('.tline li:nth-child(1)>button'); a.time('20:00'); a.fill('#mdtext', 'Spät'); a.click('#mdform .btn')

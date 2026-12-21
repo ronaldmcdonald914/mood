@@ -1,9 +1,9 @@
 // Dialog für Anmelden, Konto erstellen und Passwort zurücksetzen.
 
-import { KEYS } from '../config.js?v=20261221-27';
-import * as account from '../account.js?v=20261221-27';
-import { hooks } from '../hooks.js?v=20261221-27';
-import { $, esc, local } from '../util.js?v=20261221-27';
+import { KEYS } from '../config.js?v=20261221-28';
+import * as account from '../account.js?v=20261221-28';
+import { hooks } from '../hooks.js?v=20261221-28';
+import { $, esc, local } from '../util.js?v=20261221-28';
 
 const st = { mode: 'login', email: '', msg: '', done: null };
 const FACE = '<svg class="lf" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:var(--c10)"/><circle cx="14.5" cy="16" r="2" style="fill:#fff"/><circle cx="25.5" cy="16" r="2" style="fill:#fff"/><path d="M13 23Q20 31 27 23" style="fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round"/></svg>';

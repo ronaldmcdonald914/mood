@@ -3,7 +3,7 @@
 // unsichtbar zur selben Zahl in der Mitte zurück.
 // Der Wert steht in einem versteckten Feld ('HH:MM') und wird beim Drehen sofort übernommen.
 
-import { $, pad } from '../util.js?v=20261221-24';
+import { $, pad } from '../util.js?v=20261221-25';
 
 const ROW = 40; // Höhe einer Zeile, wie --row in css/app.css
 const ROWS = 960; // Zeilen pro Rad, teilbar durch 24 und 60; die Hälfte davon ist wieder eine 00
@@ -38,7 +38,7 @@ const recenter = () => {
 // ---------- Eigener Schwung ----------
 // Safari lässt sich den Schwung nicht einstellen, darum bewegen wir das Rad beim Wischen selbst.
 const TAU = 520;   // Auslaufzeit in ms, größer = dreht länger
-const BOOST = 1.7; // Verstärkung der Wischgeschwindigkeit
+const BOOST = 1.36; // Verstärkung der Wischgeschwindigkeit
 let spin = 0, drag = null, moved = false;
 const stop = () => { cancelAnimationFrame(spin); spin = 0; };
 // Mit Geschwindigkeit v (Pixel pro ms) auslaufen und genau auf einer Zeile landen

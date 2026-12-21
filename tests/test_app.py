@@ -614,8 +614,6 @@ def test_notebook(b, url, gh):
     left = lambda: ev("Math.round(document.querySelector('.rscroll').scrollLeft/62)+1")
     order = ev("['#nt','#moments','.rscroll','[data-prop]'].map(s=>document.querySelector(s).getBoundingClientRect().top)")
     assert order == sorted(order), order
-    gap = ev("(b=>b.length==2&&b[1].getBoundingClientRect().top-b[0].getBoundingClientRect().bottom)(document.querySelectorAll('.book'))")
-    assert gap >= 12, 'Tagebuch und Momente sind keine getrennten Blätter'
     # iPad: Fensterlicht geht über die ganze Breite
     a.pg.set_viewport_size({'width': 1024, 'height': 1366}); w = ev("[getComputedStyle(document.body).backgroundSize, document.body.clientWidth, document.body.clientHeight>=innerHeight]")
     assert w[0].startswith('100% ') and w[1:] == [1024, True], w
@@ -629,11 +627,20 @@ def test_notebook(b, url, gh):
     n = ev("(e=>[e.scrollHeight-e.clientHeight,e.clientHeight%34])(document.querySelector('#nt'))")
     assert n == [0, 0], n                                                    # nichts abgeschnitten, ganze Zeilen
     a.fill('#mtext', 'Erster Moment, der ziemlich lang ist und umbricht'); a.click('#mform .send'); a.wait(100)
-    off = ev("['#nt','#moments .line','#mtext'].map(s=>{const e=document.querySelector(s),b=e.closest('.book');return (e.getBoundingClientRect().top-b.getBoundingClientRect().top-parseFloat(getComputedStyle(b).paddingTop))%34})")
+    # Text sitzt auf den Linien: Notizbuch ab dem Innenabstand, Schnipsel ab 16 px
+    off = ev("[(document.querySelector('#nt').getBoundingClientRect().top-document.querySelector('.book').getBoundingClientRect().top-10)%34,document.querySelector('.line .bt').offsetTop-16,document.querySelector('#mform .grow').offsetTop-16]")
     assert max(abs(x) for x in off) < .1, off
+    a.fill('#mtext', 'Zweiter'); a.click('#mform .send'); a.wait(100)
+    # Zeitleiste: Punkte untereinander, Linie reicht bis zum nächsten Punkt, Risse bleiben beim Neuzeichnen gleich
+    tl = ev("""[...document.querySelectorAll('.snips .line')].map(l=>{const r=l.getBoundingClientRect(),d=getComputedStyle(l,'::after'),b=getComputedStyle(l,'::before');
+      return {dot:r.top+parseFloat(d.top)+5,x:parseFloat(d.left)+5,end:b.display=='none'?null:r.bottom-parseFloat(b.bottom)}})""")
+    assert len(tl) == 3 and len({t['x'] for t in tl}) == 1 and tl[2]['end'] is None, tl
+    assert all(abs(tl[i]['end'] - tl[i + 1]['dot']) < 1 for i in (0, 1)) and tl[1]['dot'] - tl[0]['dot'] >= 34 * 2, tl
+    rips = lambda: ev("[...document.querySelectorAll('#moments .torn i')].map(i=>i.style.clipPath)")
+    r0 = rips(); assert all(r0); a.click('[data-energy="2"]'); a.wait(100); assert rips() == r0, 'Risse ändern sich'
     assert ev("[...document.querySelectorAll('textarea')].every(t=>!t.spellcheck)"), 'Rote Punkte unter Wörtern'
-    fit = ev("[...document.querySelectorAll('.line')].every(l=>{const r=document.createRange();r.selectNodeContents(l.querySelector('.bm'));return r.getBoundingClientRect().width<=parseFloat(getComputedStyle(l).getPropertyValue('--rand'))-3})")
-    assert fit, 'Uhrzeit passt nicht in den Rand'
+    fit = ev("[...document.querySelectorAll('#moments .line')].every(l=>{const r=document.createRange();r.selectNodeContents(l.querySelector('.bm'));return r.getBoundingClientRect().right-l.getBoundingClientRect().left<=parseFloat(getComputedStyle(l,'::after').left)})")
+    assert fit, 'Punkt verdeckt die Uhrzeit'
     # Schreibstrich: nicht in den Buchstaben, aber da, wo man ihn braucht. Immer eine Zeile Vorrat im Feld.
     car = lambda: ev("getComputedStyle(document.activeElement).caretColor") != 'rgba(0, 0, 0, 0)'
     a.click('#mtext'); assert car(), 'Strich fehlt im leeren Feld'

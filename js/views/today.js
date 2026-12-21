@@ -1,18 +1,19 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, tier } from '../config.js?v=20261221-35';
-import { S, notesOf } from '../store.js?v=20261221-35';
-import { ui } from '../draft.js?v=20261221-35';
-import { asksWho, chipText } from './people.js?v=20261221-35';
-import { moodColor } from '../scale.js?v=20261221-35';
-import { renderRuler } from './ruler.js?v=20261221-35';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-35';
+import { ENERGY_LABELS, tier } from '../config.js?v=20261221-36';
+import { S, notesOf } from '../store.js?v=20261221-36';
+import { ui } from '../draft.js?v=20261221-36';
+import { asksWho, chipText } from './people.js?v=20261221-36';
+import { moodColor } from '../scale.js?v=20261221-36';
+import { renderRuler } from './ruler.js?v=20261221-36';
+import { paper, snippet } from './torn.js?v=20261221-36';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-36';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-// Momente als Zeilen im Notizbuch, Uhrzeit am Rand; ein Tipp auf eine Zeile zeigt "Löschen"
-export const renderMoments = (date) => notesOf(date).map((n) => `<button class="line${ui.noteArm === n.id ? ' arm' : ''}" data-note="${n.id}"><span class="bm">${time(n.t)}</span><span class="bt">${esc(n.text)}</span>${ui.noteArm === n.id ? `<b data-ndel="${n.id}">Löschen</b>` : ''}</button>`).join('');
+// Momente als Papierschnipsel an der Zeitleiste; ein Tipp auf einen zeigt "Löschen"
+export const renderMoments = (date) => notesOf(date).map((n, i, all) => `<button class="line${ui.noteArm === n.id ? ' arm' : ''}" data-note="${n.id}">${snippet(all, i, time(n.t), ui.noteArm === n.id ? `<b data-ndel="${n.id}">Löschen</b>` : '')}</button>`).join('');
 
 // spellcheck="false" in den Feldern: keine roten Punkte unter Wörtern, die Autokorrektur bleibt an.
 // Textfeld, das mit dem Text wächst: data-v füllt einen unsichtbaren Zwilling (.grow in css/app.css)
@@ -53,8 +54,8 @@ export function renderToday() {
   <section class="book"><h2><label for="nt">Tagebucheintrag:</label></h2>
   ${grow(`<textarea id="nt" spellcheck="false" autocorrect="on" placeholder="Schreib auf, was heute los war …">${esc(d.note)}</textarea>`, d.note)}
   </section>
-  <section class="book"><h2 class="mhead"><button data-act="moments">Über den Tag:${ICON_NEXT}</button></h2><div class="moments" id="moments">${renderMoments(k)}</div>
-  <form class="composer" id="mform">${grow('<textarea id="mtext" spellcheck="false" autocorrect="on" rows="1" maxlength="1000" placeholder="Was ist gerade los?" aria-label="Neuer Moment"></textarea>', '')}<button class="send" aria-label="Senden">${ICON_SEND}</button></form></section>
+  <section class="snips"><h2 class="mhead"><button data-act="moments">Über den Tag:${ICON_NEXT}</button></h2><div class="moments" id="moments">${renderMoments(k)}</div>
+  <form class="composer line" id="mform"><span class="bm"></span><div class="scrap">${paper('neu', 'ende')}${grow('<textarea id="mtext" spellcheck="false" autocorrect="on" rows="1" maxlength="1000" placeholder="Was ist gerade los?" aria-label="Neuer Moment"></textarea>', '')}<button class="send" aria-label="Senden">${ICON_SEND}</button></div></form></section>
   ${renderRuler()}
   <div id="why">${renderWhy()}</div>
   <div class="blk"><h2>Eigenschaften des Tages</h2>${props}</div>

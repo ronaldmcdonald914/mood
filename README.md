@@ -31,6 +31,7 @@ js/
   hooks.js             Verbindungsstellen zwischen Modulen (gegen Kreis-Importe)
   views/
     today.js           Ansicht „Heute“: Notizbuch (Tagebucheintrag, Momente), Bewertung, Eigenschaften
+    torn.js            Zerrissene Papierschnipsel für die Zeitleiste der Momente
     ruler.js           Lineal zum Bewerten
     caret.js           Blendet den Schreibstrich aus, wo er in die Handschrift schneiden würde
     moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern
@@ -54,7 +55,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 ```js
 {
   entries:  { "2026-12-20": { date, mood, reasons[], props[], who{}, energy, sleep, emotions[], highlight, note, updated } },
-  notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Zeilen im Notizbuch, Zeitleiste im Tagebuch)
+  notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Schnipsel an der Zeitleiste, Zeitleiste im Tagebuch)
   people:   { "n-p-…": { name, updated } },             // gemerkte Personen für „mit wem?“ (entfernte stehen in deleted)
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage (für die Synchronisierung)
   settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[] },

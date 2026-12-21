@@ -23,6 +23,7 @@
   --soft:light-dark(#e8dcc8,#302720);
   --card:light-dark(#fbf6ec,#2d241d);
   --sheet:light-dark(#fbf6ecd9,#2d241dd9); /* Blatt im Notizbuch, lässt etwas Licht durch */
+  --scrap:light-dark(#fbf6ec,#382d24);--faser:light-dark(#fffefa,#6b5848); /* Schnipsel und die Fasern an seinen Rissen */
   --margin:light-dark(#c9816a70,#b9705a66);
   --pos:light-dark(#4d6e43,#9dbb86);
   --neg:light-dark(#a8452b,#e08a6c);
@@ -104,7 +105,6 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .book{--ln:34px;--rand:42px;--papier:linear-gradient(90deg,transparent calc(var(--rand) - 1px),var(--margin) 0 var(--rand),transparent 0) padding-box,repeating-linear-gradient(transparent 0 calc(var(--ln) - 1px),var(--line) 0 var(--ln)) content-box;margin:16px -8px 0;padding:10px 0 16px;border-radius:5px;font:25px/var(--ln) Caveat,cursive;background:var(--papier),var(--sheet);box-shadow:0 1px 2px #3a2e251f,0 8px 24px #3a2e2517}
 .book:focus-within{--margin:var(--c10)} /* kräftiger Rand = hier wird gerade geschrieben */
 .book h2{font:600 29px/var(--ln) Caveat,cursive;height:var(--ln);margin:0;padding:0 16px 0 calc(var(--rand) + 9px);display:block}
-.book .mhead button{margin:0;min-height:0;height:var(--ln)}
 .grow{display:grid;flex:1}
 .grow>textarea,.grow::after{grid-area:1/1;font:inherit;padding:0 20px 0 calc(var(--rand) + 9px);white-space:pre-wrap;overflow-wrap:anywhere}
 .grow::after{content:attr(data-v) "\a\a0";visibility:hidden;padding-right:27px} /* immer eine Zeile Vorrat, sonst ruckt das Feld beim Umbruch */
@@ -112,13 +112,28 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .grow>textarea{display:block;width:100%;height:100%;margin:0;border:0;border-radius:0;background:none;resize:none;overflow:hidden;-webkit-appearance:none;appearance:none;caret-color:var(--c10);outline:0!important}
 .grow>textarea::placeholder{color:var(--mut);opacity:.85}
 .grow:has(#nt){min-height:calc(var(--ln)*5)}
-.composer{display:flex}
-.composer textarea{padding-right:4px}
-.line{display:flex;align-items:flex-start;width:100%;text-align:start;-webkit-user-select:text;user-select:text}
-.line .bm{flex:none;width:var(--rand);text-align:center;font-size:18px;color:var(--mut)}
-.line .bt{flex:1;padding:0 16px 0 9px;white-space:pre-wrap;overflow-wrap:anywhere}
-.line b{flex:none;font:600 14px/var(--ln) Figtree,sans-serif;color:var(--neg);padding:0 16px 0 8px}
-.line.arm{background:color-mix(in srgb,var(--c9) 14%,transparent)}
+
+/* Über den Tag: Zeitleiste aus zerrissenen Schnipseln (js/views/torn.js) */
+.snips{--ln:34px;--dot:47px;margin:24px -8px 0;font:25px/var(--ln) Caveat,cursive}
+.snips h2{font:600 29px/var(--ln) Caveat,cursive;margin:0 0 8px 8px}
+.snips .mhead button{margin:0;min-height:0;height:var(--ln)}
+.line{position:relative;display:flex;align-items:flex-start;width:100%;font:inherit;text-align:start}
+.line .bm{flex:none;width:calc(var(--dot) + 11px);padding:16px 0 0 2px;font-size:18px;color:var(--mut)}
+.line::before{content:"";position:absolute;left:calc(var(--dot) - 1px);top:33px;bottom:-33px;width:2px;background:var(--c10)}
+.line::after{content:"";position:absolute;left:calc(var(--dot) - 5px);top:28px;width:10px;height:10px;border-radius:50%;background:var(--c10)}
+.composer.line::before,.tline li:last-child .line::before{display:none}
+.composer.line::after{box-sizing:border-box;background:var(--bg);border:2px solid var(--c10)}
+.composer.line:focus-within::after{background:var(--c10)}
+.scrap{position:relative;flex:1;display:flex;align-items:flex-start;padding:16px 0 18px}
+.scrap>*{position:relative}
+.scrap .bt{flex:1;padding:0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.scrap b{flex:none;font:600 14px/var(--ln) Figtree,sans-serif;color:var(--neg);padding:0 16px 0 0}
+.scrap .grow{--rand:5px}
+.scrap .grow>textarea{padding-right:4px}
+.torn{position:absolute!important;inset:0;filter:drop-shadow(0 1px 1px light-dark(#3a2e2530,#0006)) drop-shadow(0 4px 7px light-dark(#3a2e2520,#0005))}
+.torn i{position:absolute;inset:0;background:var(--faser)}
+.torn i+i{background:repeating-linear-gradient(transparent 0 calc(var(--ln) - 1px),var(--line) 0 var(--ln)) 0 16px,var(--scrap)}
+.line.arm .torn i+i{background-color:color-mix(in srgb,var(--c9) 18%,var(--scrap))}
 .send{position:relative;flex:none;width:32px;height:32px;margin:0 16px 0 8px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
 .send::after{content:"";position:absolute;inset:-6px} /* größere Tippfläche */
 .send svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -175,11 +190,8 @@ body.locked #who,body.locked #whoback{display:none}
 /* Über den Tag, Detailansicht: Zeitleiste mit Nachtragen */
 .mhead button{display:flex;align-items:center;gap:4px;font-weight:600;min-height:32px;margin:-6px 0}
 .mhead svg{width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tline{list-style:none;background:var(--sheet)} /* Linien pro Moment, damit sie unter einem offenen Formular nicht verrutschen */
-.tline li>button{background:var(--papier);display:grid;grid-template-columns:var(--rand) minmax(0,1fr);width:100%;text-align:start}
-.tline .tt{color:var(--mut);font-size:18px;text-align:center}
-.tline .tx{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 16px 0 9px}
-.tline .mform{font:16px/1.5 Figtree,sans-serif;padding:14px 16px;border-block:1px solid var(--line)}
+.tline{list-style:none;padding:0}
+.tline .mform{position:relative;z-index:1;font:16px/1.5 Figtree,sans-serif;margin:6px 0;padding:14px 16px;border-radius:5px;background:var(--card);box-shadow:0 1px 2px #3a2e251f,0 8px 24px #3a2e2517}
 .mform{display:grid;gap:10px;padding:8px 0 14px}
 .mtime{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .twbtn{width:auto;min-width:84px;min-height:46px;text-align:center;font-variant-numeric:tabular-nums}

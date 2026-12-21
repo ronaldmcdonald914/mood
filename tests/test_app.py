@@ -284,6 +284,10 @@ def test_people_press(b, url, gh):
         x, y = r['x'] + 18, r['y'] + 19
         a.pg.mouse.move(x, y); a.pg.mouse.down(); a.pg.mouse.move(x, y - dy); a.wait(ms); a.pg.mouse.up(); a.wait(300)
     close = lambda: (a.pg.keyboard.press('Escape'), a.wait(300))
+    for p, alone in (('Function', 0), ('Spazieren', 1)):
+        a.click(f'[data-prop="{p}"]'); a.wait(300)
+        assert a.pg.locator('#who [data-pers="Alleine"]').count() == alone, p
+        a.pg.keyboard.press('Escape'); a.wait(300)
     word(); a.wait(300); assert is_on() and is_open()
     a.fill('#pnew', 'Alex, Lukas'); a.pg.keyboard.press('Enter'); a.wait(300)
     word(); a.wait(300); assert not is_on() and not is_open(), 'Zweiter Tipp schaltet nicht aus'

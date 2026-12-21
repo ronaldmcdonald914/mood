@@ -38,7 +38,7 @@ export const DEFAULTS = {
 
 // Auswahl "mit wem?": Eintrag für "ohne andere" und Eigenschaften, bei denen er nicht angeboten wird
 export const ALONE = 'Alleine';
-export const NEVER_ALONE = ['Mit Freunden getroffen', 'Telefoniert'];
+export const NEVER_ALONE = ['Mit Freunden getroffen', 'Telefoniert', 'Function'];
 
 // Schlüssel im Browser-Speicher (localStorage). Nicht umbenennen, sonst sind
 // gespeicherte Daten auf den Geräten nicht mehr auffindbar.

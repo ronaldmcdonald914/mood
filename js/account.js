@@ -7,12 +7,12 @@
 // Ablauf einer Synchronisierung: neue Dokumente vom Server holen und einarbeiten
 // (neuester Stand pro Tag gewinnt), danach alles hochladen, was in S.dirty steht.
 
-import { KEYS } from './config.js?v=20261221-6';
-import { S, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261221-6';
-import { hooks } from './hooks.js?v=20261221-6';
-import { $, local } from './util.js?v=20261221-6';
-import * as fb from './firebase.js?v=20261221-6';
-import { legacyPull } from './legacy.js?v=20261221-6';
+import { KEYS } from './config.js?v=20261221-7';
+import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261221-7';
+import { hooks } from './hooks.js?v=20261221-7';
+import { $, local } from './util.js?v=20261221-7';
+import * as fb from './firebase.js?v=20261221-7';
+import { legacyPull } from './legacy.js?v=20261221-7';
 
 export const configured = fb.configured;
 export let session = null;
@@ -41,7 +41,7 @@ function applyRemote(docs) {
       if (d.updated > (S.setTs || 0)) { try { S.settings = upgradeWho(JSON.parse(d.json)); S.setTs = d.updated; delete S.dirty.settings; changed = true; } catch (e) { /* kaputtes Dokument */ } }
       continue;
     }
-    const k = d.id, box = k.startsWith('n-') ? S.notes : S.entries; // Moment oder Tag
+    const k = d.id, box = boxOf(k); // Tag, Moment oder Person
     const mine = Math.max(box[k]?.updated || 0, S.deleted[k] || 0);
     if (d.updated <= mine) continue;
     if (d.deleted) { delete box[k]; S.deleted[k] = d.updated; }
@@ -54,8 +54,8 @@ function applyRemote(docs) {
 function outgoing() {
   return Object.keys(S.dirty).map((k) => {
     if (k === 'settings') return { id: k, json: JSON.stringify(S.settings), updated: S.setTs || 1 };
-    if (S.entries[k]) return { id: k, json: JSON.stringify(S.entries[k]), updated: S.entries[k].updated };
-    if (S.notes[k]) return { id: k, json: JSON.stringify(S.notes[k]), updated: S.notes[k].updated };
+    const x = boxOf(k)[k];
+    if (x) return { id: k, json: JSON.stringify(x), updated: x.updated };
     return { id: k, json: '', updated: S.deleted[k] || 1, deleted: true };
   });
 }
@@ -75,7 +75,7 @@ export async function syncNow() {
     if (items.length) {
       await withAuth((s) => fb.push(s, items));
       for (const it of items) { // nur erledigen, was sich währenddessen nicht wieder geändert hat
-        const now = it.id === 'settings' ? (S.setTs || 1) : (S.entries[it.id]?.updated || S.notes[it.id]?.updated || S.deleted[it.id] || 1);
+        const now = it.id === 'settings' ? (S.setTs || 1) : (boxOf(it.id)[it.id]?.updated || S.deleted[it.id] || 1);
         if (now === it.updated) delete S.dirty[it.id];
       }
       saveLocal();

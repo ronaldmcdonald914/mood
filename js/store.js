@@ -11,16 +11,19 @@
 //   srv:      Serverzeit des zuletzt abgeholten Stands
 //   notes:    { 'n-…': Moment }  kurze Notizen über den Tag verteilt
 //             (gelöschte Momente stehen wie Tage in deleted, Schlüssel 'n-…')
+//   people:   { 'n-p-…': { name, updated } }  gemerkte Personen für "mit wem?"
+//             (in den Einstellungen entfernte stehen in deleted und werden nicht mehr vorgeschlagen.
+//             Der Schlüssel beginnt mit 'n-', damit ältere App-Versionen ihn nicht für einen Tag halten)
 //
 // Eintrag: { date, mood 1–10, reasons[], props[], who{Eigenschaft: 'Namen'},
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-6';
-import { copy, local, splitNames, today } from './util.js?v=20261221-6';
-import { hooks } from './hooks.js?v=20261221-6';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-7';
+import { copy, local, splitNames, today } from './util.js?v=20261221-7';
+import { hooks } from './hooks.js?v=20261221-7';
 
-export const S = { entries: {}, notes: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
+export const S = { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };
 
 // Einmalig: "mit wem?" auch bei Gym, Joggen, Spazieren fragen. Eigene Listen bleiben unverändert.
@@ -36,6 +39,9 @@ function load() {
   if (!j) return;
   S.entries = j.entries || {};
   S.notes = j.notes || {};
+  S.people = j.people || {};
+  // Eine ältere Version hat Personen evtl. bei den Momenten abgelegt
+  for (const k in S.notes) if (k.startsWith('n-p-')) { S.people[k] = S.notes[k]; delete S.notes[k]; }
   S.deleted = j.deleted || {};
   S.setTs = j.setTs || 0;
   S.owner = j.owner || null;
@@ -63,6 +69,9 @@ export function saveLocal() {
 export function save() { const ok = saveLocal(); hooks.afterSave(); return ok; }
 export function touchSettings() { S.setTs = Date.now(); S.dirty.settings = true; save(); }
 
+// In welchem Topf liegt ein Schlüssel (Tag, Moment oder Person)?
+export const boxOf = (k) => k.startsWith('n-p-') ? S.people : k.startsWith('n-') ? S.notes : S.entries;
+
 // ---------- Einträge ----------
 export const blank = (date) => ({ date, mood: 0, reasons: [], props: [], who: {}, energy: 0, sleep: null, emotions: [], highlight: '', note: '' });
 export const sortedKeys = () => Object.keys(S.entries).sort();
@@ -71,8 +80,8 @@ export function putEntry(e) { S.entries[e.date] = { ...copy(e), updated: Date.no
 export function deleteEntry(date) { S.deleted[date] = Date.now(); delete S.entries[date]; S.dirty[date] = true; save(); }
 export function deleteAll() {
   const t = Date.now();
-  for (const k of [...Object.keys(S.entries), ...Object.keys(S.notes)]) { S.deleted[k] = t; S.dirty[k] = true; }
-  S.entries = {}; S.notes = {}; save();
+  for (const k of [...Object.keys(S.entries), ...Object.keys(S.notes), ...Object.keys(S.people)]) { S.deleted[k] = t; S.dirty[k] = true; }
+  S.entries = {}; S.notes = {}; S.people = {}; save();
 }
 
 // ---------- Momente (Notizen über den Tag) ----------
@@ -86,25 +95,46 @@ export function addNote(date, text) {
 export function deleteNote(id) { S.deleted[id] = Date.now(); delete S.notes[id]; S.dirty[id] = true; save(); }
 export const notesOf = (date) => Object.values(S.notes).filter((n) => n.date === date).sort((a, b) => a.t - b.t);
 // Alles vom Gerät entfernen (beim Abmelden). Einstellungen zurück auf Standard.
-export function clearLocal() { Object.assign(S, { entries: {}, notes: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null }); saveLocal(); }
+export function clearLocal() { Object.assign(S, { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null }); saveLocal(); }
 // Alle Daten auf diesem Gerät als "noch hochzuladen" markieren
-export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.notes) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
+export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.notes) S.dirty[k] = true; for (const k in S.people) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
+
+// ---------- Personen ----------
+// Schlüssel aus dem Namen, damit derselbe Name auf zwei Geräten nicht doppelt entsteht
+const personId = (name) => 'n-p-' + [...new TextEncoder().encode(name.toLowerCase())].map((b) => b.toString(16).padStart(2, '0')).join('');
+const isHidden = (name) => { const id = personId(name); return !S.people[id] && !!S.deleted[id]; };
+// Namen dauerhaft merken. again = auch dann, wenn er früher aus der Liste entfernt wurde
+export function rememberPerson(name, again) {
+  const id = personId(name);
+  if (name === ALONE || S.people[id] || (S.deleted[id] && !again)) return;
+  S.people[id] = { name, updated: Date.now() };
+  delete S.deleted[id]; S.dirty[id] = true;
+  save();
+}
+// Aus der Auswahl entfernen; gespeicherte Tage bleiben unverändert
+export function forgetPerson(name) { const id = personId(name); delete S.people[id]; S.deleted[id] = Date.now(); S.dirty[id] = true; save(); }
+export function allPeople() {
+  const n = new Set(Object.values(S.people).map((p) => p.name));
+  for (const e of Object.values(S.entries)) for (const v of Object.values(e.who || {})) splitNames(v).forEach((x) => n.add(x));
+  return [...n].filter((x) => x !== ALONE && !isHidden(x)).sort((a, b) => a.localeCompare(b, 'de'));
+}
 
 // Namen zur Auswahl bei "mit wem?": zuerst die, mit denen man genau das am häufigsten macht,
 // danach die übrigen. "Alleine" ist nur dabei, wenn man genau das schon alleine gemacht hat.
 // Der bearbeitete Tag zählt nicht mit, sonst springt die Reihenfolge beim Antippen; seine neuen Namen stehen am Ende.
 export function knownNames(prop, draft) {
-  const n = new Map();
+  const n = new Map(allPeople().map((x) => [x, [0, 0]]));
   for (const e of Object.values(S.entries)) {
     if (e.date === draft.date) continue;
     for (const [p, v] of Object.entries(e.who || {})) for (const x of splitNames(v)) {
-      if (x === ALONE && p !== prop) continue;
+      if (x === ALONE ? p !== prop : !n.has(x)) continue;
       const c = n.get(x) || [0, 0];
       if (p === prop) c[0]++;
       c[1]++; n.set(x, c);
     }
   }
-  const list = [...n].sort(([a, x], [b, y]) => y[0] - x[0] || y[1] - x[1] || a.localeCompare(b, 'de')).map(([x]) => x);
+  const added = (x) => S.people[personId(x)]?.updated || 0; // noch nie benutzt: zuletzt eingetippte zuerst
+  const list = [...n].sort(([a, x], [b, y]) => y[0] - x[0] || y[1] - x[1] || added(b) - added(a) || a.localeCompare(b, 'de')).map(([x]) => x);
   return [...new Set([...list, ...Object.values(draft.who || {}).flatMap(splitNames).filter((x) => x !== ALONE)])];
 }
 
@@ -113,7 +143,7 @@ export const listAt = (p) => /^p\d+$/.test(p) ? S.settings.props[+p.slice(1)].it
 
 // ---------- Backup ----------
 export function exportBackup() {
-  return JSON.stringify({ app: 'mood10', version: 1, exported: new Date().toISOString(), settings: S.settings, entries: sortedKeys().map((k) => S.entries[k]), notes: Object.values(S.notes).sort((a, b) => a.t - b.t) }, null, 1);
+  return JSON.stringify({ app: 'mood10', version: 1, exported: new Date().toISOString(), settings: S.settings, entries: sortedKeys().map((k) => S.entries[k]), notes: Object.values(S.notes).sort((a, b) => a.t - b.t), people: allPeople() }, null, 1);
 }
 export function exportCsv() {
   const q = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
@@ -145,6 +175,8 @@ export function importBackup(text) {
     S.notes[x.id] = { id: x.id, date: x.date, t: +x.t || now, text: String(x.text), updated: now };
     delete S.deleted[x.id]; S.dirty[x.id] = true;
   }
+  const names = [...(Array.isArray(j.people) ? j.people : []), ...(list || []).flatMap((x) => S.entries[x?.date] ? Object.values(S.entries[x.date].who || {}) : [])];
+  for (const x of names.flatMap(splitNames)) rememberPerson(x, true);
   if (j.settings && Array.isArray(j.settings.props)) { S.settings = Object.assign(copy(DEFAULTS), upgradeWho(j.settings), { v: SETTINGS_VERSION }); S.setTs = now; S.dirty.settings = true; }
   save();
   return n;

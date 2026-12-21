@@ -4,11 +4,11 @@
 // (häufigste zuerst). "Alleine" ist ein Name wie jeder andere und rückt genauso nach oben.
 // Gespeichert wird ein Text pro Eigenschaft: who['Gym'] = 'Lena, Max' oder 'Alleine'.
 
-import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-6';
-import { S, knownNames } from '../store.js?v=20261221-6';
-import { changed, ui } from '../draft.js?v=20261221-6';
-import { moodColor } from '../scale.js?v=20261221-6';
-import { $, esc, splitNames } from '../util.js?v=20261221-6';
+import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-7';
+import { S, knownNames, rememberPerson } from '../store.js?v=20261221-7';
+import { changed, ui } from '../draft.js?v=20261221-7';
+import { moodColor } from '../scale.js?v=20261221-7';
+import { $, esc, splitNames } from '../util.js?v=20261221-7';
 
 const MAX = 5; // so viele Namen ohne "weitere"
 const NAV = 80; // Platz für die Navigation unten
@@ -55,6 +55,7 @@ function place() {
 
 function setPerson(name, on) {
   const who = ui.draft.who;
+  rememberPerson(name, on); // bleibt in der Liste, auch wenn er wieder abgewählt wird
   // "Alleine" und andere Personen schließen sich aus
   const l = chosen(prop).filter((x) => x !== name && !(on && (name === ALONE || x === ALONE)));
   if (on) l.push(name);
@@ -76,6 +77,7 @@ function takeNames() {
 
 export function openPeople(p) {
   prop = p; all = false;
+  Object.values(ui.draft.who).flatMap(splitNames).forEach((x) => rememberPerson(x)); // ältere Einträge
   const w = $('#who');
   w.style.setProperty('--c', ui.draft.mood ? moodColor(ui.draft.mood) : 'var(--ink)');
   w.setAttribute('aria-label', p + ', mit wem?');
@@ -123,7 +125,8 @@ export function handlePeopleClick(target) {
   sync();
   return true;
 }
-export function handlePeopleForm() { if ($('#pnew').value.trim()) takeNames(); else $('#pnew').blur(); }
+// Blaue Taste der Tastatur: Namen übernehmen und fertig. Mehrere Namen gehen mit Komma.
+export function handlePeopleForm() { closePeople(); }
 export function handlePeopleInput(t) { if (t.value.includes(',')) takeNames(); }
 // Feld verlassen: erst nach dem Klick übernehmen, damit nichts unter dem Finger verrutscht
 export function handlePeopleChange(t) { setTimeout(() => { if (t.isConnected && document.activeElement !== t) takeNames(); }, 200); }

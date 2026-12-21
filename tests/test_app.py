@@ -242,6 +242,8 @@ def test_people(b, url, gh):
     a.click('[data-pact="all"]'); assert len(names()) == 10 and '<b>X</b>' in names(), names()
     pers('Zoe'); pers('Mama'); pers('Zoe')
     a.fill('#pnew', 'lena'); a.pg.keyboard.press('Enter')   # bekannter Name, andere Schreibweise
+    assert not is_open(), 'Fertig-Taste schließt die Karte nicht'
+    prop('Telefoniert'); a.wait(300)
     a.fill('#pnew', 'Tom'); a.pg.mouse.click(385, 100); a.wait(800)  # daneben getippt, ohne Enter
     assert not is_open() and entry()['who'] == {'Telefoniert': 'Mama, Lena, Tom'}, entry()
     assert 'Mama, Lena +1' in a.text('[data-prop="Telefoniert"]')
@@ -263,6 +265,32 @@ def test_people(b, url, gh):
     people = a.text('#app').split('Mit wem du Zeit verbringst')[1]
     assert 'Mama' in people and 'Alleine' not in people, 'Alleine zählt als Person'
     return a
+
+
+def test_people_kept(b, url, gh):
+    """Personen bleiben nach dem Abwählen, auf anderen Geräten und bis man sie entfernt"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.account('register', 'aaron@example.com', 'passwort123'); a.skip_pin()
+    names = lambda x: x.pg.evaluate("[...document.querySelectorAll('#who [data-pers]')].map(e=>e.dataset.pers)")
+    who = '[data-prop="Mit Freunden getroffen"]'
+    # Auch ohne Bewertung: eintippen, fertig, beide abwählen, neu öffnen
+    a.click(who); a.wait(300); a.pg.keyboard.type('Alex, Lukas'); a.pg.keyboard.press('Enter'); a.wait(300)
+    assert not a.pg.evaluate("document.body.classList.contains('picking')") and 'Alex, Lukas' in a.text(who)
+    a.click(who); a.wait(300); a.click('[data-pers="Alex"]'); a.click('[data-pers="Lukas"]'); a.pg.keyboard.press('Escape'); a.wait(300)
+    a.click(who); a.wait(300); assert sorted(names(a)) == ['Alex', 'Lukas'], names(a)
+    a.fill('#pnew', 'Tom'); a.pg.keyboard.press('Enter'); a.wait(300)
+    a.pg.reload(); a.wait(500); a.click(who); a.wait(300)
+    assert sorted(names(a)) == ['Alex', 'Lukas', 'Tom'], names(a)
+    a.pg.keyboard.press('Escape'); a.wait(3000)
+    c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin()
+    c.click(who); c.wait(300); assert sorted(names(c)) == ['Alex', 'Lukas', 'Tom'], names(c)
+    c.pg.keyboard.press('Escape'); c.wait(300)
+    c.settings(); c.pg.click('summary:text-is("Personen")'); c.click('[data-forget="Tom"]'); c.click('[data-act="close"]'); c.wait(3000)
+    a.resume(); a.click(who); a.wait(300)
+    assert sorted(names(a)) == ['Alex', 'Lukas'], names(a)
+    a.pg.keyboard.press('Escape'); a.settings(); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
+    assert a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).people") == {}, 'Personen bleiben nach dem Abmelden'
+    return a, c
 
 
 def test_views(b, url, gh):
@@ -433,7 +461,7 @@ def test_backup(b, url, gh):
     return a
 
 
-TESTS = {'entry': test_entry, 'people': test_people, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
+TESTS = {'entry': test_entry, 'people': test_people, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'backup': test_backup}
 

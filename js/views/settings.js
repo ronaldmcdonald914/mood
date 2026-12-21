@@ -1,13 +1,13 @@
 // Einstellungen: Konto, Listen bearbeiten, PIN, Backup.
 
-import { BAD, GOOD } from '../config.js?v=20261221-6';
-import { S, backupName, deleteAll, exportBackup, exportCsv, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-6';
-import { loadDraft, ui } from '../draft.js?v=20261221-6';
-import { hooks } from '../hooks.js?v=20261221-6';
-import { lock, showLock, disablePin } from '../lock.js?v=20261221-6';
-import * as account from '../account.js?v=20261221-6';
-import { showAccount } from './account.js?v=20261221-6';
-import { $, download, esc } from '../util.js?v=20261221-6';
+import { BAD, GOOD } from '../config.js?v=20261221-7';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-7';
+import { loadDraft, ui } from '../draft.js?v=20261221-7';
+import { hooks } from '../hooks.js?v=20261221-7';
+import { lock, showLock, disablePin } from '../lock.js?v=20261221-7';
+import * as account from '../account.js?v=20261221-7';
+import { showAccount } from './account.js?v=20261221-7';
+import { $, download, esc } from '../util.js?v=20261221-7';
 
 // Zustand nur für dieses Blatt
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false };
@@ -45,6 +45,7 @@ function renderSettings() {
   <div class="blk" style="border-top:0"><h2>Konto</h2>${renderAccount()}</div>
   <details><summary>Eigenschaften des Tages</summary>${s.props.map((c, i) => `<div class="cat" style="margin-top:14px">${esc(c.name)}</div><div class="chips">${tagList(c.items, 'p' + i)}</div>${addForm('p' + i, 'Neu in „' + esc(c.name) + '“')}`).join('')}</details>
   <details><summary>„Mit wem?“ abfragen bei</summary><div class="chips">${s.props.flatMap((c) => c.items).map((x) => { const on = (s.who || []).includes(x); return `<button class="chip${on ? ' on' : ''}" data-whoset="${esc(x)}" aria-pressed="${on}">${esc(x)}</button>`; }).join('')}</div></details>
+  <details><summary>Personen</summary><p class="note">Entfernte Personen werden nicht mehr vorgeschlagen. Deine bisherigen Tage bleiben, wie sie sind.</p><div class="chips">${allPeople().map((x) => `<span class="chip tagx">${esc(x)}<button data-forget="${esc(x)}" aria-label="${esc(x)} entfernen">×</button></span>`).join('') || '<span class="mut">Noch keine Personen.</span>'}</div></details>
   <details><summary>Gründe für schlechte Tage (1 bis ${BAD})</summary><div class="chips">${tagList(s.bad, 'bad')}</div>${addForm('bad', 'Neuer Grund')}</details>
   <details><summary>Gründe für gute Tage (${GOOD} bis 10)</summary><div class="chips">${tagList(s.good, 'good')}</div>${addForm('good', 'Neuer Grund')}</details>
   <details><summary>Gefühle</summary><div class="chips">${tagList(s.emotions, 'emotions')}</div>${addForm('emotions', 'Neues Gefühl')}</details>
@@ -72,6 +73,7 @@ const say = (t, busy) => { const m = $('#kmsg'); if (m) { m.textContent = t; m.c
 export function handleSettingsClick(b) {
   const a = b.dataset.act, ds = b.dataset;
   if (ds.whoset != null) { S.settings.who = S.settings.who || []; const l = S.settings.who, i = l.indexOf(ds.whoset); i < 0 ? l.push(ds.whoset) : l.splice(i, 1); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); touchSettings(); return true; }
+  if (ds.forget != null) { forgetPerson(ds.forget); reSettings(); return true; }
   if (ds.rm) { listAt(ds.rm).splice(+ds.i, 1); touchSettings(); reSettings(); return true; }
   switch (a) {
     case 'close': closeSettings(); return true;

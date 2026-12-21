@@ -50,6 +50,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 {
   entries:  { "2026-12-20": { date, mood, reasons[], props[], who{}, energy, sleep, emotions[], highlight, note, updated } },
   notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Chat-Blasen, Zeitleiste im Tagebuch)
+  people:   { "n-p-…": { name, updated } },             // gemerkte Personen für „mit wem?“ (entfernte stehen in deleted)
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage (für die Synchronisierung)
   settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[] },
   setTs:    1766200000000,                      // letzte Änderung an settings
@@ -71,7 +72,7 @@ Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood
 Projekt-Zugangsdaten stehen in `FIREBASE` in `js/config.js` (nicht geheim). Genutzt wird nur der kostenlose Spark-Tarif:
 
 - **Authentication** mit E-Mail und Passwort. Passwort vergessen: Firebase schickt eine E-Mail mit Link (`sendOobCode`), dort legt man ein neues Passwort fest.
-- **Firestore**: pro Konto `users/{uid}/items/{id}`, id = Datum (`2026-12-20`), Moment (`n-…`) oder `settings`. Jeder Moment ist ein eigenes Dokument, damit sich Geräte nicht gegenseitig Momente überschreiben. Felder `json`, `updated`, `deleted`, `srv` (Serverzeit).
+- **Firestore**: pro Konto `users/{uid}/items/{id}`, id = Datum (`2026-12-20`), Moment (`n-…`), Person (`n-p-…`) oder `settings`. Jeder Moment ist ein eigenes Dokument, damit sich Geräte nicht gegenseitig Momente überschreiben. Felder `json`, `updated`, `deleted`, `srv` (Serverzeit).
 - Synchronisieren: Dokumente mit `srv` nach dem letzten Abruf holen, pro Tag gewinnt das höhere `updated`, dann alles aus `S.dirty` hochladen.
 - Beim Anmelden kommen die Einträge des Geräts ins Konto. Beim Abmelden werden sie (nach dem Hochladen) vom Gerät gelöscht.
 

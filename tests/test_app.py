@@ -370,6 +370,7 @@ def test_pin(b, url, gh):
     a.click('[data-mood="6"]'); a.wait(700)
     a.pg.reload(); a.wait(500)
     assert a.visible('#lock') and a.text('#lt') == 'PIN eingeben'
+    assert re.fullmatch(r'Version \d{8}-\d+', a.text('#lver')), a.text('#lver')
     a.pin('9999'); assert a.text('#lm') == 'Falsche PIN'
     a.pin('1234'); assert not a.visible('#lock')
     a.background(); assert a.visible('#lock'), 'Keine Sperre beim Verlassen'

@@ -1,11 +1,11 @@
 // PIN-Sperre: 4-stellige PIN, nur als Hash auf dem Gerät gespeichert.
 // Modi: unlock (entsperren) · set1/set2 (neue PIN, zweimal) · verify (vor Ändern/Ausschalten)
 
-import { KEYS } from './config.js?v=20261221-16';
-import { hashPin, randomB64 } from './crypto.js?v=20261221-16';
-import { flush } from './draft.js?v=20261221-16';
-import { hooks } from './hooks.js?v=20261221-16';
-import { $, local } from './util.js?v=20261221-16';
+import { KEYS, VERSION } from './config.js?v=20261221-17';
+import { hashPin, randomB64 } from './crypto.js?v=20261221-17';
+import { flush } from './draft.js?v=20261221-17';
+import { hooks } from './hooks.js?v=20261221-17';
+import { $, local } from './util.js?v=20261221-17';
 
 export const lock = { rec: null, mode: null };
 try { lock.rec = JSON.parse(local(KEYS.pin) || 'null'); } catch (e) { lock.rec = null; }
@@ -37,6 +37,7 @@ function paint(msg) {
   $('#lt').textContent = { unlock: 'PIN eingeben', set1: 'Neue PIN festlegen', set2: 'PIN wiederholen', verify: 'Aktuelle PIN eingeben' }[lock.mode] || '';
   $('#lm').textContent = msg || (Date.now() < waitUntil ? 'Zu viele Versuche. Warte kurz.' : '');
   $('#ld').innerHTML = [0, 1, 2, 3].map((i) => `<i class="${i < buf.length ? 'f' : ''}"></i>`).join('');
+  $('#lver').textContent = 'Version ' + VERSION;
   const skip = $('#lskip');
   skip.hidden = lock.mode === 'unlock';
   skip.textContent = (lock.mode === 'set1' || lock.mode === 'set2') && !lock.rec && !after ? 'Später' : 'Abbrechen';

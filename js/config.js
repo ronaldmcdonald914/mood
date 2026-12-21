@@ -1,6 +1,9 @@
 // Feste Einstellungen der App: Skala, Standardlisten, Schwellen.
 // Wer Texte oder Standardoptionen ändern will, macht das hier.
 
+// Version der geladenen Dateien (setzt scripts/release.mjs als ?v=…), steht auf der PIN-Sperre und in den Einstellungen
+export const VERSION = new URL(import.meta.url).searchParams.get('v') || '–';
+
 // Bewertung 1 bis 10
 export const MOOD_LABELS = ['', 'Furchtbar', 'Sehr schlecht', 'Schlecht', 'Mäßig', 'Geht so', 'Okay', 'Gut', 'Sehr gut', 'Großartig', 'Perfekt'];
 export const ENERGY_LABELS = ['', 'Leer', 'Müde', 'Normal', 'Fit', 'Voll'];

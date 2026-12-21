@@ -1,11 +1,11 @@
 // Ansicht "Tagebuch": alle Einträge, durchsuchbar und filterbar.
 
-import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261221-12';
-import { S, notesOf } from '../store.js?v=20261221-12';
-import { ui } from '../draft.js?v=20261221-12';
-import { moodColor, moodText } from '../scale.js?v=20261221-12';
-import { time } from './today.js?v=20261221-12';
-import { esc, fShort, hours } from '../util.js?v=20261221-12';
+import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261221-13';
+import { S, notesOf } from '../store.js?v=20261221-13';
+import { ui } from '../draft.js?v=20261221-13';
+import { moodColor, moodText } from '../scale.js?v=20261221-13';
+import { time } from './today.js?v=20261221-13';
+import { esc, fShort, hours } from '../util.js?v=20261221-13';
 
 const MAX_SHOWN = 400;
 
@@ -16,7 +16,7 @@ export function journalRows() {
   return dates.map((date) => ({ date, e: S.entries[date], notes: notesOf(date) })).filter(({ e, notes }) => {
     if (ui.fm && (!e || tier(e.mood) !== ui.fm)) return false;
     if (!q) return true;
-    const text = e ? [e.note, e.highlight, ...(e.emotions || []), ...(e.props || []), ...(e.reasons || []), ...Object.values(e.who || {})] : [];
+    const text = e ? [e.note, ...(e.emotions || []), ...(e.props || []), ...(e.reasons || []), ...Object.values(e.who || {})] : [];
     return [...text, ...notes.map((n) => n.text)].join(' ').toLowerCase().includes(q);
   });
 }
@@ -30,7 +30,6 @@ function day({ date, e, notes }) {
   const meta = `${fShort(date)} · ${MOOD_LABELS[e.mood]}${e.energy ? ' · Energie ' + e.energy : ''}${e.sleep != null ? ' · ' + hours(e.sleep) + ' Schlaf' : ''}`;
   return `<button class="ent" data-day="${date}"><span class="sc" style="background:${moodColor(e.mood)};color:${moodText(e.mood)}">${e.mood}</span><div>
     <div class="d">${meta}</div>
-    ${e.highlight ? `<div class="h">${esc(e.highlight)}</div>` : ''}
     ${reasons.length ? `<div class="rs">${e.mood <= BAD ? 'Warum: ' : 'Gut, weil: '}${reasons.map(esc).join(', ')}</div>` : ''}
     ${timeline(notes)}
     ${e.note ? `<div class="n">${esc(e.note)}</div>` : ''}

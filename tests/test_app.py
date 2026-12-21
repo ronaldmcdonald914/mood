@@ -345,6 +345,12 @@ def test_views(b, url, gh):
         for tab in ('kalender', 'statistik', 'tagebuch'):
             a.click(f'nav [data-tab="{tab}"]'); a.wait(300)
         assert '<b>fett</b>' in a.text('#jlist'), 'Notiz wird nicht als reiner Text angezeigt'
+        assert 'Kino' not in a.text('#jlist'), 'Highlight wird noch angezeigt'
+        a.click('#jlist .ent'); a.wait(200)
+        assert 'Highlight' not in a.text('#app')
+        a.click('[data-energy="5"]'); a.wait(700)  # alter Text bleibt beim Bearbeiten gespeichert
+        assert a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries).filter(e=>e.highlight==='Kino').length") == 20
+        a.click('nav [data-tab="tagebuch"]'); a.wait(200)
         a.fill('#q', 'Lena'); a.wait(200)
         assert a.pg.evaluate("document.querySelectorAll('#jlist .ent').length") == 30
         a.click('nav [data-tab="statistik"]'); a.wait(300)

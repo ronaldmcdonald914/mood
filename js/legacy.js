@@ -2,11 +2,11 @@
 // Geräte, die damit verbunden waren, holen beim Anmelden einmal den letzten Stand
 // von dort ab. Danach wird die alte Verbindung vom Gerät gelöscht.
 
-import { KEYS } from './config.js?v=20261221-12';
-import { S, upgradeWho } from './store.js?v=20261221-12';
-import { decrypt, importKey } from './crypto.js?v=20261221-12';
-import { getJson } from './github.js?v=20261221-12';
-import { local } from './util.js?v=20261221-12';
+import { KEYS } from './config.js?v=20261221-13';
+import { S, upgradeWho } from './store.js?v=20261221-13';
+import { decrypt, importKey } from './crypto.js?v=20261221-13';
+import { getJson } from './github.js?v=20261221-13';
+import { local } from './util.js?v=20261221-13';
 
 export async function legacyPull() {
   let old = null;

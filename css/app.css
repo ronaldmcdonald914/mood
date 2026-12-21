@@ -188,7 +188,6 @@ body.locked #who,body.locked #whoback{display:none}
 .ent{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line);text-align:start;width:100%}
 .ent .sc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px}
 .ent .d{font-size:13px;color:var(--mut)}
-.ent .h{font-weight:600}
 .ent .n{white-space:pre-wrap;overflow-wrap:anywhere}
 .ent .tg{font-size:13px;color:var(--mut);margin-top:2px}
 .ent .rs{font-size:13px;margin-top:2px}

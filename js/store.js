@@ -17,11 +17,12 @@
 //
 // Eintrag: { date, mood 1–10, reasons[], props[], who{Eigenschaft: 'Namen'},
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
+//          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-12';
-import { copy, local, splitNames, today } from './util.js?v=20261221-12';
-import { hooks } from './hooks.js?v=20261221-12';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-13';
+import { copy, local, splitNames, today } from './util.js?v=20261221-13';
+import { hooks } from './hooks.js?v=20261221-13';
 
 export const S = { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };
@@ -150,9 +151,9 @@ export function exportCsv() {
   const rows = sortedKeys().map((k) => {
     const e = S.entries[k];
     const props = (e.props || []).map((p) => (e.who || {})[p] ? `${p} (${e.who[p]})` : p);
-    return [e.date, e.mood, (e.reasons || []).join(', '), props.join(', '), e.energy || '', e.sleep ?? '', (e.emotions || []).join(', '), e.highlight, e.note].map(q).join(';');
+    return [e.date, e.mood, (e.reasons || []).join(', '), props.join(', '), e.energy || '', e.sleep ?? '', (e.emotions || []).join(', '), e.note].map(q).join(';');
   });
-  return '\ufeff' + ['Datum;Bewertung;Gründe;Eigenschaften;Energie;Schlaf;Gefühle;Highlight;Notiz', ...rows].join('\n');
+  return '\ufeff' + ['Datum;Bewertung;Gründe;Eigenschaften;Energie;Schlaf;Gefühle;Notiz', ...rows].join('\n');
 }
 // Liest ein Backup ein. Eingelesene Tage gelten als neueste Änderung (auch gegenüber anderen Geräten).
 export function importBackup(text) {

@@ -32,6 +32,7 @@ js/
   views/
     today.js           Ansicht „Heute“: Notizbuch (Tagebucheintrag, Momente), Bewertung, Eigenschaften
     ruler.js           Lineal zum Bewerten
+    caret.js           Blendet den Schreibstrich aus, wo er in die Handschrift schneiden würde
     moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern
     timewheel.js       Eigenes Zeitrad (Stunde, Minute) als Karte
     people.js          Karte „Mit wem?“ mit der Namensliste

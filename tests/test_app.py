@@ -631,6 +631,15 @@ def test_notebook(b, url, gh):
     a.fill('#mtext', 'Erster Moment, der ziemlich lang ist und umbricht'); a.click('#mform .send'); a.wait(100)
     off = ev("['#nt','#moments .line','#mtext'].map(s=>{const e=document.querySelector(s),b=e.closest('.book');return (e.getBoundingClientRect().top-b.getBoundingClientRect().top-parseFloat(getComputedStyle(b).paddingTop))%34})")
     assert max(abs(x) for x in off) < .1, off
+    # Schreibstrich: nicht in den Buchstaben, aber da, wo man ihn braucht. Immer eine Zeile Vorrat im Feld.
+    car = lambda: ev("getComputedStyle(document.activeElement).caretColor") != 'rgba(0, 0, 0, 0)'
+    a.click('#mtext'); assert car(), 'Strich fehlt im leeren Feld'
+    a.pg.keyboard.type('auf'); assert not car(); a.pg.keyboard.type(' '); assert not car(), 'Strich flackert beim Tippen'
+    a.wait(900); assert car(), 'Strich fehlt nach Leerzeichen'
+    a.pg.keyboard.type('f'); a.pg.keyboard.press('ArrowLeft'); a.wait(50); assert car(), 'Strich fehlt mitten im Text'
+    a.pg.keyboard.press('End'); a.pg.keyboard.press('Shift+Enter'); a.wait(50); assert car(), 'Strich fehlt in neuer Zeile'
+    assert ev("document.activeElement.clientHeight") == 34 * 3
+    a.fill('#mtext', ''); ev("document.activeElement.blur()")
     # Ohne Bewertung steht das Lineal da, setzt aber nichts. Schieben mit dem Finger setzt den Wert.
     assert a.text('#ml') == 'Schieben oder tippen' and left() == 5
     cdp = a.pg.context.new_cdp_session(a.pg)

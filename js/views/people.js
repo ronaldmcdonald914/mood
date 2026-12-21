@@ -1,16 +1,20 @@
 // "Mit wem?": kleine Karte unter der angetippten Eigenschaft mit der Namensliste.
 //
+// Bedienung am Chip: tippen = an (öffnet die Karte) oder aus. Tippen auf die Namen bzw. das "+"
+// im Chip oder langes Drücken auf den Chip öffnet die Karte wieder.
+//
 // Alle Aktivitäten teilen sich einen Namensvorrat, aber jede hat ihre eigene Reihenfolge
 // (häufigste zuerst). "Alleine" ist ein Name wie jeder andere und rückt genauso nach oben.
 // Gespeichert wird ein Text pro Eigenschaft: who['Gym'] = 'Lena, Max' oder 'Alleine'.
 
-import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-8';
-import { S, knownNames, rememberPerson } from '../store.js?v=20261221-8';
-import { changed, ui } from '../draft.js?v=20261221-8';
-import { moodColor } from '../scale.js?v=20261221-8';
-import { $, esc, splitNames } from '../util.js?v=20261221-8';
+import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-9';
+import { S, knownNames, rememberPerson } from '../store.js?v=20261221-9';
+import { changed, ui } from '../draft.js?v=20261221-9';
+import { moodColor } from '../scale.js?v=20261221-9';
+import { $, esc, splitNames } from '../util.js?v=20261221-9';
 
 const MAX = 5; // so viele Namen ohne "weitere"
+const HOLD = 450; // so lange drücken (ms) zählt als langes Drücken
 const NAV = 80; // Platz für die Navigation unten
 let prop = null, all = false, above = false;
 
@@ -19,10 +23,11 @@ export const peopleOpen = () => prop != null;
 const chosen = (p, d = ui.draft) => splitNames((d.who || {})[p] || '');
 const chip = () => document.querySelector(`#app [data-prop="${CSS.escape(prop)}"]`);
 
-// Inhalt des Eigenschaften-Chips: "Telefoniert Lena, Max +1"
+// Inhalt des Eigenschaften-Chips: "Telefoniert Lena, Max +1", ohne Namen "Telefoniert +"
 export function chipText(p, d) {
-  const l = d.props.includes(p) && asksWho(p) ? chosen(p, d) : [];
-  return esc(p) + (l.length ? ` <span>${esc(l.slice(0, 2).join(', '))}${l.length > 2 ? ' +' + (l.length - 2) : ''}</span>` : '');
+  if (!d.props.includes(p) || !asksWho(p)) return esc(p);
+  const l = chosen(p, d);
+  return `${esc(p)}<span class="whos">${l.length ? esc(l.slice(0, 2).join(', ')) + (l.length > 2 ? ' +' + (l.length - 2) : '') : '+'}</span>`;
 }
 
 // Das Eingabefeld ist ein Suchfeld und enthält nirgends das Wort "Name", sonst bietet Safari
@@ -37,8 +42,7 @@ function draw() {
   const alone = !names.includes(ALONE) && (sel.includes(ALONE) || !NEVER_ALONE.includes(prop));
   $('#who').innerHTML = `<div class="plist">${shown.map(row).join('')}
     ${more ? `<button class="pers more" data-pact="all"><i></i><span>${more} weitere</span></button>` : ''}${alone ? row(ALONE) : ''}</div>
-    <form class="pers" id="pform"><i></i><input id="pnew" type="search" name="search" maxlength="60" placeholder="Neue Person" aria-label="Neue Person" autocomplete="off" autocapitalize="words" enterkeyhint="done"></form>
-    <button class="prem" data-pact="remove">Entfernen</button>`;
+    <form class="pers" id="pform"><i></i><input id="pnew" type="search" name="search" maxlength="60" placeholder="Neue Person" aria-label="Neue Person" autocomplete="off" autocapitalize="words" enterkeyhint="done"></form>`;
 }
 // Auswahl in Karte und Chip anzeigen, ohne die Liste neu aufzubauen
 function sync() {
@@ -106,20 +110,55 @@ export function closePeople() {
   if (back) c?.focus({ preventScroll: true });
 }
 
-// Gibt true zurück, wenn der Klick zur Karte gehörte. Klicks daneben schließen sie.
-export function handlePeopleClick(target) {
+// Eigenschaft an- oder ausschalten. Beim Ausschalten merken wir uns die Namen, falls es ein Versehen war.
+function setProp(p, on) {
+  const d = ui.draft, b = document.querySelector(`#app [data-prop="${CSS.escape(p)}"]`);
+  d.props = d.props.filter((x) => x !== p);
+  if (on) { d.props.push(p); if (ui.whoMemo[p]) d.who[p] = ui.whoMemo[p]; }
+  else { if (d.who[p]) ui.whoMemo[p] = d.who[p]; else delete ui.whoMemo[p]; delete d.who[p]; }
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = chipText(p, d);
+  changed();
+}
+// Tipp auf den Chip; edit = auf die Namen bzw. das "+"
+export function tapProp(p, edit) {
+  const on = ui.draft.props.includes(p);
+  if (on && !edit) { setProp(p, false); return; }
+  if (!on) setProp(p, true);
+  openPeople(p);
+}
+
+// ---------- Langes Drücken auf den Chip ----------
+let press = null, held = false;
+const endPress = () => { clearTimeout(press?.timer); press = null; };
+export function pressStart(e) {
+  held = false; endPress();
+  const b = e.isPrimary && e.button === 0 && prop == null && e.target.closest?.('#app [data-prop]');
+  if (!b || !asksWho(b.dataset.prop)) return;
+  const p = b.dataset.prop;
+  press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { press = null; held = true; if (!ui.draft.props.includes(p)) setProp(p, true); openPeople(p); }, HOLD) };
+}
+export function pressMove(e) { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) endPress(); }
+export const pressEnd = endPress;
+// Der Klick beim Loslassen nach langem Drücken zählt nicht
+export function wasHeld() { const h = held; held = false; return h; }
+export const pressing = () => !!press || held;
+
+const hit = (el, e) => { const r = el?.getBoundingClientRect(); return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+// Gibt true zurück, wenn der Klick zur Karte gehörte. Klicks daneben schließen sie,
+// ein Klick auf den eigenen Chip schaltet die Eigenschaft wieder aus.
+export function handlePeopleClick(e) {
+  const target = e.target;
   if (prop == null) return false;
   if (target.id === 'pnew') return true;
   const b = target.closest('#who button');
-  if (!b) { if (target.closest('#who')) return true; closePeople(); return target.id === 'whoback'; }
-  const { pers, pact } = b.dataset;
-  if (pact === 'remove') {
-    const d = ui.draft, c = chip();
-    $('#pnew').value = '';
-    d.props = d.props.filter((x) => x !== prop); delete d.who[prop];
-    c.classList.remove('on'); c.setAttribute('aria-pressed', false); c.innerHTML = chipText(prop, d);
-    changed(); closePeople(); return true;
+  if (!b) {
+    if (target.closest('#who')) return true;
+    const p = prop, c = chip(), off = target.id === 'whoback' && hit(c, e) && !hit(c.querySelector('.whos'), e);
+    closePeople();
+    if (off) setProp(p, false);
+    return target.id === 'whoback';
   }
+  const { pers, pact } = b.dataset;
   const on = !b.classList.contains('on');
   takeNames(); // angefangenen Namen nicht verlieren
   if (pact === 'all') { all = true; draw(); }

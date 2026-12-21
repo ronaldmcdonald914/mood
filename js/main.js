@@ -1,19 +1,19 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-8';
-import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-8';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-8';
-import { hooks } from './hooks.js?v=20261221-8';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-8';
-import * as account from './account.js?v=20261221-8';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-8';
-import { renderMoments, renderToday } from './views/today.js?v=20261221-8';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, openPeople, peopleOpen } from './views/people.js?v=20261221-8';
-import { renderCalendar } from './views/calendar.js?v=20261221-8';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-8';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-8';
-import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-8';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-8';
+import { KEYS, tier } from './config.js?v=20261221-9';
+import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-9';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-9';
+import { hooks } from './hooks.js?v=20261221-9';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-9';
+import * as account from './account.js?v=20261221-9';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-9';
+import { renderMoments, renderToday } from './views/today.js?v=20261221-9';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-9';
+import { renderCalendar } from './views/calendar.js?v=20261221-9';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-9';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-9';
+import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-9';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-9';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal };
@@ -65,7 +65,7 @@ Object.assign(hooks, { render, refresh, afterSave: () => account.schedule(), syn
 // ---------- Klicks auf "Heute", Kalender, Statistik, Tagebuch ----------
 function toggleIn(arr, v, b) { const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); }
 
-function handleAppClick(b) {
+function handleAppClick(b, onNames) {
   const d = ui.draft, ds = b.dataset, a = ds.act;
   if (ds.tab) { flush(); if (ds.tab === 'heute' && ui.tab !== 'heute') loadDraft(); ui.tab = ds.tab; render(); scrollTo(0, 0); return; }
   if (ds.day) { goDay(ds.day); return; }
@@ -80,10 +80,8 @@ function handleAppClick(b) {
   if (ds.rsn != null) { toggleIn(d.reasons, ds.rsn, b); changed(); return; }
   if (ds.emo != null) { toggleIn(d.emotions, ds.emo, b); changed(); return; }
   if (ds.prop != null) {
-    // Bei "mit wem?" öffnet jeder Tipp die Karte, abwählen geht dort über "Entfernen"
-    if (!asksWho(ds.prop) || !d.props.includes(ds.prop)) { toggleIn(d.props, ds.prop, b); changed(); }
-    if (asksWho(ds.prop)) openPeople(ds.prop);
-    return;
+    if (asksWho(ds.prop)) { tapProp(ds.prop, onNames); return; }
+    toggleIn(d.props, ds.prop, b); changed(); return;
   }
   if (ds.energy) { d.energy = d.energy === +ds.energy ? 0 : +ds.energy; changed(); keepScroll(render); return; }
   switch (a) {
@@ -115,13 +113,19 @@ function offerAccount() {
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', (e) => {
-  if (handlePeopleClick(e.target)) return;
+  if (wasHeld() || handlePeopleClick(e)) return;
   const nd = e.target.closest('[data-ndel]');
   if (nd) { deleteNote(nd.dataset.ndel); ui.noteArm = null; paintMoments(); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (handleLockClick(b) || (accountOpen() && handleAccountClick(b)) || (isOpen() && handleSettingsClick(b))) return;
-  handleAppClick(b);
+  handleAppClick(b, !!e.target.closest('.whos'));
 });
+// Langes Drücken auf eine Eigenschaft mit "mit wem?" öffnet die Personen (Tastatur: Pfeil nach unten)
+document.addEventListener('pointerdown', pressStart);
+document.addEventListener('pointermove', pressMove);
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, pressEnd);
+addEventListener('scroll', pressEnd, { passive: true });
+document.addEventListener('contextmenu', (e) => { if (pressing()) e.preventDefault(); });
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
@@ -148,6 +152,8 @@ addEventListener('keydown', (e) => {
     else if (e.key === 'Backspace') backspace();
     return;
   }
+  const p = e.key === 'ArrowDown' && e.target.dataset?.prop;
+  if (p && asksWho(p) && !peopleOpen()) { e.preventDefault(); tapProp(p, true); return; }
   if (e.key === 'Escape' && peopleOpen()) { closePeople(); return; }
   if (e.key === 'Escape' && isOpen()) closeSettings();
   // Am Computer sendet Enter den Moment (Umschalt+Enter = neue Zeile), am Handy der Senden-Knopf

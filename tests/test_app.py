@@ -232,7 +232,7 @@ def test_people(b, url, gh):
     on = lambda: a.pg.evaluate("[...document.querySelectorAll('#who .on')].map(e=>e.dataset.pers)")
     is_open = lambda: a.pg.evaluate("document.body.classList.contains('picking')")
     entry = lambda: a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries).find(e=>e.date>'2026-01-09')")
-    prop = lambda p: a.click(f'[data-prop="{p}"]')
+    prop = lambda p: a.click(f'[data-prop="{p}"]' + (' .whos' if a.pg.locator(f'[data-prop="{p}"] .whos').count() else ''))  # an bzw. Karte öffnen
     pers = lambda n: a.click(f'[data-pers="{n}"]')
     a.click('[data-mood="8"]')
     s = a.pg.evaluate("import(document.querySelector('script[type=module]').src.replace('main.js','store.js')).then(m=>m.S.settings)")
@@ -259,13 +259,43 @@ def test_people(b, url, gh):
 
     prop('Schach'); a.wait(300)
     assert names()[0] == 'A' and names()[-1] == 'Alleine', names()             # noch nie alleine: ganz unten
-    a.click('[data-pact="remove"]'); a.wait(800)
+    a.pg.locator('[data-prop="Schach"]').scroll_into_view_if_needed(); box = a.pg.locator('[data-prop="Schach"]').bounding_box()
+    a.pg.mouse.click(box['x'] + 20, box['y'] + 19); a.wait(800)           # nochmal auf den Chip: wieder aus
     assert not is_open() and entry()['props'] == ['Telefoniert', 'Gym'], entry()
     prop('Gym'); a.wait(300); pers('Kim'); pers('Alleine'); a.pg.keyboard.press('Escape'); a.wait(800)
     assert entry()['who']['Gym'] == 'Alleine'
     a.click('nav [data-tab="statistik"]'); a.wait(300)
     people = a.text('#app').split('Mit wem du Zeit verbringst')[1]
     assert 'Mama' in people and 'Alleine' not in people, 'Alleine zählt als Person'
+    return a
+
+
+def test_people_press(b, url, gh):
+    """Chip: Tipp schaltet aus, Tipp auf Namen/+ oder langes Drücken öffnet die Personen"""
+    a = App(b, url, gh); a.skip_pin(); a.click('[data-mood="7"]')
+    chip = '[data-prop="Gym"]'
+    is_open = lambda: a.pg.evaluate("document.body.classList.contains('picking')")
+    is_on = lambda: a.pg.evaluate(f"document.querySelector('{chip}').classList.contains('on')")
+    word = lambda: a.pg.click(chip, position={'x': 18, 'y': 19})
+    def hold(ms, dy=0):
+        a.pg.locator(chip).scroll_into_view_if_needed(); r = a.pg.locator(chip).bounding_box()
+        x, y = r['x'] + 18, r['y'] + 19
+        a.pg.mouse.move(x, y); a.pg.mouse.down(); a.pg.mouse.move(x, y - dy); a.wait(ms); a.pg.mouse.up(); a.wait(300)
+    close = lambda: (a.pg.keyboard.press('Escape'), a.wait(300))
+    word(); a.wait(300); assert is_on() and is_open()
+    a.fill('#pnew', 'Alex, Lukas'); a.pg.keyboard.press('Enter'); a.wait(300)
+    word(); a.wait(300); assert not is_on() and not is_open(), 'Zweiter Tipp schaltet nicht aus'
+    assert a.text(chip) == 'Gym'
+    word(); a.wait(300); assert is_on() and 'Alex, Lukas' in a.text(chip), 'Namen nach Versehen weg'
+    close(); a.click(chip + ' .whos'); a.wait(300); assert is_on() and is_open(), 'Tipp auf Namen öffnet nicht'
+    close(); hold(700); assert is_on() and is_open(), 'Langes Drücken öffnet nicht'
+    a.click('[data-pers="Alex"]'); a.click('[data-pers="Lukas"]')  # der nächste Tipp zählt wieder
+    close(); assert a.text(chip + ' .whos') == '+'
+    a.click(chip + ' .whos'); a.wait(300); assert is_open(); close()
+    hold(700, dy=60); assert is_on() and not is_open(), 'Wischen zählt als langes Drücken'
+    word(); a.wait(300); assert not is_on()
+    hold(700); assert is_on() and is_open(), 'Langes Drücken schaltet nicht ein'
+    close(); a.pg.click('[data-prop="Schach"]', delay=700); a.wait(200); assert not is_open()  # ohne "mit wem?" normal
     return a
 
 
@@ -278,8 +308,8 @@ def test_people_kept(b, url, gh):
     # Auch ohne Bewertung: eintippen, fertig, beide abwählen, neu öffnen
     a.click(who); a.wait(300); a.pg.keyboard.type('Alex, Lukas'); a.pg.keyboard.press('Enter'); a.wait(300)
     assert not a.pg.evaluate("document.body.classList.contains('picking')") and 'Alex, Lukas' in a.text(who)
-    a.click(who); a.wait(300); a.click('[data-pers="Alex"]'); a.click('[data-pers="Lukas"]'); a.pg.keyboard.press('Escape'); a.wait(300)
-    a.click(who); a.wait(300); assert sorted(names(a)) == ['Alex', 'Lukas'], names(a)
+    a.click(who + ' .whos'); a.wait(300); a.click('[data-pers="Alex"]'); a.click('[data-pers="Lukas"]'); a.pg.keyboard.press('Escape'); a.wait(300)
+    a.click(who + ' .whos'); a.wait(300); assert sorted(names(a)) == ['Alex', 'Lukas'], names(a)
     a.fill('#pnew', 'Tom'); a.pg.keyboard.press('Enter'); a.wait(300)
     a.pg.reload(); a.wait(500); a.click(who); a.wait(300)
     assert sorted(names(a)) == ['Alex', 'Lukas', 'Tom'], names(a)
@@ -288,7 +318,7 @@ def test_people_kept(b, url, gh):
     c.click(who); c.wait(300); assert sorted(names(c)) == ['Alex', 'Lukas', 'Tom'], names(c)
     c.pg.keyboard.press('Escape'); c.wait(300)
     c.settings(); c.pg.click('summary:text-is("Personen")'); c.click('[data-forget="Tom"]'); c.click('[data-act="close"]'); c.wait(3000)
-    a.resume(); a.click(who); a.wait(300)
+    a.resume(); a.click(who + ' .whos'); a.wait(300)
     assert sorted(names(a)) == ['Alex', 'Lukas'], names(a)
     a.pg.keyboard.press('Escape'); a.settings(); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
     assert a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).people") == {}, 'Personen bleiben nach dem Abmelden'
@@ -463,7 +493,7 @@ def test_backup(b, url, gh):
     return a
 
 
-TESTS = {'entry': test_entry, 'people': test_people, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
+TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'backup': test_backup}
 

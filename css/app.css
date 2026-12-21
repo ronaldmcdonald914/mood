@@ -94,7 +94,9 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .why{border:0;padding:16px;border-radius:16px;margin-bottom:18px;background:color-mix(in srgb,var(--c) 14%,var(--bg))}
 .why .chip{background:var(--bg);border-color:transparent}
 .why .chip.on{background:var(--ink);color:var(--bg)}
-.chip.on span{opacity:.65;margin-left:4px}
+.chip{-webkit-touch-callout:none}
+/* Namen im Chip: eigene Tippfläche bis zum Rand */
+.chip .whos{display:inline-block;margin:-7px -14px -7px 0;padding:7px 14px 7px 8px;color:color-mix(in srgb,currentColor 65%,transparent)}
 /* Mit wem? Karte mit Namensliste, Punkt = ausgewählt in der Farbe des Tages */
 #whoback{position:fixed;inset:0;z-index:7;display:none}
 .picking #whoback{display:block}
@@ -102,7 +104,7 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .picking #who{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .25s cubic-bezier(.2,.8,.2,1)}
 body.locked #who,body.locked #whoback{display:none}
 .plist{max-height:306px;overflow:auto;overscroll-behavior:contain;padding:6px 0 0}
-.plist:empty{display:none}
+#pform{margin-bottom:6px}
 .pers{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 16px;text-align:start;color:var(--mut)}
 .pers i{flex:none;width:6px;height:6px;border-radius:50%;background:light-dark(#d5d6db,#45474e);transition:background .2s,transform .25s}
 .pers span{overflow-wrap:anywhere;transition:color .2s}
@@ -114,7 +116,6 @@ body.locked #who,body.locked #whoback{display:none}
 .pers input::-webkit-search-cancel-button,.pers input::-webkit-search-decoration{display:none}
 .pers input:focus{outline:0}
 .pers input::placeholder{color:var(--mut);font-size:15px;opacity:1}
-.prem{display:block;width:100%;min-height:42px;padding:0 16px 0 34px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);text-align:start}
 #who button:focus-visible{outline-offset:-3px;border-radius:12px}
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .seg button{height:44px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--mut)}

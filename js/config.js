@@ -10,7 +10,7 @@ export const tier = (m) => !m ? '' : m <= BAD ? 'bad' : m >= GOOD ? 'good' : 'mi
 
 // Firebase-Projekt für Konten und Online-Speicher. Diese Werte sind nicht geheim
 // (stehen bei jeder Firebase-Web-App im Code); geschützt wird über die Firestore-Regeln.
-export const FIREBASE = { apiKey: '', projectId: '' };
+export const FIREBASE = { apiKey: 'AIzaSyBnvzBt0n3xTPNQMtK1-nRY4OCjDl3TaCs', projectId: 'mood-e10b1' };
 
 // Früherer Online-Speicher auf GitHub. Wird nur noch einmalig beim Umzug gelesen.
 export const LEGACY_REPO = 'mood-daten';

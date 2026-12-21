@@ -1,10 +1,10 @@
 // Ansicht "Tagebuch": alle Einträge, durchsuchbar und filterbar.
 
-import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261221-2';
-import { S, sortedKeys } from '../store.js?v=20261221-2';
-import { ui } from '../draft.js?v=20261221-2';
-import { moodColor, moodText } from '../scale.js?v=20261221-2';
-import { esc, fShort, hours } from '../util.js?v=20261221-2';
+import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261221-3';
+import { S, sortedKeys } from '../store.js?v=20261221-3';
+import { ui } from '../draft.js?v=20261221-3';
+import { moodColor, moodText } from '../scale.js?v=20261221-3';
+import { esc, fShort, hours } from '../util.js?v=20261221-3';
 
 const MAX_SHOWN = 400;
 

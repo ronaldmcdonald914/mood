@@ -13,9 +13,9 @@
 // Eintrag: { date, mood 1–10, reasons[], props[], who{Eigenschaft: 'Namen'},
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
 
-import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-2';
-import { copy, local, splitNames, today } from './util.js?v=20261221-2';
-import { hooks } from './hooks.js?v=20261221-2';
+import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-3';
+import { copy, local, splitNames, today } from './util.js?v=20261221-3';
+import { hooks } from './hooks.js?v=20261221-3';
 
 export const S = { entries: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };

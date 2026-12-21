@@ -242,6 +242,7 @@ def test_views(b, url, gh):
 def test_pin(b, url, gh):
     """PIN festlegen, entsperren, falsche PIN, Sperre beim Verlassen, ausschalten"""
     a = App(b, url, gh)
+    if a.visible('#acct'): a.click('#acct [data-act="acskip"]'); a.wait(200)  # Konto erst später
     assert a.text('#lt') == 'Neue PIN festlegen'
     a.pin('1234'); assert a.text('#lt') == 'PIN wiederholen'
     a.pin('1234'); assert not a.visible('#lock')

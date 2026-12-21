@@ -260,7 +260,9 @@ def test_people(b, url, gh):
     prop('Schach'); a.wait(300)
     assert names()[0] == 'A' and names()[-1] == 'Alleine', names()             # noch nie alleine: ganz unten
     a.pg.locator('[data-prop="Schach"]').scroll_into_view_if_needed(); box = a.pg.locator('[data-prop="Schach"]').bounding_box()
-    a.pg.mouse.click(box['x'] + 20, box['y'] + 19); a.wait(800)           # nochmal auf den Chip: wieder aus
+    tap = lambda: (a.pg.mouse.click(box['x'] + 20, box['y'] + 19), a.wait(800))
+    tap(); assert not is_open() and 'Schach' in entry()['props'], 'Tipp bei offener Karte darf nur schließen'
+    tap()                                                                  # Karte zu: jetzt geht sie aus
     assert not is_open() and entry()['props'] == ['Telefoniert', 'Gym'], entry()
     prop('Gym'); a.wait(300); pers('Kim'); pers('Alleine'); a.pg.keyboard.press('Escape'); a.wait(800)
     assert entry()['who']['Gym'] == 'Alleine'

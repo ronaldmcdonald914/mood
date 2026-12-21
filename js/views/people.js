@@ -7,11 +7,11 @@
 // (häufigste zuerst). "Alleine" ist ein Name wie jeder andere und rückt genauso nach oben.
 // Gespeichert wird ein Text pro Eigenschaft: who['Gym'] = 'Lena, Max' oder 'Alleine'.
 
-import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-10';
-import { S, knownNames, rememberPerson } from '../store.js?v=20261221-10';
-import { changed, ui } from '../draft.js?v=20261221-10';
-import { moodColor } from '../scale.js?v=20261221-10';
-import { $, esc, splitNames } from '../util.js?v=20261221-10';
+import { ALONE, NEVER_ALONE } from '../config.js?v=20261221-11';
+import { S, knownNames, rememberPerson } from '../store.js?v=20261221-11';
+import { changed, ui } from '../draft.js?v=20261221-11';
+import { moodColor } from '../scale.js?v=20261221-11';
+import { $, esc, splitNames } from '../util.js?v=20261221-11';
 
 const MAX = 5; // so viele Namen ohne "weitere"
 const HOLD = 450; // so lange drücken (ms) zählt als langes Drücken
@@ -143,19 +143,15 @@ export const pressEnd = endPress;
 export function wasHeld() { const h = held; held = false; return h; }
 export const pressing = () => !!press || held;
 
-const hit = (el, e) => { const r = el?.getBoundingClientRect(); return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
-// Gibt true zurück, wenn der Klick zur Karte gehörte. Klicks daneben schließen sie,
-// ein Klick auf den eigenen Chip schaltet die Eigenschaft wieder aus.
-export function handlePeopleClick(e) {
-  const target = e.target;
+// Gibt true zurück, wenn der Klick zur Karte gehörte. Klicks daneben schließen sie nur,
+// auch auf den eigenen Chip: Ausschalten geht erst, wenn die Karte zu ist.
+export function handlePeopleClick(target) {
   if (prop == null) return false;
   if (target.id === 'pnew') return true;
   const b = target.closest('#who button');
   if (!b) {
     if (target.closest('#who')) return true;
-    const p = prop, c = chip(), off = target.id === 'whoback' && hit(c, e) && !hit(c.querySelector('.whos'), e);
     closePeople();
-    if (off) setProp(p, false);
     return target.id === 'whoback';
   }
   const { pers, pact } = b.dataset;

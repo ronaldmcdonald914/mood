@@ -6,15 +6,18 @@
 //                                             auch auf anderen Geräten ankommt
 //   settings: Listen (Eigenschaften, Gründe, Gefühle, "mit wem")
 //   setTs:    Zeitstempel der letzten Änderung an settings
+//   owner:    Konto (uid), zu dem die Daten auf diesem Gerät gehören, sonst null
+//   dirty:    { 'JJJJ-MM-TT' | 'settings': true } noch nicht hochgeladen
+//   srv:      Serverzeit des zuletzt abgeholten Stands
 //
 // Eintrag: { date, mood 1–10, reasons[], props[], who{Eigenschaft: 'Namen'},
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
 
-import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261220-5';
-import { copy, local, splitNames, today } from './util.js?v=20261220-5';
-import { hooks } from './hooks.js?v=20261220-5';
+import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-2';
+import { copy, local, splitNames, today } from './util.js?v=20261221-2';
+import { hooks } from './hooks.js?v=20261221-2';
 
-export const S = { entries: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0 };
+export const S = { entries: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };
 
 // ---------- Laden (mit Umstellung älterer Datenstände) ----------
@@ -25,6 +28,9 @@ function load() {
   S.entries = j.entries || {};
   S.deleted = j.deleted || {};
   S.setTs = j.setTs || 0;
+  S.owner = j.owner || null;
+  S.dirty = j.dirty || {};
+  S.srv = j.srv || null;
   if (j.settings) {
     const old = j.settings.v !== SETTINGS_VERSION;
     S.settings = Object.assign(copy(DEFAULTS), j.settings);
@@ -45,15 +51,19 @@ export function saveLocal() {
   return storage.ok;
 }
 export function save() { const ok = saveLocal(); hooks.afterSave(); return ok; }
-export function touchSettings() { S.setTs = Date.now(); save(); }
+export function touchSettings() { S.setTs = Date.now(); S.dirty.settings = true; save(); }
 
 // ---------- Einträge ----------
 export const blank = (date) => ({ date, mood: 0, reasons: [], props: [], who: {}, energy: 0, sleep: null, emotions: [], highlight: '', note: '' });
 export const sortedKeys = () => Object.keys(S.entries).sort();
 
-export function putEntry(e) { S.entries[e.date] = { ...copy(e), updated: Date.now() }; delete S.deleted[e.date]; return save(); }
-export function deleteEntry(date) { S.deleted[date] = Date.now(); delete S.entries[date]; save(); }
-export function deleteAll() { const t = Date.now(); for (const k in S.entries) S.deleted[k] = t; S.entries = {}; save(); }
+export function putEntry(e) { S.entries[e.date] = { ...copy(e), updated: Date.now() }; delete S.deleted[e.date]; S.dirty[e.date] = true; return save(); }
+export function deleteEntry(date) { S.deleted[date] = Date.now(); delete S.entries[date]; S.dirty[date] = true; save(); }
+export function deleteAll() { const t = Date.now(); for (const k in S.entries) { S.deleted[k] = t; S.dirty[k] = true; } S.entries = {}; save(); }
+// Alles vom Gerät entfernen (beim Abmelden). Einstellungen zurück auf Standard.
+export function clearLocal() { Object.assign(S, { entries: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null }); saveLocal(); }
+// Alle Daten auf diesem Gerät als "noch hochzuladen" markieren
+export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
 
 // Alle Namen, die je bei "mit wem?" eingetragen wurden (für Vorschläge)
 export function knownNames() {
@@ -91,9 +101,10 @@ export function importBackup(text) {
     const who = x.who && typeof x.who === 'object' && !Array.isArray(x.who) ? Object.fromEntries(Object.entries(x.who).map(([a, b]) => [String(a), String(b)])) : {};
     S.entries[x.date] = { date: x.date, mood: m, reasons: arr(x.reasons), props: arr(x.props), who, energy: +x.energy || 0, sleep: x.sleep == null || x.sleep === '' ? null : +x.sleep, emotions: arr(x.emotions), highlight: String(x.highlight || ''), note: String(x.note || ''), updated: now };
     delete S.deleted[x.date];
+    S.dirty[x.date] = true;
     n++;
   }
-  if (j.settings && Array.isArray(j.settings.props)) { S.settings = Object.assign(copy(DEFAULTS), j.settings, { v: SETTINGS_VERSION }); S.setTs = now; }
+  if (j.settings && Array.isArray(j.settings.props)) { S.settings = Object.assign(copy(DEFAULTS), j.settings, { v: SETTINGS_VERSION }); S.setTs = now; S.dirty.settings = true; }
   save();
   return n;
 }

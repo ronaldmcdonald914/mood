@@ -1,5 +1,5 @@
 // Verbindungsstellen zwischen den Modulen.
-// main.js setzt diese Funktionen beim Start. So können z. B. store.js und sync.js
+// main.js setzt diese Funktionen beim Start. So können z. B. store.js und account.js
 // eine Neuzeichnung oder eine Synchronisierung anstoßen, ohne main.js zu importieren
 // (das würde sonst zu Kreis-Importen führen).
 export const hooks = {

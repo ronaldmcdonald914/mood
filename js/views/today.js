@@ -1,10 +1,10 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261220-5';
-import { S, knownNames } from '../store.js?v=20261220-5';
-import { ui } from '../draft.js?v=20261220-5';
-import { face, moodColor, moodText } from '../scale.js?v=20261220-5';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261220-5';
+import { ENERGY_LABELS, MOOD_LABELS, tier } from '../config.js?v=20261221-2';
+import { S, knownNames } from '../store.js?v=20261221-2';
+import { ui } from '../draft.js?v=20261221-2';
+import { face, moodColor, moodText } from '../scale.js?v=20261221-2';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-2';
 
 const ICON_PREV = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_NEXT = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';

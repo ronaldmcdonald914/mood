@@ -4,7 +4,7 @@ Persönlicher Stimmungstracker als Web-App. Jeden Tag auf einer Skala von 1 bis 
 
 **Live:** https://ronaldmcdonald914.github.io/mood/
 
-Die App ist eine reine statische Website (HTML, CSS, JavaScript) ohne Server und ohne Build-Schritt. Einträge liegen im Browser des Geräts. Optional werden sie verschlüsselt in einem zweiten Repository (`mood-daten`) gespeichert und so auf allen Geräten abgeglichen.
+Die App ist eine reine statische Website (HTML, CSS, JavaScript) ohne eigenen Server und ohne Build-Schritt. Einträge liegen im Browser des Geräts. Mit einem Konto (E-Mail und Passwort, über Firebase) werden sie zusätzlich online gespeichert und auf allen Geräten abgeglichen.
 
 ## Aufbau
 
@@ -20,9 +20,11 @@ js/
   store.js             Einträge und Einstellungen im Browser, Backup, CSV
   draft.js             Oberflächen-Zustand und gerade bearbeiteter Tag
   lock.js              PIN-Sperre
-  sync.js              Online-Speicher (Tresor, Zusammenführen, Synchronisieren)
-  crypto.js            Verschlüsselung (AES-GCM, PBKDF2), Wiederherstellungscode, PIN-Hash
-  github.js            Lesen und Schreiben von Dateien über die GitHub-API
+  account.js           Konto: Anmelden, Abmelden, Synchronisieren, Zusammenführen
+  firebase.js          Firebase Authentication und Firestore über REST (ohne Bibliothek)
+  legacy.js            Einmaliger Umzug vom früheren GitHub-Speicher
+  crypto.js            PIN-Hash, Entschlüsseln für den Umzug
+  github.js            Lesen einer Datei über die GitHub-API (nur Umzug)
   scale.js             Farben und Gesichter zur Bewertung
   util.js              Datum, Text, kleine Helfer
   hooks.js             Verbindungsstellen zwischen Modulen (gegen Kreis-Importe)
@@ -31,7 +33,8 @@ js/
     calendar.js        Ansicht „Kalender“
     stats.js           Ansicht „Statistik“ mit Verlaufskurve
     journal.js         Ansicht „Tagebuch“
-    settings.js        Einstellungen (Listen, Online-Speicher, PIN, Backup)
+    account.js         Dialog: Anmelden, Konto erstellen, Passwort zurücksetzen
+    settings.js        Einstellungen (Konto, Listen, PIN, Backup)
 tests/test_app.py      Automatische Tests im Browser (GitHub wird simuliert)
 scripts/release.mjs    Neue Versionsnummer in alle Dateiverweise schreiben
 ```
@@ -47,7 +50,10 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
   entries:  { "2026-12-20": { date, mood, reasons[], props[], who{}, energy, sleep, emotions[], highlight, note, updated } },
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage (für die Synchronisierung)
   settings: { v, props:[{name, items[]}], who[], bad[], good[], emotions[] },
-  setTs:    1766200000000                       // letzte Änderung an settings
+  setTs:    1766200000000,                      // letzte Änderung an settings
+  owner:    "uid" | null,                       // Konto, zu dem die Daten gehören
+  dirty:    { "2026-12-20": true, "settings": true }, // noch hochzuladen
+  srv:      "2026-12-21T13:00:00.123456Z"       // zuletzt abgeholter Serverstand
 }
 ```
 
@@ -55,16 +61,33 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 - `who` ordnet einer Eigenschaft Namen zu, z. B. `{ "Telefoniert": "Lena, Max" }`
 - `updated` ist der Zeitstempel der letzten Änderung. Bei der Synchronisierung gewinnt pro Tag der neueste Stand.
 
-Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.sync` (Verbindung zum Online-Speicher), `mood10.mail` (E-Mail für den Code), `mood10.pinAsked`, `mood10.joinAsked`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
+Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
 
-## Online-Speicher
+## Konten und Online-Speicher (Firebase)
 
-Repository `mood-daten` (öffentlich, Inhalt verschlüsselt):
+Projekt-Zugangsdaten stehen in `FIREBASE` in `js/config.js` (nicht geheim). Genutzt wird nur der kostenlose Spark-Tarif:
 
-- `vault.json`: Tresor. Ein zufälliger Datenschlüssel, einmal mit dem Passwort und einmal mit dem Wiederherstellungscode verpackt (PBKDF2, 310 000 Runden, AES-GCM). Dazu der GitHub-Zugangsschlüssel, verschlüsselt mit dem Datenschlüssel.
-- `data.json`: alle Einträge, verschlüsselt mit dem Datenschlüssel.
+- **Authentication** mit E-Mail und Passwort. Passwort vergessen: Firebase schickt eine E-Mail mit Link (`sendOobCode`), dort legt man ein neues Passwort fest.
+- **Firestore**: pro Konto `users/{uid}/items/{id}`, id = Datum (`2026-12-20`) oder `settings`. Felder `json`, `updated`, `deleted`, `srv` (Serverzeit).
+- Synchronisieren: Dokumente mit `srv` nach dem letzten Abruf holen, pro Tag gewinnt das höhere `updated`, dann alles aus `S.dirty` hochladen.
+- Beim Anmelden kommen die Einträge des Geräts ins Konto. Beim Abmelden werden sie (nach dem Hochladen) vom Gerät gelöscht.
 
-Neues Gerät: Passwort → Datenschlüssel entpacken → Zugangsschlüssel entschlüsseln → Daten laden. Passwort vergessen: Code → neues Passwort. Details in `js/sync.js`.
+Firestore-Regeln (in der Firebase-Konsole):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+Die Einträge sind auf dem Server nicht zusätzlich verschlüsselt (bewusste Entscheidung, damit das Zurücksetzen per E-Mail funktioniert). Nur das eigene Konto kommt über die Regeln heran.
+
+**Früher:** verschlüsselter Speicher im Repository `mood-daten`. `legacy.js` holt ihn beim ersten Anmelden einmal ab.
 
 ## Entwickeln
 

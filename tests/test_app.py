@@ -64,12 +64,103 @@ class FakeGitHub:
             return route.fulfill(status=200, headers=H, body=json.dumps({'content': {'sha': sha}}))
 
 
+class FakeFirebase:
+    """Simuliert Firebase Authentication und Firestore (nur was die App nutzt)."""
+    def __init__(self):
+        self.users = {}      # email -> {uid, pw}
+        self.tokens = {}     # idToken/refreshToken -> uid
+        self.docs = {}       # uid -> {id: dict}
+        self.resets = []     # E-Mails, an die ein Link ging
+        self.tick = 0
+
+    def now(self):
+        import datetime
+        self.tick += 1
+        t = datetime.datetime(2026, 1, 1) + datetime.timedelta(seconds=self.tick, microseconds=self.tick * 7)
+        return t.strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+
+    def login_result(self, uid, email):
+        n = len(self.tokens)
+        idt, ref = f'id{n}-{uid}', f'ref{n}-{uid}'
+        self.tokens[idt] = uid; self.tokens[ref] = uid
+        return {'localId': uid, 'email': email, 'idToken': idt, 'refreshToken': ref, 'expiresIn': '3600'}
+
+    def handle(self, route, req):
+        H = {'access-control-allow-origin': '*', 'content-type': 'application/json'}
+        if req.method == 'OPTIONS':
+            return route.fulfill(status=204, headers={**H, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'})
+        ok = lambda body: route.fulfill(status=200, headers=H, body=json.dumps(body))
+        err = lambda code, status=400: route.fulfill(status=status, headers=H, body=json.dumps({'error': {'message': code, 'code': status}}))
+        url = req.url
+        if 'identitytoolkit' in url:
+            b = json.loads(req.post_data or '{}'); op = url.split('accounts:')[1].split('?')[0]
+            if op == 'signUp':
+                if b['email'] in self.users: return err('EMAIL_EXISTS')
+                if len(b['password']) < 6: return err('WEAK_PASSWORD : Password should be at least 6 characters')
+                uid = 'u' + str(len(self.users) + 1); self.users[b['email']] = {'uid': uid, 'pw': b['password']}
+                return ok(self.login_result(uid, b['email']))
+            if op == 'signInWithPassword':
+                u = self.users.get(b['email'])
+                if not u or u['pw'] != b['password']: return err('INVALID_LOGIN_CREDENTIALS')
+                return ok(self.login_result(u['uid'], b['email']))
+            if op == 'sendOobCode':
+                self.resets.append(b['email']); return ok({'email': b['email']})
+            uid = self.tokens.get(b.get('idToken'))
+            if not uid: return err('INVALID_ID_TOKEN')
+            email = next(e for e, u in self.users.items() if u['uid'] == uid)
+            if op == 'update':
+                self.users[email]['pw'] = b['password']
+                return ok(self.login_result(uid, email))
+            if op == 'delete':
+                del self.users[email]; return ok({})
+        if 'securetoken' in url:
+            ref = re.search(r'refresh_token=([^&]+)', req.post_data).group(1)
+            uid = self.tokens.get(ref)
+            if not uid: return err('INVALID_REFRESH_TOKEN')
+            email = next(e for e, u in self.users.items() if u['uid'] == uid)
+            r = self.login_result(uid, email)
+            return ok({'user_id': uid, 'id_token': r['idToken'], 'refresh_token': r['refreshToken'], 'expires_in': '3600'})
+        if 'firestore' in url:
+            uid = self.tokens.get(req.headers.get('authorization', '').replace('Bearer ', ''))
+            if not uid: return err('UNAUTHENTICATED', 401)
+            b = json.loads(req.post_data or '{}')
+            if url.endswith(':runQuery'):
+                owner = re.search(r'/users/([^:/]+):runQuery', url).group(1)
+                if owner != uid: return err('PERMISSION_DENIED', 403)
+                since = b['structuredQuery']['where']['fieldFilter']['value']['timestampValue']
+                rows = [{'document': {'name': f'x/users/{uid}/items/{i}', 'fields': {
+                    'json': {'stringValue': d['json']}, 'updated': {'integerValue': str(d['updated'])},
+                    'deleted': {'booleanValue': d['deleted']}, 'srv': {'timestampValue': d['srv']}}}}
+                    for i, d in sorted(self.docs.get(uid, {}).items(), key=lambda x: x[1]['srv']) if d['srv'] > since]
+                return ok(rows or [{'readTime': self.now()}])
+            if url.endswith(':commit'):
+                for w in b['writes']:
+                    name = w.get('update', {}).get('name') or w.get('delete')
+                    owner, doc_id = re.search(r'/users/([^/]+)/items/([^/]+)$', name).groups()
+                    if owner != uid: return err('PERMISSION_DENIED', 403)
+                    if 'delete' in w: self.docs.get(uid, {}).pop(doc_id, None); continue
+                    f = w['update']['fields']
+                    self.docs.setdefault(uid, {})[doc_id] = {'json': f['json']['stringValue'], 'updated': int(f['updated']['integerValue']),
+                                                             'deleted': f['deleted']['booleanValue'], 'srv': self.now()}
+                return ok({'writeResults': []})
+        return err('NOT_FOUND', 404)
+
+
+def fake_config(route, req):
+    body = route.fetch().text().replace("apiKey: ''", "apiKey: 'test-key'").replace("projectId: ''", "projectId: 'mood-test'")
+    route.fulfill(status=200, headers={'content-type': 'text/javascript'}, body=body)
+
+
 # ---------- Hilfen ----------
 class App:
     """Ein Gerät = eigener Browser-Kontext mit eigenem Speicher."""
-    def __init__(self, browser, url, gh, color='light'):
+    def __init__(self, browser, url, gh, color='light', fb=None):
         self.ctx = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme=color)
         self.ctx.route('https://api.github.com/**', gh.handle)
+        if fb:
+            self.ctx.route('**/js/config.js*', fake_config)
+            for host in ('identitytoolkit', 'securetoken', 'firestore'):
+                self.ctx.route(f'https://{host}.googleapis.com/**', fb.handle)
         self.pg = self.ctx.new_page()
         self.errors = []
         self.pg.on('pageerror', lambda e: self.errors.append(str(e)))
@@ -83,7 +174,19 @@ class App:
     def text(self, sel): return self.pg.inner_text(sel)
     def entries(self): return sorted(self.pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('mood10.v1')||'{\"entries\":{}}').entries)"))
     def skip_pin(self):
+        if self.visible('#acct'): self.click('#acct [data-act="acskip"]'); self.wait(200)
         if self.visible('#lock'): self.click('[data-act="lskip"]')
+    def settings(self):  # Einstellungen öffnen, falls zu
+        if not self.pg.evaluate("document.getElementById('ov').classList.contains('open')"): self.click('[data-act="settings"]')
+    def account(self, mode, email, pw):  # Konto-Dialog ausfüllen
+        if not self.visible('#acct'):
+            self.settings(); self.click('[data-act="kreg"]' if mode == 'register' else '[data-act="klogin"]')
+        if self.pg.evaluate("document.querySelector('#aform').dataset.mode") != mode:
+            self.click('#acct [data-act="acreg"]' if mode == 'register' else '#acct [data-act="aclogin"]')
+        self.wait(200)  # Dialog fertig aufgebaut
+        self.fill('#aemail', email); self.fill('#apw', pw)
+        if mode == 'register': self.fill('#apw2', pw)
+        self.click('#aform .btn'); self.wait(1500)
     def pin(self, p):
         for c in p: self.click(f'[data-pin="{c}"]')
         self.wait(350)
@@ -156,51 +259,90 @@ def test_pin(b, url, gh):
 
 
 def test_pin_forgot_clears_sync(b, url, gh):
-    """'PIN vergessen' löscht auch die Verbindung zum Online-Speicher"""
+    """'PIN vergessen' meldet auch vom Konto ab, sonst kämen die Einträge ohne Passwort zurück"""
     a = App(b, url, gh)
-    a.pg.evaluate("localStorage.setItem('mood10.sync',JSON.stringify({repo:'x',token:'t',key:'k'}));localStorage.setItem('mood10.pin',JSON.stringify({salt:'s',hash:'h'}))")
+    a.pg.evaluate("localStorage.setItem('mood10.session',JSON.stringify({uid:'u1',email:'x',idToken:'t',refreshToken:'r',exp:0}));localStorage.setItem('mood10.pin',JSON.stringify({salt:'s',hash:'h'}))")
     a.pg.reload(); a.wait(400)
     a.click('[data-act="lforgot"]'); a.click('[data-act="lwipe"]'); a.click('[data-act="lwipe"]'); a.wait(600)
-    assert a.pg.evaluate("localStorage.getItem('mood10.sync')") is None
+    assert a.pg.evaluate("localStorage.getItem('mood10.session')") is None
     return a
 
 
-def test_sync(b, url, gh):
-    """Online-Speicher: einrichten, zweites Gerät, Änderungen und Löschungen in beide Richtungen"""
-    a = App(b, url, gh); a.skip_pin()
+def test_account(b, url, gh):
+    """Konto erstellen, zweites Gerät, Einträge, Löschungen und Einstellungen in beide Richtungen"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.skip_pin()
     a.click('[data-mood="8"]'); a.wait(700)
-    a.click('[data-act="settings"]'); a.click('[data-act="sysetup"]')
-    a.fill('#sytok', TOKEN); a.fill('#sypw', 'passwort123'); a.fill('#sypw2', 'passwort123'); a.click('#syform .btn'); a.wait(3500)
-    code = a.text('#rcode')
-    assert re.fullmatch(r'[A-Z2-9]{4}(-[A-Z2-9]{4}){4}', code), code
-    assert TOKEN not in gh.text('vault.json') and '"mood"' not in gh.text('data.json'), 'Daten nicht verschlüsselt'
-    a.click('[data-act="sycodedone"]')
-    c = App(b, url, gh)
-    assert c.visible('#join')
-    c.fill('#jpw', 'falsch'); c.click('#jform .btn'); c.wait(1500); assert c.text('#jmsg') == 'Falsches Passwort.'
-    c.fill('#jpw', 'passwort123'); c.click('#jform .btn'); c.wait(3500)
-    assert c.entries() == a.entries()
-    c.skip_pin(); c.click('[data-act="prev"]'); c.click('[data-mood="2"]'); c.wait(4000)
+    a.account('register', 'aaron@example.com', 'passwort123')
+    assert not a.visible('#acct'), a.text('#amsg')
+    a.wait(2500)
+    assert list(fb.docs['u1']) == [a.entries()[0]] or set(fb.docs['u1']) >= set(a.entries()), fb.docs
+    c = App(b, url, gh, fb=fb)
+    assert c.visible('#acct') and c.pg.evaluate("document.querySelector('#aform').dataset.mode") == 'login'
+    c.fill('#aemail', 'aaron@example.com'); c.fill('#apw', 'falsch'); c.click('#aform .btn'); c.wait(800)
+    assert c.text('#amsg') == 'E-Mail oder Passwort stimmt nicht.'
+    c.fill('#apw', 'passwort123'); c.click('#aform .btn'); c.wait(2500)
+    assert c.entries() == a.entries(), (c.entries(), a.entries())
+    c.skip_pin(); c.click('[data-act="prev"]'); c.click('[data-mood="2"]'); c.wait(3500)
     a.resume(); assert len(a.entries()) == 2, 'Neuer Eintrag kommt nicht an'
-    a.click('[data-act="close"]'); a.click('[data-act="prev"]'); a.click('[data-act="del"]'); a.click('[data-act="del"]'); a.wait(4000)
+    a.click('[data-act="close"]') if a.pg.evaluate("document.getElementById('ov').classList.contains('open')") else None
+    a.click('[data-act="prev"]'); a.click('[data-act="del"]'); a.click('[data-act="del"]'); a.wait(3500)
     c.resume(); assert len(c.entries()) == 1, 'Löschung kommt nicht an'
+    a.click('[data-act="settings"]'); a.pg.locator('details').first.click(); a.fill('form[data-add="p0"] input', 'Nachhilfe'); a.pg.press('form[data-add="p0"] input', 'Enter'); a.wait(3500)
+    c.resume(); assert 'Nachhilfe' in c.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).settings.props[0].items"), 'Einstellungen kommen nicht an'
     assert 'ok' in a.pg.evaluate("document.getElementById('sdot').className")
-    return a, c, code
+    return a, c
 
 
-def test_recovery(b, url, gh):
-    """Passwort vergessen (Code), Passwort ändern, neuer Code"""
-    a, c, code = test_sync(b, url, gh)
-    d = App(b, url, gh); d.click('[data-act="jforgot"]'); d.wait(300)
-    d.fill('#sycode', code.lower()); d.fill('#sypw', 'neuesPasswort'); d.fill('#sypw2', 'neuesPasswort'); d.click('#syform .btn'); d.wait(3500)
-    assert d.entries() == c.entries()
-    e = App(b, url, gh); e.fill('#jpw', 'passwort123'); e.click('#jform .btn'); e.wait(2000)
-    assert e.text('#jmsg') == 'Falsches Passwort.', 'Altes Passwort geht noch'
-    e.fill('#jpw', 'neuesPasswort'); e.click('#jform .btn'); e.wait(3500); assert e.entries() == c.entries()
-    a.click('[data-act="settings"]'); a.click('[data-act="sychpw"]'); a.fill('#sypw', 'drittesPw'); a.fill('#sypw2', 'drittesPw'); a.click('#syform .btn'); a.wait(3000)
-    f = App(b, url, gh); f.fill('#jpw', 'drittesPw'); f.click('#jform .btn'); f.wait(3500); assert f.entries() == c.entries()
-    a.click('[data-act="syrec"]'); a.click('[data-act="syrecgo"]'); a.wait(2500)
-    assert a.text('#rcode') != code
+def test_accounts_separate(b, url, gh):
+    """Abmelden löscht lokale Daten, ein anderes Konto sieht nichts davon"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.skip_pin()
+    a.click('[data-mood="5"]'); a.wait(700)
+    a.account('register', 'aaron@example.com', 'passwort123'); a.wait(1500)
+    a.settings(); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
+    assert a.entries() == [], 'Einträge bleiben nach dem Abmelden auf dem Gerät'
+    a.account('register', 'simon@example.com', 'passwort456'); a.wait(1500)
+    assert a.entries() == [] and set(fb.docs.get('u2', {})) <= {'settings'}, 'Einträge des ersten Kontos landen im zweiten'
+    a.settings(); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
+    a.account('login', 'aaron@example.com', 'passwort123'); a.wait(1500)
+    assert len(a.entries()) == 1, 'Eigene Einträge kommen nach erneuter Anmeldung nicht zurück'
+    return a
+
+
+def test_reset_and_password(b, url, gh):
+    """Passwort-Zurücksetzen per E-Mail, Passwort ändern, Konto löschen"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.skip_pin()
+    a.account('register', 'aaron@example.com', 'passwort123')
+    a.click('[data-act="close"]') if a.pg.evaluate("document.getElementById('ov').classList.contains('open')") else None
+    c = App(b, url, gh, fb=fb)
+    c.click('#acct [data-act="acreset"]'); c.fill('#aemail', 'aaron@example.com'); c.click('#aform .btn'); c.wait(800)
+    assert fb.resets == ['aaron@example.com'] and 'E-Mail ist unterwegs' in c.text('#acct')
+    a.click('[data-act="settings"]'); a.click('[data-act="kchpw"]')
+    a.fill('#kpw', 'passwort123'); a.fill('#kpw1', 'neuesPasswort'); a.fill('#kpw2', 'neuesPasswort'); a.click('#kform .btn'); a.wait(1200)
+    assert fb.users['aaron@example.com']['pw'] == 'neuesPasswort', a.text('#kmsg')
+    a.click('[data-act="kdelete"]'); a.fill('#kpw', 'neuesPasswort'); a.click('#kform .btn'); a.click('#kform .btn'); a.wait(1500)
+    assert 'aaron@example.com' not in fb.users and not fb.docs.get('u1')
+    return a, c
+
+
+def test_legacy_move(b, url, gh):
+    """Umzug: Einträge aus dem alten GitHub-Speicher landen beim Anmelden im Konto"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.skip_pin()
+    a.pg.evaluate("""async(tok)=>{
+      const b64=u=>{let s='';for(const x of new Uint8Array(u))s+=String.fromCharCode(x);return btoa(s)};
+      const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const data={v:1,entries:{'2026-11-30':{date:'2026-11-30',mood:9,reasons:[],props:[],who:{},energy:0,sleep:null,emotions:[],highlight:'alt',note:'',updated:5}},deleted:{},settings:null,setTs:0};
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(data)));
+      await fetch('https://api.github.com/repos/ronaldmcdonald914/mood-daten/contents/data.json',{method:'PUT',headers:{Authorization:'Bearer '+tok},body:JSON.stringify({message:'x',content:btoa(JSON.stringify({iv:b64(iv),ct:b64(ct)}))})});
+      localStorage.setItem('mood10.sync',JSON.stringify({repo:'mood-daten',token:tok,key:b64(await crypto.subtle.exportKey('raw',k))}));
+    }""", TOKEN)
+    a.account('register', 'aaron@example.com', 'passwort123'); a.wait(1500)
+    assert '2026-11-30' in a.entries() and '2026-11-30' in fb.docs['u1'], fb.docs
+    assert a.pg.evaluate("localStorage.getItem('mood10.sync')") is None
     return a
 
 
@@ -219,7 +361,8 @@ def test_backup(b, url, gh):
 
 
 TESTS = {'entry': test_entry, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
-         'sync': test_sync, 'recovery': test_recovery, 'backup': test_backup}
+         'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
+         'legacy': test_legacy_move, 'backup': test_backup}
 
 if __name__ == '__main__':
     url = start_server()

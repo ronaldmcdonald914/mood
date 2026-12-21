@@ -1,17 +1,18 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { DATA_REPO, KEYS, tier } from './config.js?v=20261220-5';
-import { S, deleteEntry } from './store.js?v=20261220-5';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261220-5';
-import { hooks } from './hooks.js?v=20261220-5';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261220-5';
-import * as sync from './sync.js?v=20261220-5';
-import { renderToday } from './views/today.js?v=20261220-5';
-import { renderCalendar } from './views/calendar.js?v=20261220-5';
-import { renderStats, drawChart } from './views/stats.js?v=20261220-5';
-import { renderJournal, renderList } from './views/journal.js?v=20261220-5';
-import { closeSettings, handleAddForm, handleBackupFile, handleSettingsClick, handleSyncForm, isOpen, openSettings, reSettings } from './views/settings.js?v=20261220-5';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261220-5';
+import { KEYS, tier } from './config.js?v=20261221-2';
+import { S, deleteEntry } from './store.js?v=20261221-2';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-2';
+import { hooks } from './hooks.js?v=20261221-2';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-2';
+import * as account from './account.js?v=20261221-2';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-2';
+import { renderToday } from './views/today.js?v=20261221-2';
+import { renderCalendar } from './views/calendar.js?v=20261221-2';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-2';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-2';
+import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-2';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-2';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal };
@@ -47,7 +48,7 @@ function syncBar() {
   } catch (e) { /* egal */ }
 }
 
-Object.assign(hooks, { render, refresh, afterSave: () => sync.schedule(), syncBar });
+Object.assign(hooks, { render, refresh, afterSave: () => account.schedule(), syncBar });
 
 // ---------- Klicks auf "Heute", Kalender, Statistik, Tagebuch ----------
 function toggleIn(arr, v, b) { const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); }
@@ -94,34 +95,25 @@ function handleAppClick(b) {
   }
 }
 
-// ---------- Verbinden-Dialog auf neuen Geräten ----------
+// ---------- Erster Start: PIN anbieten, Konto anbieten ----------
 const firstStart = { pinAsked: pinAsked() };
-function afterJoin() { if (!lock.rec && !firstStart.pinAsked) showLock('set1'); }
-function handleJoinClick(b) {
-  const a = b.dataset.act;
-  if (a === 'jskip') { local(KEYS.joinAsked, '1'); $('#join').hidden = true; afterJoin(); return true; }
-  if (a === 'jforgot') { local(KEYS.joinAsked, '1'); $('#join').hidden = true; openSettings('recover'); return true; }
-  return false;
-}
-async function handleJoinForm(form) {
-  const pw = $('#jpw').value, msg = $('#jmsg'), btn = form.querySelector('.btn');
-  if (!pw) { msg.textContent = 'Bitte dein Passwort eingeben.'; return; }
-  btn.disabled = true; msg.className = 'msg busy'; msg.textContent = 'Einen Moment …';
-  try { await sync.join(pw, DATA_REPO); local(KEYS.joinAsked, '1'); $('#join').hidden = true; refresh(); afterJoin(); }
-  catch (e) { btn.disabled = false; msg.className = 'msg'; msg.textContent = e.message; }
+function offerPin() { if (!lock.rec && !firstStart.pinAsked) showLock('set1'); }
+function offerAccount() {
+  if (account.configured() && !account.session && !local(KEYS.accountAsked)) showAccount(Object.keys(S.entries).length ? 'register' : 'login', { done: offerPin });
+  else offerPin();
 }
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (handleLockClick(b) || handleJoinClick(b) || (isOpen() && handleSettingsClick(b))) return;
+  if (handleLockClick(b) || (accountOpen() && handleAccountClick(b)) || (isOpen() && handleSettingsClick(b))) return;
   handleAppClick(b);
 });
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
-  if (f.id === 'syform') handleSyncForm(f);
-  else if (f.id === 'jform') handleJoinForm(f);
+  if (f.id === 'aform') handleAccountForm(f);
+  else if (f.id === 'kform') handleAccountSettingsForm(f);
   else if (f.dataset.add) handleAddForm(f);
 });
 document.addEventListener('input', (e) => {
@@ -149,7 +141,7 @@ addEventListener('pageshow', () => setTimeout(syncBar, 30));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { flush(); lockNow(); return; }
   syncBar(); setTimeout(syncBar, 300);
-  sync.schedule(300);
+  account.schedule(300);
   const t = today();
   if (t !== lastDay) { // über Mitternacht offen gewesen: auf den neuen Tag springen
     if (ui.date === lastDay && !ui.dirty) { ui.date = t; if (ui.tab === 'heute') { loadDraft(); render(); } }
@@ -162,13 +154,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () =
 syncBar();
 loadDraft();
 render();
-sync.paint();
-if (lock.rec) { showLock('unlock'); if (sync.SY) sync.syncNow(); }
-else if (sync.SY) { sync.syncNow(); afterJoin(); }
-else if (!local(KEYS.joinAsked) && !Object.keys(S.entries).length) {
-  // Neues Gerät ohne Einträge: gibt es schon einen Online-Speicher? Dann Passwort anbieten.
-  sync.vaultExists(DATA_REPO).then((exists) => {
-    if (exists && !sync.SY) { $('#join').hidden = false; setTimeout(() => $('#jpw').focus(), 100); }
-    else afterJoin();
-  });
-} else afterJoin();
+account.paint();
+if (lock.rec) showLock('unlock', offerAccount);
+else offerAccount();
+account.syncNow();

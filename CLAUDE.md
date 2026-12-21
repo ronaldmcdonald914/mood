@@ -18,6 +18,7 @@ Aarons persönliche Mood-App. Aufbau, Datenformat und Abläufe stehen in `README
 ## Nicht kaputt machen
 
 - Speicher-Schlüssel in `KEYS` (`js/config.js`) und das Datenformat in `store.js` nur mit Umstellungscode für alte Daten ändern. Auf Aarons Geräten liegen echte Einträge.
-- Tresor-Format in `sync.js` (`vault.json` v2): Änderungen müssen alte Tresore weiter öffnen können.
-- Niemals Zugangsschlüssel, Passwörter, E-Mail-Adressen oder echte Einträge ins Repository schreiben. Der Code ist öffentlich.
+- Firestore-Dokumentformat in `firebase.js`/`account.js`: Änderungen müssen alte Dokumente weiter lesen können. Neue Felder nur zusätzlich.
+- Abmelden muss lokale Einträge löschen, sonst sieht das nächste Konto auf dem Gerät fremde Einträge.
+- Niemals Passwörter, Tokens, E-Mail-Adressen oder echte Einträge ins Repository schreiben. Der Code ist öffentlich. (Der Firebase-`apiKey` ist kein Geheimnis und darf rein.)
 - Nutzertexte immer mit `esc()` in HTML einsetzen.

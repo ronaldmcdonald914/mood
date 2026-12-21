@@ -1,12 +1,12 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, tier } from '../config.js?v=20261221-34';
-import { S, notesOf } from '../store.js?v=20261221-34';
-import { ui } from '../draft.js?v=20261221-34';
-import { asksWho, chipText } from './people.js?v=20261221-34';
-import { moodColor } from '../scale.js?v=20261221-34';
-import { renderRuler } from './ruler.js?v=20261221-34';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-34';
+import { ENERGY_LABELS, tier } from '../config.js?v=20261221-35';
+import { S, notesOf } from '../store.js?v=20261221-35';
+import { ui } from '../draft.js?v=20261221-35';
+import { asksWho, chipText } from './people.js?v=20261221-35';
+import { moodColor } from '../scale.js?v=20261221-35';
+import { renderRuler } from './ruler.js?v=20261221-35';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261221-35';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -14,6 +14,7 @@ export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-di
 // Momente als Zeilen im Notizbuch, Uhrzeit am Rand; ein Tipp auf eine Zeile zeigt "Löschen"
 export const renderMoments = (date) => notesOf(date).map((n) => `<button class="line${ui.noteArm === n.id ? ' arm' : ''}" data-note="${n.id}"><span class="bm">${time(n.t)}</span><span class="bt">${esc(n.text)}</span>${ui.noteArm === n.id ? `<b data-ndel="${n.id}">Löschen</b>` : ''}</button>`).join('');
 
+// spellcheck="false" in den Feldern: keine roten Punkte unter Wörtern, die Autokorrektur bleibt an.
 // Textfeld, das mit dem Text wächst: data-v füllt einen unsichtbaren Zwilling (.grow in css/app.css)
 const grow = (field, value) => `<div class="grow" data-v="${esc(value)}">${field}</div>`;
 
@@ -50,10 +51,10 @@ export function renderToday() {
   <div><div class="dlab">${label}</div><h1>${fLong(k)}</h1></div>
   <button class="ib" data-act="next" aria-label="Nächster Tag" ${k >= t ? 'disabled' : ''}>${ICON_NEXT}</button></div>
   <section class="book"><h2><label for="nt">Tagebucheintrag:</label></h2>
-  ${grow(`<textarea id="nt" placeholder="Schreib auf, was heute los war …">${esc(d.note)}</textarea>`, d.note)}
+  ${grow(`<textarea id="nt" spellcheck="false" autocorrect="on" placeholder="Schreib auf, was heute los war …">${esc(d.note)}</textarea>`, d.note)}
   </section>
   <section class="book"><h2 class="mhead"><button data-act="moments">Über den Tag:${ICON_NEXT}</button></h2><div class="moments" id="moments">${renderMoments(k)}</div>
-  <form class="composer" id="mform">${grow('<textarea id="mtext" rows="1" maxlength="1000" placeholder="Was ist gerade los?" aria-label="Neuer Moment"></textarea>', '')}<button class="send" aria-label="Senden">${ICON_SEND}</button></form></section>
+  <form class="composer" id="mform">${grow('<textarea id="mtext" spellcheck="false" autocorrect="on" rows="1" maxlength="1000" placeholder="Was ist gerade los?" aria-label="Neuer Moment"></textarea>', '')}<button class="send" aria-label="Senden">${ICON_SEND}</button></form></section>
   ${renderRuler()}
   <div id="why">${renderWhy()}</div>
   <div class="blk"><h2>Eigenschaften des Tages</h2>${props}</div>

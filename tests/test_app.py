@@ -631,6 +631,9 @@ def test_notebook(b, url, gh):
     a.fill('#mtext', 'Erster Moment, der ziemlich lang ist und umbricht'); a.click('#mform .send'); a.wait(100)
     off = ev("['#nt','#moments .line','#mtext'].map(s=>{const e=document.querySelector(s),b=e.closest('.book');return (e.getBoundingClientRect().top-b.getBoundingClientRect().top-parseFloat(getComputedStyle(b).paddingTop))%34})")
     assert max(abs(x) for x in off) < .1, off
+    assert ev("[...document.querySelectorAll('textarea')].every(t=>!t.spellcheck)"), 'Rote Punkte unter Wörtern'
+    fit = ev("[...document.querySelectorAll('.line')].every(l=>{const r=document.createRange();r.selectNodeContents(l.querySelector('.bm'));return r.getBoundingClientRect().width<=parseFloat(getComputedStyle(l).getPropertyValue('--rand'))-3})")
+    assert fit, 'Uhrzeit passt nicht in den Rand'
     # Schreibstrich: nicht in den Buchstaben, aber da, wo man ihn braucht. Immer eine Zeile Vorrat im Feld.
     car = lambda: ev("getComputedStyle(document.activeElement).caretColor") != 'rgba(0, 0, 0, 0)'
     a.click('#mtext'); assert car(), 'Strich fehlt im leeren Feld'

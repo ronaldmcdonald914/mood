@@ -101,12 +101,12 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 
 /* Notizbuch: jedes .book ist ein eigenes Blatt mit Linien und Rand. Alles darin sitzt auf Zeilen von --ln Höhe,
    sonst verrutscht die Schrift gegen die Linien. */
-.book{--ln:34px;--rand:54px;--papier:linear-gradient(90deg,transparent calc(var(--rand) - 1px),var(--margin) 0 var(--rand),transparent 0) padding-box,repeating-linear-gradient(transparent 0 calc(var(--ln) - 1px),var(--line) 0 var(--ln)) content-box;margin:16px -8px 0;padding:10px 0 16px;border-radius:5px;font:25px/var(--ln) Caveat,cursive;background:var(--papier),var(--sheet);box-shadow:0 1px 2px #3a2e251f,0 8px 24px #3a2e2517}
+.book{--ln:34px;--rand:42px;--papier:linear-gradient(90deg,transparent calc(var(--rand) - 1px),var(--margin) 0 var(--rand),transparent 0) padding-box,repeating-linear-gradient(transparent 0 calc(var(--ln) - 1px),var(--line) 0 var(--ln)) content-box;margin:16px -8px 0;padding:10px 0 16px;border-radius:5px;font:25px/var(--ln) Caveat,cursive;background:var(--papier),var(--sheet);box-shadow:0 1px 2px #3a2e251f,0 8px 24px #3a2e2517}
 .book:focus-within{--margin:var(--c10)} /* kräftiger Rand = hier wird gerade geschrieben */
-.book h2{font:600 29px/var(--ln) Caveat,cursive;height:var(--ln);margin:0;padding:0 16px 0 calc(var(--rand) + 12px);display:block}
+.book h2{font:600 29px/var(--ln) Caveat,cursive;height:var(--ln);margin:0;padding:0 16px 0 calc(var(--rand) + 9px);display:block}
 .book .mhead button{margin:0;min-height:0;height:var(--ln)}
 .grow{display:grid;flex:1}
-.grow>textarea,.grow::after{grid-area:1/1;font:inherit;padding:0 20px 0 calc(var(--rand) + 12px);white-space:pre-wrap;overflow-wrap:anywhere}
+.grow>textarea,.grow::after{grid-area:1/1;font:inherit;padding:0 20px 0 calc(var(--rand) + 9px);white-space:pre-wrap;overflow-wrap:anywhere}
 .grow::after{content:attr(data-v) "\a\a0";visibility:hidden;padding-right:27px} /* immer eine Zeile Vorrat, sonst ruckt das Feld beim Umbruch */
 .grow>.nocaret{caret-color:transparent} /* js/views/caret.js */
 .grow>textarea{display:block;width:100%;height:100%;margin:0;border:0;border-radius:0;background:none;resize:none;overflow:hidden;-webkit-appearance:none;appearance:none;caret-color:var(--c10);outline:0!important}
@@ -115,8 +115,8 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .composer{display:flex}
 .composer textarea{padding-right:4px}
 .line{display:flex;align-items:flex-start;width:100%;text-align:start;-webkit-user-select:text;user-select:text}
-.line .bm{flex:none;width:var(--rand);text-align:center;font-size:20px;color:var(--mut)}
-.line .bt{flex:1;padding:0 16px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.line .bm{flex:none;width:var(--rand);text-align:center;font-size:18px;color:var(--mut)}
+.line .bt{flex:1;padding:0 16px 0 9px;white-space:pre-wrap;overflow-wrap:anywhere}
 .line b{flex:none;font:600 14px/var(--ln) Figtree,sans-serif;color:var(--neg);padding:0 16px 0 8px}
 .line.arm{background:color-mix(in srgb,var(--c9) 14%,transparent)}
 .send{position:relative;flex:none;width:32px;height:32px;margin:0 16px 0 8px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
@@ -177,8 +177,8 @@ body.locked #who,body.locked #whoback{display:none}
 .mhead svg{width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tline{list-style:none;background:var(--sheet)} /* Linien pro Moment, damit sie unter einem offenen Formular nicht verrutschen */
 .tline li>button{background:var(--papier);display:grid;grid-template-columns:var(--rand) minmax(0,1fr);width:100%;text-align:start}
-.tline .tt{color:var(--mut);font-size:20px;text-align:center}
-.tline .tx{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 16px 0 12px}
+.tline .tt{color:var(--mut);font-size:18px;text-align:center}
+.tline .tx{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 16px 0 9px}
 .tline .mform{font:16px/1.5 Figtree,sans-serif;padding:14px 16px;border-block:1px solid var(--line)}
 .mform{display:grid;gap:10px;padding:8px 0 14px}
 .mtime{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}

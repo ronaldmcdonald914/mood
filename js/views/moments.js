@@ -1,12 +1,12 @@
 // Ansicht "Über den Tag": alle Momente eines Tages als Zeitleiste, mit Nachtragen, Ändern und Löschen.
 // Wird unter "Heute" über die Überschrift "Über den Tag" geöffnet.
 
-import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261221-34';
-import { loadDraft, ui } from '../draft.js?v=20261221-34';
-import { hooks } from '../hooks.js?v=20261221-34';
-import { time } from './today.js?v=20261221-34';
-import { timeField } from './timewheel.js?v=20261221-34';
-import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261221-34';
+import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261221-35';
+import { loadDraft, ui } from '../draft.js?v=20261221-35';
+import { hooks } from '../hooks.js?v=20261221-35';
+import { time } from './today.js?v=20261221-35';
+import { timeField } from './timewheel.js?v=20261221-35';
+import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261221-35';
 
 const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 let open = null;   // offenes Formular: 'new', id eines Moments oder null
@@ -18,7 +18,7 @@ function stamp(hm) { const d = parse(ui.date), [h, m] = hm.split(':').map(Number
 
 const form = (id, hm, value) => `<form class="mform" id="mdform" data-id="${id}">
   ${timeField('mdtime', hm)}
-  <textarea class="fld" id="mdtext" maxlength="1000" placeholder="Was war los?" aria-label="Moment">${esc(value)}</textarea>
+  <textarea class="fld" id="mdtext" spellcheck="false" autocorrect="on" maxlength="1000" placeholder="Was war los?" aria-label="Moment">${esc(value)}</textarea>
   <div class="row"><button class="btn">${id === 'new' ? 'Hinzufügen' : 'Speichern'}</button><button class="btn sec" type="button" data-mact="cancel">Abbrechen</button>${id === 'new' ? '' : `<button class="btn dng" type="button" data-mact="del">Löschen</button>`}</div></form>`;
 
 export function renderDayMoments() {

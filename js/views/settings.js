@@ -1,23 +1,22 @@
-// Einstellungen: Konto, Listen bearbeiten, PIN, Backup.
+// Ansicht "Einstellungen": Übersicht und Unterseiten (Konto, Kategorien und Listen, PIN, Backup).
 
-import { BAD, GOOD, VERSION } from '../config.js?v=20261221-17';
-import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-17';
-import { loadDraft, ui } from '../draft.js?v=20261221-17';
-import { hooks } from '../hooks.js?v=20261221-17';
-import { lock, showLock, disablePin } from '../lock.js?v=20261221-17';
-import * as account from '../account.js?v=20261221-17';
-import { showAccount } from './account.js?v=20261221-17';
-import { $, download, esc } from '../util.js?v=20261221-17';
+import { BAD, GOOD, VERSION } from '../config.js?v=20261221-19';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261221-19';
+import { loadDraft, ui } from '../draft.js?v=20261221-19';
+import { hooks } from '../hooks.js?v=20261221-19';
+import { lock, showLock, disablePin } from '../lock.js?v=20261221-19';
+import * as account from '../account.js?v=20261221-19';
+import { showAccount } from './account.js?v=20261221-19';
+import { $, download, esc, keepScroll } from '../util.js?v=20261221-19';
 
-// Zustand nur für dieses Blatt
-const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false };
+// Zustand nur für die Einstellungen
+const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false, catArm: false };
 
-const ICON_CLOSE = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const msgLine = '<p class="msg" id="kmsg" role="status"></p>';
 const pwField = (id, ph, ac) => `<input class="fld" id="${id}" type="password" autocomplete="${ac}" placeholder="${ph}" aria-label="${ph}">`;
 const formButtons = (main, cls = 'btn') => `<div class="row"><button class="${cls}">${main}</button><button class="btn sec" type="button" data-act="kcancel">Abbrechen</button></div>`;
 const tagList = (list, path) => list.map((x, i) => `<span class="chip tagx">${esc(x)}<button data-rm="${path}" data-i="${i}" aria-label="${esc(x)} entfernen">×</button></span>`).join('');
-const addForm = (path, ph) => `<form class="add" data-add="${path}"><input class="fld" maxlength="40" placeholder="${ph}" aria-label="${ph}"><button class="btn">Hinzufügen</button></form>`;
+const addForm = (path, ph) => `<form class="add" data-add="${path}"><input class="fld" maxlength="40" placeholder="${ph}" aria-label="${ph}" autocomplete="off"><button class="btn">Hinzufügen</button></form>`;
 
 // ---------- Abschnitt Konto ----------
 function renderAccount() {
@@ -38,46 +37,97 @@ function renderAccount() {
     <button class="btn dng" data-act="kdelete">Konto löschen</button></div>${msgLine}`;
 }
 
-// ---------- Ganzes Blatt ----------
-function renderSettings() {
-  const n = Object.keys(S.entries).length, s = S.settings;
-  return `<div class="top"><h1>Einstellungen</h1><button class="ib" data-act="close" aria-label="Schließen">${ICON_CLOSE}</button></div>
-  <div class="blk" style="border-top:0"><h2>Konto</h2>${renderAccount()}</div>
-  <details><summary>Eigenschaften des Tages</summary>${s.props.map((c, i) => `<div class="cat" style="margin-top:14px">${esc(c.name)}</div><div class="chips">${tagList(c.items, 'p' + i)}</div>${addForm('p' + i, 'Neu in „' + esc(c.name) + '“')}`).join('')}</details>
-  <details><summary>„Mit wem?“ abfragen bei</summary><div class="chips">${s.props.flatMap((c) => c.items).map((x) => { const on = (s.who || []).includes(x); return `<button class="chip${on ? ' on' : ''}" data-whoset="${esc(x)}" aria-pressed="${on}">${esc(x)}</button>`; }).join('')}</div></details>
-  <details><summary>Personen</summary><p class="note">Entfernte Personen werden nicht mehr vorgeschlagen. Deine bisherigen Tage bleiben, wie sie sind.</p><div class="chips">${allPeople().map((x) => `<span class="chip tagx">${esc(x)}<button data-forget="${esc(x)}" aria-label="${esc(x)} entfernen">×</button></span>`).join('') || '<span class="mut">Noch keine Personen.</span>'}</div></details>
-  <details><summary>Gründe für schlechte Tage (1 bis ${BAD})</summary><div class="chips">${tagList(s.bad, 'bad')}</div>${addForm('bad', 'Neuer Grund')}</details>
-  <details><summary>Gründe für gute Tage (${GOOD} bis 10)</summary><div class="chips">${tagList(s.good, 'good')}</div>${addForm('good', 'Neuer Grund')}</details>
-  <details><summary>Gefühle</summary><div class="chips">${tagList(s.emotions, 'emotions')}</div>${addForm('emotions', 'Neues Gefühl')}</details>
-  <div class="blk"><h2>PIN-Sperre</h2><p class="note">${lock.rec ? 'Aktiv. Beim Öffnen der App wird nach deiner 4-stelligen PIN gefragt.' : 'Aus. Mit einer PIN fragt die App bei jedem Öffnen danach.'}</p>
-  <div class="row">${lock.rec ? '<button class="btn sec" data-act="pinchg">PIN ändern</button><button class="btn sec" data-act="pinoff">PIN ausschalten</button>' : '<button class="btn" data-act="pinset">PIN festlegen</button>'}</div></div>
-  <div class="blk"><h2>Daten und Backup</h2>
-  <p class="note">${storage.ok ? `${n} Einträge auf diesem Gerät.` : 'Dieser Browser erlaubt gerade kein Speichern. Öffne die Seite in Safari bzw. Chrome und nicht im privaten Modus.'} Lade ab und zu ein Backup herunter, damit nichts verloren geht.</p>
-  <div class="row"><button class="btn" data-act="backup">Backup herunterladen</button><button class="btn sec" data-act="restore">Backup laden</button><button class="btn sec" data-act="csv">Als CSV herunterladen</button></div>
-  <p class="note" id="bst"></p>
-  <div class="row" style="margin-top:14px"><button class="btn dng" data-act="wipe">${st.wipeArm ? 'Wirklich alles löschen?' : 'Alle Einträge löschen'}</button></div></div>
-  <p class="note">Version ${VERSION}</p>`;
+// ---------- Seiten ----------
+// ui.page: '' = Übersicht, sonst ein Schlüssel aus PAGES oder 'p0', 'p1' … = eine Kategorie der Eigenschaften
+const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
+const ICON_GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const goRow = (page, label, info = '') => `<button class="srow" data-page="${page}"><span>${esc(label)}</span><em>${esc(info)}</em>${ICON_GO}</button>`;
+const group = (title, rows) => `${title ? `<div class="cat">${title}</div>` : ''}<div class="srows">${rows.join('')}</div>`;
+const listPage = (path, note, ph) => () => `<p class="note">${note}</p><div class="chips">${tagList(listAt(path), path)}</div>${addForm(path, ph)}`;
+
+const category = () => /^p\d+$/.test(ui.page) ? S.settings.props[+ui.page.slice(1)] : null;
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+const PAGES = {
+  konto: ['Konto', renderAccount],
+  eigenschaften: ['Eigenschaften', () => `<p class="note">Tippe auf eine Kategorie, um sie umzubenennen oder ihre Eigenschaften zu ändern.</p>
+    <div class="srows">${S.settings.props.map((c, i) => goRow('p' + i, c.name, String(c.items.length))).join('')}</div>
+    <form class="add" data-newcat><input class="fld" maxlength="40" placeholder="Neue Kategorie" aria-label="Neue Kategorie" autocomplete="off"><button class="btn">Erstellen</button></form><p class="msg" id="cmsg" role="status"></p>`],
+  mitwem: ['Mit wem?', () => `<p class="note">Bei diesen Eigenschaften kannst du Personen auswählen.</p>${S.settings.props.filter((c) => c.items.length).map((c) => `<div class="cat">${esc(c.name)}</div><div class="chips">${c.items.map((x) => { const on = (S.settings.who || []).includes(x); return `<button class="chip${on ? ' on' : ''}" data-whoset="${esc(x)}" aria-pressed="${on}">${esc(x)}</button>`; }).join('')}</div>`).join('')}`],
+  personen: ['Personen', () => `<p class="note">Entfernte Personen werden nicht mehr vorgeschlagen. Deine bisherigen Tage bleiben, wie sie sind.</p><div class="chips">${allPeople().map((x) => `<span class="chip tagx">${esc(x)}<button data-forget="${esc(x)}" aria-label="${esc(x)} entfernen">×</button></span>`).join('') || '<span class="mut">Noch keine Personen.</span>'}</div>`],
+  gefuehle: ['Gefühle', listPage('emotions', 'Diese Gefühle kannst du jeden Tag auswählen.', 'Neues Gefühl')],
+  gut: ['Gründe für gute Tage', listPage('good', `Zur Auswahl bei einer Bewertung von ${GOOD} bis 10.`, 'Neuer Grund')],
+  schlecht: ['Gründe für schlechte Tage', listPage('bad', `Zur Auswahl bei einer Bewertung von 1 bis ${BAD}.`, 'Neuer Grund')],
+  pin: ['PIN-Sperre', () => `<p class="note">${lock.rec ? 'Aktiv. Beim Öffnen der App wird nach deiner 4-stelligen PIN gefragt.' : 'Aus. Mit einer PIN fragt die App bei jedem Öffnen danach.'}</p>
+    <div class="row">${lock.rec ? '<button class="btn sec" data-act="pinchg">PIN ändern</button><button class="btn sec" data-act="pinoff">PIN ausschalten</button>' : '<button class="btn" data-act="pinset">PIN festlegen</button>'}</div>`],
+  daten: ['Daten und Backup', () => `<p class="note">${storage.ok ? `${count(Object.keys(S.entries).length, 'Eintrag', 'Einträge')} auf diesem Gerät.` : 'Dieser Browser erlaubt gerade kein Speichern. Öffne die Seite in Safari bzw. Chrome und nicht im privaten Modus.'} Lade ab und zu ein Backup herunter, damit nichts verloren geht.</p>
+    <div class="row"><button class="btn" data-act="backup">Backup herunterladen</button><button class="btn sec" data-act="restore">Backup laden</button><button class="btn sec" data-act="csv">Als CSV herunterladen</button></div>
+    <p class="note" id="bst"></p>
+    <div class="blk"><button class="btn dng" data-act="wipe">${st.wipeArm ? 'Wirklich alles löschen?' : 'Alle Einträge löschen'}</button></div>`],
+};
+
+const renderCategory = (c) => `<p class="note">${c.items.length ? 'Entfernte Eigenschaften bleiben in deinen bisherigen Tagen stehen.' : 'Noch leer. Unter „Heute“ erscheint die Kategorie, sobald sie eine Eigenschaft hat.'}</p>
+  <div class="chips">${tagList(c.items, ui.page)}</div>${addForm(ui.page, 'Neue Eigenschaft')}
+  <div class="blk"><h2>Umbenennen</h2><form class="add" data-rename><input class="fld" maxlength="40" value="${esc(c.name)}" aria-label="Kategorie umbenennen" autocomplete="off"><button class="btn sec">Speichern</button></form><p class="msg" id="cmsg" role="status"></p></div>
+  <div class="blk"><button class="btn dng" data-act="catdel">${st.catArm ? 'Wirklich löschen?' : 'Kategorie löschen'}</button></div>`;
+
+const renderOverview = () => {
+  const s = S.settings;
+  return group('', [goRow('konto', 'Konto', account.session?.email || 'Nicht angemeldet')])
+    + group('Dein Tag', [goRow('eigenschaften', 'Eigenschaften', count(s.props.length, 'Kategorie', 'Kategorien')), goRow('mitwem', 'Mit wem?'), goRow('personen', 'Personen', String(allPeople().length)),
+      goRow('gefuehle', 'Gefühle', String(s.emotions.length)), goRow('gut', 'Gründe für gute Tage', String(s.good.length)), goRow('schlecht', 'Gründe für schlechte Tage', String(s.bad.length))])
+    + group('Sicherheit und Daten', [goRow('pin', 'PIN-Sperre', lock.rec ? 'An' : 'Aus'), goRow('daten', 'Daten und Backup')])
+    + `<p class="note sver">Version ${VERSION}</p>`;
+};
+
+export function renderSettings() {
+  // Kategorie gibt es nicht mehr (z. B. auf einem anderen Gerät gelöscht): zurück zur Liste
+  if (ui.page && !PAGES[ui.page] && !category()) ui.page = 'eigenschaften';
+  const c = category();
+  const title = c ? c.name : ui.page ? PAGES[ui.page][0] : 'Einstellungen';
+  return `<div class="shead"><button class="ib" data-act="back" aria-label="Zurück">${ICON_BACK}</button><h1>${esc(title)}</h1></div>
+    <div class="spage">${c ? renderCategory(c) : ui.page ? PAGES[ui.page][1]() : renderOverview()}</div>`;
 }
 
-export const isOpen = () => $('#ov').classList.contains('open');
-export function openSettings() { Object.assign(st, { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false }); $('#sheet').innerHTML = renderSettings(); $('#ov').classList.add('open'); }
-export function reSettings() {
-  const sh = $('#sheet'), top = sh.scrollTop, open = [...sh.querySelectorAll('details')].map((d) => d.open);
-  sh.innerHTML = renderSettings();
-  sh.querySelectorAll('details').forEach((d, i) => { d.open = open[i]; });
-  sh.scrollTop = top;
+export const isOpen = () => ui.tab === 'einstellungen';
+let from = 'heute'; // Ansicht, aus der die Einstellungen geöffnet wurden
+function goPage(page) {
+  Object.assign(st, { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false, catArm: false });
+  ui.page = page; hooks.render(); scrollTo(0, 0);
 }
-export function closeSettings() { $('#ov').classList.remove('open'); if (ui.tab === 'heute') loadDraft(); hooks.render(); }
+export function openSettings() { if (!isOpen()) from = ui.tab; ui.tab = 'einstellungen'; goPage(''); }
+export function reSettings() { if (isOpen()) keepScroll(hooks.render); }
+// Eine Ebene zurück: Kategorie -> Eigenschaften -> Übersicht -> vorherige Ansicht
+export function settingsBack() {
+  if (category()) goPage('eigenschaften');
+  else if (ui.page) goPage('');
+  else { ui.tab = from; if (from === 'heute') loadDraft(); hooks.render(); scrollTo(0, 0); }
+}
+const catSay = (t) => { $('#cmsg').textContent = t; };
+export function handleCategoryForm(form) {
+  const name = form.querySelector('input').value.trim(), props = S.settings.props, c = category();
+  if (!name) return;
+  const isNew = form.dataset.newcat != null;
+  if (props.some((x) => (isNew || x !== c) && sameName(x.name, name))) { catSay('Diese Kategorie gibt es schon.'); return; }
+  document.activeElement?.blur();
+  if (isNew) { props.push({ name, items: [] }); touchSettings(); goPage('p' + (props.length - 1)); return; }
+  c.name = name; touchSettings(); reSettings(); catSay('Gespeichert.'); $('#cmsg').className = 'msg busy';
+}
 const say = (t, busy) => { const m = $('#kmsg'); if (m) { m.textContent = t; m.className = busy ? 'msg busy' : 'msg'; } };
 
-// ---------- Klicks im Blatt. Gibt true zurück, wenn der Klick hierher gehörte. ----------
+// ---------- Klicks in den Einstellungen. Gibt true zurück, wenn der Klick hierher gehörte. ----------
 export function handleSettingsClick(b) {
   const a = b.dataset.act, ds = b.dataset;
+  if (ds.page != null) { goPage(ds.page); return true; }
   if (ds.whoset != null) { S.settings.who = S.settings.who || []; const l = S.settings.who, i = l.indexOf(ds.whoset); i < 0 ? l.push(ds.whoset) : l.splice(i, 1); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); touchSettings(); return true; }
   if (ds.forget != null) { forgetPerson(ds.forget); reSettings(); return true; }
   if (ds.rm) { listAt(ds.rm).splice(+ds.i, 1); touchSettings(); reSettings(); return true; }
   switch (a) {
-    case 'close': closeSettings(); return true;
+    case 'back': settingsBack(); return true;
+    case 'catdel':
+      if (!st.catArm) { st.catArm = true; b.textContent = 'Wirklich löschen?'; return true; }
+      S.settings.props.splice(+ui.page.slice(1), 1); touchSettings(); goPage('eigenschaften'); return true;
     case 'kreg': showAccount('register', { done: reSettings }); return true;
     case 'klogin': showAccount('login', { done: reSettings }); return true;
     case 'krelogin': showAccount('login', { email: account.session?.email, done: reSettings }); return true;

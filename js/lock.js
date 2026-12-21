@@ -1,11 +1,11 @@
 // PIN-Sperre: 4-stellige PIN, nur als Hash auf dem Gerät gespeichert.
 // Modi: unlock (entsperren) · set1/set2 (neue PIN, zweimal) · verify (vor Ändern/Ausschalten)
 
-import { KEYS, VERSION } from './config.js?v=20261221-17';
-import { hashPin, randomB64 } from './crypto.js?v=20261221-17';
-import { flush } from './draft.js?v=20261221-17';
-import { hooks } from './hooks.js?v=20261221-17';
-import { $, local } from './util.js?v=20261221-17';
+import { KEYS, VERSION } from './config.js?v=20261221-19';
+import { hashPin, randomB64 } from './crypto.js?v=20261221-19';
+import { flush } from './draft.js?v=20261221-19';
+import { hooks } from './hooks.js?v=20261221-19';
+import { $, local } from './util.js?v=20261221-19';
 
 export const lock = { rec: null, mode: null };
 try { lock.rec = JSON.parse(local(KEYS.pin) || 'null'); } catch (e) { lock.rec = null; }
@@ -13,10 +13,10 @@ try { lock.rec = JSON.parse(local(KEYS.pin) || 'null'); } catch (e) { lock.rec =
 let buf = '', first = '', fails = 0, waitUntil = 0, after = null, wipeArm = false;
 
 // Der Rest der App ist während der Sperre ausgeblendet; danach geht es an derselben Stelle weiter
-let scroll = null;
+let scroll = null; // Scrollstand der Seite
 
 export function showLock(mode, then) {
-  if (!scroll) { scroll = { page: scrollY, sheet: $('#sheet').scrollTop }; }
+  scroll ??= scrollY;
   lock.mode = mode; buf = ''; after = then || null; wipeArm = false;
   $('#lfbox').hidden = true;
   document.body.classList.add('locked');
@@ -27,7 +27,7 @@ export function showLock(mode, then) {
 export function hideLock() {
   $('#lock').hidden = true; lock.mode = null; buf = '';
   document.body.classList.remove('locked');
-  if (scroll) { scrollTo(0, scroll.page); $('#sheet').scrollTop = scroll.sheet; scroll = null; }
+  if (scroll != null) { scrollTo(0, scroll); scroll = null; }
 }
 export function lockNow() { if (lock.rec && lock.mode !== 'unlock') { flush(); showLock('unlock'); } }
 export const pinAsked = () => !!local(KEYS.pinAsked);

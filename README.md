@@ -36,7 +36,7 @@ js/
     stats.js           Ansicht „Statistik“ mit Verlaufskurve
     journal.js         Ansicht „Tagebuch“
     account.js         Dialog: Anmelden, Konto erstellen, Passwort zurücksetzen
-    settings.js        Einstellungen (Konto, Listen, PIN, Backup)
+    settings.js        Ansicht „Einstellungen“ mit Unterseiten (Konto, Kategorien, Listen, PIN, Backup)
 tests/test_app.py      Automatische Tests im Browser (GitHub wird simuliert)
 scripts/release.mjs    Neue Versionsnummer in alle Dateiverweise schreiben
 ```

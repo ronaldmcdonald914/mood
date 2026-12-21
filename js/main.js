@@ -1,22 +1,22 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-17';
-import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-17';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-17';
-import { hooks } from './hooks.js?v=20261221-17';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-17';
-import * as account from './account.js?v=20261221-17';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-17';
-import { renderMoments, renderToday } from './views/today.js?v=20261221-17';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-17';
-import { renderCalendar } from './views/calendar.js?v=20261221-17';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-17';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-17';
-import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-17';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-17';
+import { KEYS, tier } from './config.js?v=20261221-19';
+import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-19';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-19';
+import { hooks } from './hooks.js?v=20261221-19';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-19';
+import * as account from './account.js?v=20261221-19';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-19';
+import { renderMoments, renderToday } from './views/today.js?v=20261221-19';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261221-19';
+import { renderCalendar } from './views/calendar.js?v=20261221-19';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-19';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-19';
+import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261221-19';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-19';
 
 const app = $('#app');
-const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal };
+const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings };
 let chartObserver = null;
 
 // ---------- Zeichnen ----------
@@ -29,9 +29,9 @@ function render() {
 }
 // Neu zeichnen nach Änderungen von außen (z. B. Synchronisierung), ohne beim Tippen zu stören
 function refresh() {
-  if (isOpen()) { reSettings(); return; }
+  const typing = app.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if (isOpen()) { if (!typing) reSettings(); return; }
   if (ui.tab === 'heute') {
-    const typing = app.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
     if (ui.dirty || typing || peopleOpen()) { if ($('#moments')) $('#moments').innerHTML = renderMoments(ui.date); return; }
     loadDraft();
   }
@@ -124,6 +124,7 @@ document.addEventListener('submit', (e) => {
   else if (f.id === 'pform') handlePeopleForm();
   else if (f.id === 'aform') handleAccountForm(f);
   else if (f.id === 'kform') handleAccountSettingsForm(f);
+  else if (f.dataset.newcat != null || f.dataset.rename != null) handleCategoryForm(f);
   else if (f.dataset.add) handleAddForm(f);
 });
 document.addEventListener('input', (e) => {
@@ -135,7 +136,6 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'pnew') handlePeopleChange(e.target); });
 $('#file').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) await handleBackupFile(f); e.target.value = ''; });
-$('#ov').addEventListener('click', (e) => { if (e.target.id === 'ov') closeSettings(); });
 addEventListener('keydown', (e) => {
   if (lock.mode) {
     if (/^[0-9]$/.test(e.key)) { e.preventDefault(); digit(e.key); }
@@ -145,7 +145,7 @@ addEventListener('keydown', (e) => {
   const p = e.key === 'ArrowDown' && e.target.dataset?.prop;
   if (p && asksWho(p) && !peopleOpen()) { e.preventDefault(); tapProp(p, true); return; }
   if (e.key === 'Escape' && peopleOpen()) { closePeople(); return; }
-  if (e.key === 'Escape' && isOpen()) closeSettings();
+  if (e.key === 'Escape' && isOpen() && !accountOpen()) settingsBack();
   // Am Computer sendet Enter den Moment (Umschalt+Enter = neue Zeile), am Handy der Senden-Knopf
   if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'mtext' && matchMedia('(hover: hover)').matches) { e.preventDefault(); sendMoment(); }
 });

@@ -177,11 +177,14 @@ class App:
     def skip_pin(self):
         if self.visible('#acct'): self.click('#acct [data-act="acskip"]'); self.wait(200)
         if self.visible('#lock'): self.click('[data-act="lskip"]')
-    def settings(self):  # Einstellungen öffnen, falls zu
-        if not self.pg.evaluate("document.getElementById('ov').classList.contains('open')"): self.click('[data-act="settings"]')
+    def settings(self, page=None):  # Einstellungen öffnen, bei Bedarf eine Unterseite
+        self.click('header [data-act="settings"]')
+        if page: self.click(f'[data-page="{page}"]')
+    def close_settings(self):
+        while self.pg.locator('.shead').count(): self.click('[data-act="back"]')
     def account(self, mode, email, pw):  # Konto-Dialog ausfüllen
         if not self.visible('#acct'):
-            self.settings(); self.click('[data-act="kreg"]' if mode == 'register' else '[data-act="klogin"]')
+            self.settings('konto'); self.click('[data-act="kreg"]' if mode == 'register' else '[data-act="klogin"]')
         if self.pg.evaluate("document.querySelector('#aform').dataset.mode") != mode:
             self.click('#acct [data-act="acreg"]' if mode == 'register' else '#acct [data-act="aclogin"]')
         self.wait(200)  # Dialog fertig aufgebaut
@@ -307,6 +310,36 @@ def test_people_press(b, url, gh):
     return a
 
 
+def test_settings(b, url, gh):
+    """Einstellungen als eigene Seite; Kategorien erstellen, umbenennen, füllen, löschen"""
+    a = App(b, url, gh); a.skip_pin()
+    props = lambda: a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).settings.props")
+    title = lambda: a.text('.shead h1')
+    a.click('nav [data-tab="kalender"]'); a.settings()
+    assert title() == 'Einstellungen' and a.pg.locator('nav').is_visible()
+    for page in a.pg.evaluate("[...document.querySelectorAll('[data-page]')].map(e=>e.dataset.page)"):  # jede Unterseite und zurück
+        a.click(f'[data-page="{page}"]'); assert title() != 'Einstellungen', page
+        a.click('[data-act="back"]'); assert title() == 'Einstellungen', page
+    a.click('[data-act="back"]'); assert a.pg.locator('.wk').count(), 'Zurück führt nicht zur vorherigen Ansicht'
+
+    a.settings('eigenschaften')
+    a.fill('[data-newcat] input', ' freizeit '); a.pg.keyboard.press('Enter'); assert 'gibt es schon' in a.text('#cmsg')
+    a.fill('[data-newcat] input', 'Musik <b>'); a.pg.keyboard.press('Enter'); assert title() == 'Musik <b>'
+    a.fill('form[data-add] input', 'Gitarre'); a.pg.keyboard.press('Enter')
+    a.fill('[data-rename] input', 'Freizeit'); a.pg.keyboard.press('Enter'); assert 'gibt es schon' in a.text('#cmsg')
+    a.fill('[data-rename] input', 'Hobbys'); a.pg.keyboard.press('Enter'); assert title() == 'Hobbys'
+    assert props()[-1] == {'name': 'Hobbys', 'items': ['Gitarre']} and len(props()) == 6, props()
+    a.close_settings(); a.click('nav [data-tab="heute"]')
+    assert 'Hobbys' in a.text('#app'); a.click('[data-mood="7"]'); a.click('[data-prop="Gitarre"]'); a.wait(700)
+
+    a.pg.reload(); a.wait(500); a.settings('eigenschaften'); a.click('[data-page="p5"]')
+    a.click('[data-act="catdel"]'); assert len(props()) == 6, 'Löschen ohne Rückfrage'
+    a.click('[data-act="catdel"]'); assert title() == 'Eigenschaften' and len(props()) == 5
+    a.click('nav [data-tab="heute"]'); assert 'Hobbys' not in a.text('#app')
+    a.click('nav [data-tab="tagebuch"]'); assert 'Gitarre' in a.text('#jlist'), 'Gelöschte Kategorie ändert alte Tage'
+    return a
+
+
 def test_people_kept(b, url, gh):
     """Personen bleiben nach dem Abwählen, auf anderen Geräten und bis man sie entfernt"""
     fb = FakeFirebase()
@@ -325,10 +358,10 @@ def test_people_kept(b, url, gh):
     c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin()
     c.click(who); c.wait(300); assert sorted(names(c)) == ['Alex', 'Lukas', 'Tom'], names(c)
     c.pg.keyboard.press('Escape'); c.wait(300)
-    c.settings(); c.pg.click('summary:text-is("Personen")'); c.click('[data-forget="Tom"]'); c.click('[data-act="close"]'); c.wait(3000)
+    c.settings('personen'); c.click('[data-forget="Tom"]'); c.close_settings(); c.wait(3000)
     a.resume(); a.click(who + ' .whos'); a.wait(300)
     assert sorted(names(a)) == ['Alex', 'Lukas'], names(a)
-    a.pg.keyboard.press('Escape'); a.settings(); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
+    a.pg.keyboard.press('Escape'); a.settings('konto'); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
     assert a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).people") == {}, 'Personen bleiben nach dem Abmelden'
     return a, c
 
@@ -375,7 +408,7 @@ def test_pin(b, url, gh):
     a.pin('1234'); assert not a.visible('#lock')
     a.background(); assert a.visible('#lock'), 'Keine Sperre beim Verlassen'
     a.resume(); a.pin('1234')
-    a.click('[data-act="settings"]'); a.click('[data-act="pinoff"]'); a.pin('1234')
+    a.settings('pin'); a.click('[data-act="pinoff"]'); a.pin('1234')
     assert a.pg.evaluate("localStorage.getItem('mood10.pin')") is None
     assert a.entries(), 'Eintrag verloren'
     return a
@@ -436,10 +469,10 @@ def test_account(b, url, gh):
     assert c.entries() == a.entries(), (c.entries(), a.entries())
     c.skip_pin(); c.click('[data-act="prev"]'); c.click('[data-mood="2"]'); c.wait(3500)
     a.resume(); assert len(a.entries()) == 2, 'Neuer Eintrag kommt nicht an'
-    a.click('[data-act="close"]') if a.pg.evaluate("document.getElementById('ov').classList.contains('open')") else None
+    a.close_settings()
     a.click('[data-act="prev"]'); a.click('[data-act="del"]'); a.click('[data-act="del"]'); a.wait(3500)
     c.resume(); assert len(c.entries()) == 1, 'Löschung kommt nicht an'
-    a.click('[data-act="settings"]'); a.pg.locator('details').first.click(); a.fill('form[data-add="p0"] input', 'Nachhilfe'); a.pg.press('form[data-add="p0"] input', 'Enter'); a.wait(3500)
+    a.settings('eigenschaften'); a.click('[data-page="p0"]'); a.fill('form[data-add="p0"] input', 'Nachhilfe'); a.pg.press('form[data-add="p0"] input', 'Enter'); a.wait(3500)
     c.resume(); assert 'Nachhilfe' in c.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).settings.props[0].items"), 'Einstellungen kommen nicht an'
     assert 'ok' in a.pg.evaluate("document.getElementById('sdot').className")
     return a, c
@@ -451,11 +484,11 @@ def test_accounts_separate(b, url, gh):
     a = App(b, url, gh, fb=fb); a.skip_pin()
     a.click('[data-mood="5"]'); a.wait(700)
     a.account('register', 'aaron@example.com', 'passwort123'); a.wait(1500)
-    a.settings(); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
+    a.settings('konto'); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
     assert a.entries() == [], 'Einträge bleiben nach dem Abmelden auf dem Gerät'
     a.account('register', 'simon@example.com', 'passwort456'); a.wait(1500)
     assert a.entries() == [] and set(fb.docs.get('u2', {})) <= {'settings'}, 'Einträge des ersten Kontos landen im zweiten'
-    a.settings(); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
+    a.settings('konto'); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
     a.account('login', 'aaron@example.com', 'passwort123'); a.wait(1500)
     assert len(a.entries()) == 1, 'Eigene Einträge kommen nach erneuter Anmeldung nicht zurück'
     return a
@@ -466,11 +499,11 @@ def test_reset_and_password(b, url, gh):
     fb = FakeFirebase()
     a = App(b, url, gh, fb=fb); a.skip_pin()
     a.account('register', 'aaron@example.com', 'passwort123')
-    a.click('[data-act="close"]') if a.pg.evaluate("document.getElementById('ov').classList.contains('open')") else None
+    a.close_settings()
     c = App(b, url, gh, fb=fb)
     c.click('#acct [data-act="acreset"]'); c.fill('#aemail', 'aaron@example.com'); c.click('#aform .btn'); c.wait(800)
     assert fb.resets == ['aaron@example.com'] and 'E-Mail ist unterwegs' in c.text('#acct')
-    a.click('[data-act="settings"]'); a.click('[data-act="kchpw"]')
+    a.settings('konto'); a.click('[data-act="kchpw"]')
     a.fill('#kpw', 'passwort123'); a.fill('#kpw1', 'neuesPasswort'); a.fill('#kpw2', 'neuesPasswort'); a.click('#kform .btn'); a.wait(1200)
     assert fb.users['aaron@example.com']['pw'] == 'neuesPasswort', a.text('#kmsg')
     a.click('[data-act="kdelete"]'); a.fill('#kpw', 'neuesPasswort'); a.click('#kform .btn'); a.click('#kform .btn'); a.wait(1500)
@@ -502,7 +535,7 @@ def test_moments(b, url, gh):
     fb = FakeFirebase()
     a = App(b, url, gh, fb=fb); a.skip_pin()
     a.account('register', 'aaron@example.com', 'passwort123'); a.skip_pin()
-    if a.pg.evaluate("document.getElementById('ov').classList.contains('open')"): a.click('[data-act="close"]')
+    a.close_settings()
     a.fill('#mtext', 'Kaffee mit Lena'); a.click('#mform .send'); a.wait(100)
     assert a.pg.evaluate("document.activeElement.id") == 'mtext', 'Eingabefeld verliert den Fokus'
     a.fill('#mtext', 'Mathe-Klausur <geschafft>'); a.click('#mform .send'); a.wait(200)
@@ -526,7 +559,7 @@ def test_backup(b, url, gh):
     """Backup herunterladen und wieder einlesen"""
     a = App(b, url, gh); a.skip_pin()
     a.click('[data-mood="7"]'); a.click('[data-prop="Gym"]'); a.pg.keyboard.press('Escape'); a.wait(700)
-    a.click('[data-act="settings"]')
+    a.settings('daten')
     with a.pg.expect_download() as dl: a.click('[data-act="backup"]')
     path = dl.value.path()
     a.click('[data-act="wipe"]'); a.click('[data-act="wipe"]'); a.wait(200)
@@ -536,7 +569,7 @@ def test_backup(b, url, gh):
     return a
 
 
-TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
+TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'backup': test_backup}
 

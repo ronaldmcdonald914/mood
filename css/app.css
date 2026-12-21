@@ -199,18 +199,24 @@ body.locked #who,body.locked #whoback{display:none}
 .tl .tt{color:var(--mut);font-variant-numeric:tabular-nums}
 .tl .tx{white-space:pre-wrap;overflow-wrap:anywhere}
 
-/* ---------- Einstellungen (Blatt von unten) ---------- */
-.ov{position:fixed;inset:0;z-index:10;background:#0006;display:none;align-items:flex-end;justify-content:center}
-.ov.open{display:flex}
-.sheet{background:var(--bg);width:100%;max-width:600px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:8px 16px calc(32px + env(safe-area-inset-bottom))}
-.sheet .top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:1}
-.sheet h1{font-size:22px}
-details{border-top:1px solid var(--line);padding:14px 0}
-summary{font-weight:600;cursor:pointer;min-height:28px}
-details .chips{margin-top:12px}
+/* ---------- Einstellungen (Übersicht und Unterseiten) ---------- */
+.shead{display:flex;align-items:center;gap:4px;margin:8px 0 12px -10px}
+.shead h1{font-size:clamp(24px,6vw,32px);letter-spacing:-.02em;overflow-wrap:anywhere}
+.spage>.note:first-child{margin-top:0}
+.spage>.cat{margin:26px 0 8px}
+.spage>.cat:first-child{margin-top:0}
+.spage>.blk{margin-top:26px}
+.srows{border-radius:16px;background:var(--soft);padding:0 16px}
+.srow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 0;text-align:start}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow span{flex:0 1 auto;overflow-wrap:anywhere}
+.srow em{flex:1 1 0;font-style:normal;font-size:14px;color:var(--mut);text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow svg{flex:none;width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sver{text-align:center;margin:26px 0 0;font-size:12px}
 .tagx{display:inline-flex;align-items:center;gap:4px;padding-inline-end:6px}
 .tagx button{width:26px;height:26px;border-radius:50%;color:var(--mut);font-size:16px}
-.add{display:flex;gap:8px;margin-top:10px}
+.add{display:flex;gap:8px;margin-top:14px}
+.add .btn{flex:none}
 .rcode{font:600 20px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.04em;background:var(--soft);border-radius:12px;padding:14px;text-align:center;overflow-wrap:anywhere}
 .lk{font-size:14px;color:var(--mut);min-height:44px;padding:0 10px}
 .form .lk{justify-self:start;padding:0}
@@ -219,7 +225,7 @@ details .chips{margin-top:12px}
 /* Die PIN-Sperre ist eine normale Seite und kein festes Vollbild: Von einem festen Vollbild merkt sich iOS
    die Farbe für die Statusleiste und behält sie. Beim Verlassen der App (iOS macht ein helles und ein dunkles
    Vorschaubild) blieb der Balken sonst schwarz. Darum auch display:none statt visibility:hidden. */
-body.locked header,body.locked main,body.locked nav,body.locked .ov,body.locked #acct{display:none}
+body.locked header,body.locked main,body.locked nav,body.locked #acct{display:none}
 #lock{position:absolute;inset:0 0 auto;min-height:100%;overflow:visible}
 .lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
 .lock svg.lf{width:64px;height:64px}

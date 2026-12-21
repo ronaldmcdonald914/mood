@@ -105,6 +105,19 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0 4px;font-size:14px;color:var(--mut)}
 .del{color:var(--neg);font-size:14px;min-height:44px;padding:0 4px}
 
+/* Momente: Chat-Blasen und Eingabezeile */
+.moments{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-bottom:10px}
+.mempty{align-self:stretch;margin:0}
+.bub{max-width:85%;background:color-mix(in srgb,var(--c9) 16%,var(--bg));border-radius:18px 18px 4px 18px;padding:8px 12px 6px;text-align:start;display:flex;flex-direction:column;gap:2px;-webkit-user-select:text;user-select:text}
+.bub .bt{white-space:pre-wrap;overflow-wrap:anywhere}
+.bub .bm{font-size:11px;color:var(--mut);align-self:flex-end}
+.bub .bm b{color:var(--neg);font-weight:600;padding:4px 0 4px 4px}
+.bub.arm{outline:2px solid var(--line)}
+.composer{display:flex;gap:8px;align-items:flex-end}
+.composer .fld{resize:none;border-radius:22px;padding:11px 16px;min-height:44px;max-height:160px;line-height:1.4}
+.send{flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.send svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+
 /* ---------- Kalender ---------- */
 .cal-h{display:flex;align-items:center;justify-content:space-between;margin:8px 0 14px}
 .cal-h h1{font-size:clamp(24px,6vw,32px);letter-spacing:-.02em;text-align:center;flex:1}
@@ -155,6 +168,13 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .ent .n{white-space:pre-wrap;overflow-wrap:anywhere}
 .ent .tg{font-size:13px;color:var(--mut);margin-top:2px}
 .ent .rs{font-size:13px;margin-top:2px}
+.ent .sc.none{background:none;border:2px dashed var(--line)}
+/* Zeitleiste der Momente */
+.tl{list-style:none;margin:6px 0 4px;padding:0 0 0 14px;border-left:2px solid var(--line);display:grid;gap:6px}
+.tl li{position:relative;display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-19px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--c9)}
+.tl .tt{color:var(--mut);font-variant-numeric:tabular-nums}
+.tl .tx{white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* ---------- Einstellungen (Blatt von unten) ---------- */
 .ov{position:fixed;inset:0;z-index:10;background:#0006;display:none;align-items:flex-end;justify-content:center}

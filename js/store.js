@@ -9,15 +9,18 @@
 //   owner:    Konto (uid), zu dem die Daten auf diesem Gerät gehören, sonst null
 //   dirty:    { 'JJJJ-MM-TT' | 'settings': true } noch nicht hochgeladen
 //   srv:      Serverzeit des zuletzt abgeholten Stands
+//   notes:    { 'n-…': Moment }  kurze Notizen über den Tag verteilt
+//             (gelöschte Momente stehen wie Tage in deleted, Schlüssel 'n-…')
 //
 // Eintrag: { date, mood 1–10, reasons[], props[], who{Eigenschaft: 'Namen'},
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
+// Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-3';
-import { copy, local, splitNames, today } from './util.js?v=20261221-3';
-import { hooks } from './hooks.js?v=20261221-3';
+import { DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261221-4';
+import { copy, local, splitNames, today } from './util.js?v=20261221-4';
+import { hooks } from './hooks.js?v=20261221-4';
 
-export const S = { entries: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
+export const S = { entries: {}, notes: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
 export const storage = { ok: true };
 
 // ---------- Laden (mit Umstellung älterer Datenstände) ----------
@@ -26,6 +29,7 @@ function load() {
   try { j = JSON.parse(localStorage.getItem(KEYS.data) || 'null'); } catch (e) { storage.ok = false; }
   if (!j) return;
   S.entries = j.entries || {};
+  S.notes = j.notes || {};
   S.deleted = j.deleted || {};
   S.setTs = j.setTs || 0;
   S.owner = j.owner || null;
@@ -59,11 +63,26 @@ export const sortedKeys = () => Object.keys(S.entries).sort();
 
 export function putEntry(e) { S.entries[e.date] = { ...copy(e), updated: Date.now() }; delete S.deleted[e.date]; S.dirty[e.date] = true; return save(); }
 export function deleteEntry(date) { S.deleted[date] = Date.now(); delete S.entries[date]; S.dirty[date] = true; save(); }
-export function deleteAll() { const t = Date.now(); for (const k in S.entries) { S.deleted[k] = t; S.dirty[k] = true; } S.entries = {}; save(); }
+export function deleteAll() {
+  const t = Date.now();
+  for (const k of [...Object.keys(S.entries), ...Object.keys(S.notes)]) { S.deleted[k] = t; S.dirty[k] = true; }
+  S.entries = {}; S.notes = {}; save();
+}
+
+// ---------- Momente (Notizen über den Tag) ----------
+export function addNote(date, text) {
+  const t = Date.now(), id = 'n-' + t.toString(36) + Math.random().toString(36).slice(2, 6);
+  S.notes[id] = { id, date, t, text, updated: t };
+  S.dirty[id] = true;
+  save();
+  return id;
+}
+export function deleteNote(id) { S.deleted[id] = Date.now(); delete S.notes[id]; S.dirty[id] = true; save(); }
+export const notesOf = (date) => Object.values(S.notes).filter((n) => n.date === date).sort((a, b) => a.t - b.t);
 // Alles vom Gerät entfernen (beim Abmelden). Einstellungen zurück auf Standard.
-export function clearLocal() { Object.assign(S, { entries: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null }); saveLocal(); }
+export function clearLocal() { Object.assign(S, { entries: {}, notes: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null }); saveLocal(); }
 // Alle Daten auf diesem Gerät als "noch hochzuladen" markieren
-export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
+export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.notes) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
 
 // Alle Namen, die je bei "mit wem?" eingetragen wurden (für Vorschläge)
 export function knownNames() {
@@ -77,7 +96,7 @@ export const listAt = (p) => /^p\d+$/.test(p) ? S.settings.props[+p.slice(1)].it
 
 // ---------- Backup ----------
 export function exportBackup() {
-  return JSON.stringify({ app: 'mood10', version: 1, exported: new Date().toISOString(), settings: S.settings, entries: sortedKeys().map((k) => S.entries[k]) }, null, 1);
+  return JSON.stringify({ app: 'mood10', version: 1, exported: new Date().toISOString(), settings: S.settings, entries: sortedKeys().map((k) => S.entries[k]), notes: Object.values(S.notes).sort((a, b) => a.t - b.t) }, null, 1);
 }
 export function exportCsv() {
   const q = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
@@ -103,6 +122,11 @@ export function importBackup(text) {
     delete S.deleted[x.date];
     S.dirty[x.date] = true;
     n++;
+  }
+  for (const x of Array.isArray(j.notes) ? j.notes : []) {
+    if (!x || !/^n-[\w]+$/.test(x.id) || !/^\d{4}-\d\d-\d\d$/.test(x.date) || !x.text) continue;
+    S.notes[x.id] = { id: x.id, date: x.date, t: +x.t || now, text: String(x.text), updated: now };
+    delete S.deleted[x.id]; S.dirty[x.id] = true;
   }
   if (j.settings && Array.isArray(j.settings.props)) { S.settings = Object.assign(copy(DEFAULTS), j.settings, { v: SETTINGS_VERSION }); S.setTs = now; S.dirty.settings = true; }
   save();

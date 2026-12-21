@@ -1,7 +1,7 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { S, blank, putEntry, storage } from './store.js?v=20261221-3';
-import { $, copy, today } from './util.js?v=20261221-3';
+import { S, blank, putEntry, storage } from './store.js?v=20261221-4';
+import { $, copy, today } from './util.js?v=20261221-4';
 
 export const ui = {
   tab: 'heute',        // heute | kalender | statistik | tagebuch
@@ -10,6 +10,7 @@ export const ui = {
   dirty: false,        // ungespeicherte Änderungen?
   status: '',          // Text unten auf "Heute" (Gespeichert …)
   delArm: false,       // "Eintrag löschen" einmal angetippt
+  noteArm: null,       // Moment, bei dem gerade "Löschen" angezeigt wird
   cal: null,           // [Jahr, Monat] im Kalender
   range: 30,           // Zeitraum in der Statistik (0 = alle)
   q: '',               // Suche im Tagebuch
@@ -22,6 +23,7 @@ export function loadDraft() {
   ui.draft = Object.assign(blank(ui.date), copy(S.entries[ui.date] || {}));
   ui.dirty = false;
   ui.delArm = false;
+  ui.noteArm = null;
   ui.status = S.entries[ui.date] ? 'Gespeichert' : '';
 }
 

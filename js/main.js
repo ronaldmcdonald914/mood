@@ -1,18 +1,18 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261221-3';
-import { S, deleteEntry } from './store.js?v=20261221-3';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-3';
-import { hooks } from './hooks.js?v=20261221-3';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-3';
-import * as account from './account.js?v=20261221-3';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-3';
-import { renderToday } from './views/today.js?v=20261221-3';
-import { renderCalendar } from './views/calendar.js?v=20261221-3';
-import { renderStats, drawChart } from './views/stats.js?v=20261221-3';
-import { renderJournal, renderList } from './views/journal.js?v=20261221-3';
-import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-3';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-3';
+import { KEYS, tier } from './config.js?v=20261221-4';
+import { S, addNote, deleteEntry, deleteNote } from './store.js?v=20261221-4';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261221-4';
+import { hooks } from './hooks.js?v=20261221-4';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261221-4';
+import * as account from './account.js?v=20261221-4';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261221-4';
+import { renderMoments, renderToday } from './views/today.js?v=20261221-4';
+import { renderCalendar } from './views/calendar.js?v=20261221-4';
+import { renderStats, drawChart } from './views/stats.js?v=20261221-4';
+import { renderJournal, renderList } from './views/journal.js?v=20261221-4';
+import { closeSettings, handleAddForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, reSettings } from './views/settings.js?v=20261221-4';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261221-4';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal };
@@ -31,12 +31,23 @@ function refresh() {
   if (isOpen()) { reSettings(); return; }
   if (ui.tab === 'heute') {
     const typing = app.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
-    if (ui.dirty || typing) return;
+    if (ui.dirty || typing) { if ($('#moments')) $('#moments').innerHTML = renderMoments(ui.date); return; }
     loadDraft();
   }
   if (ui.tab === 'tagebuch' && $('#jlist')) { $('#jlist').innerHTML = renderList(); return; }
   keepScroll(render);
 }
+// ---------- Momente (Notizen über den Tag) ----------
+const paintMoments = () => { const m = $('#moments'); if (m) m.innerHTML = renderMoments(ui.date); };
+function sendMoment() {
+  const box = $('#mtext'), text = box.value.trim();
+  if (!text) return;
+  addNote(ui.date, text);
+  box.value = ''; box.style.height = '';
+  ui.noteArm = null; paintMoments();
+  box.focus({ preventScroll: true });
+}
+
 function goDay(k) { flush(); ui.date = k; ui.tab = 'heute'; loadDraft(); render(); scrollTo(0, 0); }
 
 // Farbe der Statusleiste auf iPhones an den Hintergrund anpassen (Meta-Tag neu einsetzen, sonst übernimmt iOS sie nicht)
@@ -57,6 +68,7 @@ function handleAppClick(b) {
   const d = ui.draft, ds = b.dataset, a = ds.act;
   if (ds.tab) { flush(); if (ds.tab === 'heute' && ui.tab !== 'heute') loadDraft(); ui.tab = ds.tab; render(); scrollTo(0, 0); return; }
   if (ds.day) { goDay(ds.day); return; }
+  if (ds.note) { ui.noteArm = ui.noteArm === ds.note ? null : ds.note; paintMoments(); return; }
   if (ds.range != null) { ui.range = +ds.range; render(); return; }
   if (ds.fm != null) { ui.fm = ds.fm; render(); return; }
   if (ds.mood) {
@@ -105,6 +117,8 @@ function offerAccount() {
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', (e) => {
+  const nd = e.target.closest('[data-ndel]');
+  if (nd) { deleteNote(nd.dataset.ndel); ui.noteArm = null; paintMoments(); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (handleLockClick(b) || (accountOpen() && handleAccountClick(b)) || (isOpen() && handleSettingsClick(b))) return;
   handleAppClick(b);
@@ -112,7 +126,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
-  if (f.id === 'aform') handleAccountForm(f);
+  if (f.id === 'mform') sendMoment();
+  else if (f.id === 'aform') handleAccountForm(f);
   else if (f.id === 'kform') handleAccountSettingsForm(f);
   else if (f.dataset.add) handleAddForm(f);
 });
@@ -121,6 +136,7 @@ document.addEventListener('input', (e) => {
   if (t.dataset.who != null) { ui.draft.who[t.dataset.who] = t.value; changed(); }
   else if (t.id === 'hl') { ui.draft.highlight = t.value; changed(); }
   else if (t.id === 'nt') { ui.draft.note = t.value; changed(); }
+  else if (t.id === 'mtext') { t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
   else if (t.id === 'q') { ui.q = t.value; $('#jlist').innerHTML = renderList(); }
 });
 $('#file').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) await handleBackupFile(f); e.target.value = ''; });
@@ -132,6 +148,8 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape' && isOpen()) closeSettings();
+  // Am Computer sendet Enter den Moment (Umschalt+Enter = neue Zeile), am Handy der Senden-Knopf
+  if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'mtext' && matchMedia('(hover: hover)').matches) { e.preventDefault(); sendMoment(); }
 });
 
 // App verlassen: speichern und sperren. Zurückkommen: Statusleiste, Datum, Synchronisierung.

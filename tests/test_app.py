@@ -347,6 +347,31 @@ def test_legacy_move(b, url, gh):
     return a
 
 
+def test_moments(b, url, gh):
+    """Momente über den Tag: senden, Zeitleiste im Tagebuch, löschen, auf anderes Gerät"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.skip_pin()
+    a.account('register', 'aaron@example.com', 'passwort123'); a.skip_pin()
+    if a.pg.evaluate("document.getElementById('ov').classList.contains('open')"): a.click('[data-act="close"]')
+    a.fill('#mtext', 'Kaffee mit Lena'); a.click('#mform .send'); a.wait(100)
+    assert a.pg.evaluate("document.activeElement.id") == 'mtext', 'Eingabefeld verliert den Fokus'
+    a.fill('#mtext', 'Mathe-Klausur <geschafft>'); a.click('#mform .send'); a.wait(200)
+    texts = a.pg.evaluate("[...document.querySelectorAll('#moments .bt')].map(x=>x.textContent)")
+    assert texts == ['Kaffee mit Lena', 'Mathe-Klausur <geschafft>'], texts
+    a.click('nav [data-tab="tagebuch"]'); a.wait(200)
+    assert 'noch nicht bewertet' in a.text('#jlist') and a.pg.evaluate("document.querySelectorAll('#jlist .tl li').length") == 2
+    a.fill('#q', 'klausur'); a.wait(150)
+    assert a.pg.evaluate("document.querySelectorAll('#jlist .ent').length") == 1
+    a.click('#jlist .ent'); a.wait(200)
+    a.click('#moments .bub'); a.click('#moments [data-ndel]'); a.wait(3000)
+    assert a.pg.evaluate("document.querySelectorAll('#moments .bub').length") == 1
+    c = App(b, url, gh, fb=fb)
+    c.fill('#aemail', 'aaron@example.com'); c.fill('#apw', 'passwort123'); c.click('#aform .btn'); c.wait(2500); c.skip_pin()
+    texts = c.pg.evaluate("[...document.querySelectorAll('#moments .bt')].map(x=>x.textContent)")
+    assert texts == ['Mathe-Klausur <geschafft>'], texts
+    return a, c
+
+
 def test_backup(b, url, gh):
     """Backup herunterladen und wieder einlesen"""
     a = App(b, url, gh); a.skip_pin()
@@ -363,7 +388,7 @@ def test_backup(b, url, gh):
 
 TESTS = {'entry': test_entry, 'views': test_views, 'pin': test_pin, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'backup': test_backup}
+         'legacy': test_legacy_move, 'moments': test_moments, 'backup': test_backup}
 
 if __name__ == '__main__':
     url = start_server()

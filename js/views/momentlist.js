@@ -2,7 +2,7 @@
 // Auf der Seite "Über den Tag" (.day) füllt die Liste dagegen den freien Platz, die Höhe kommt dort aus css/app.css.
 // Schnipsel sind verschieden hoch, darum wird die Höhe gemessen statt fest vorgegeben.
 
-import { $ } from '../util.js?v=20261222-20';
+import { $ } from '../util.js?v=20261222-21';
 
 const MAX = 3, PEEK = 20; // PEEK: so viel lugt vom nächsten älteren hervor (px), damit man sieht, dass da noch was ist
 let watcher = null;
@@ -10,7 +10,7 @@ const away = new WeakSet(); // Listen, die gerade nicht ganz unten stehen
 export const atEnd = (m) => m.scrollTop >= m.scrollHeight - m.clientHeight - 2;
 
 // Weiche Kante dort, wo es weitergeht
-const edges = (m) => {
+export const edges = (m) => {
   m.classList.toggle('up', m.scrollTop > 2);
   m.classList.toggle('down', !atEnd(m));
 };

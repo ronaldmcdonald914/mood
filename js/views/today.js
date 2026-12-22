@@ -1,15 +1,15 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { tier } from '../config.js?v=20261222-20';
-import { renderPower } from './power.js?v=20261222-20';
-import { S, notesOf } from '../store.js?v=20261222-20';
-import { ui } from '../draft.js?v=20261222-20';
-import { asksWho, chipText } from './people.js?v=20261222-20';
-import { moodColor } from '../scale.js?v=20261222-20';
-import { renderRuler } from './ruler.js?v=20261222-20';
-import { paper, snippet } from './torn.js?v=20261222-20';
-import { ICON_NEXT, ICON_PREV, ICON_SEND } from './icons.js?v=20261222-20';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261222-20';
+import { tier } from '../config.js?v=20261222-21';
+import { renderPower } from './power.js?v=20261222-21';
+import { S, notesOf } from '../store.js?v=20261222-21';
+import { ui } from '../draft.js?v=20261222-21';
+import { asksWho, chipText } from './people.js?v=20261222-21';
+import { moodColor } from '../scale.js?v=20261222-21';
+import { renderRuler } from './ruler.js?v=20261222-21';
+import { paper, snippet } from './torn.js?v=20261222-21';
+import { ICON_NEXT, ICON_PREV, ICON_SEND } from './icons.js?v=20261222-21';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261222-21';
 
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 

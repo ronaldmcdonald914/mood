@@ -7,12 +7,12 @@
 // (häufigste zuerst). "Alleine" ist ein Name wie jeder andere und rückt genauso nach oben.
 // Gespeichert wird ein Text pro Eigenschaft: who['Gym'] = 'Lena, Max' oder 'Alleine'.
 
-import { ALONE, NEVER_ALONE } from '../config.js?v=20261222-20';
-import { S, knownNames, rememberPerson } from '../store.js?v=20261222-20';
-import { changed, ui } from '../draft.js?v=20261222-20';
-import { moodColor } from '../scale.js?v=20261222-20';
-import { glideOr } from '../gesture.js?v=20261222-20';
-import { $, esc, setOn, splitNames } from '../util.js?v=20261222-20';
+import { ALONE, NEVER_ALONE } from '../config.js?v=20261222-21';
+import { S, knownNames, rememberPerson } from '../store.js?v=20261222-21';
+import { changed, ui } from '../draft.js?v=20261222-21';
+import { moodColor } from '../scale.js?v=20261222-21';
+import { glideOr } from '../gesture.js?v=20261222-21';
+import { $, esc, setOn, splitNames } from '../util.js?v=20261222-21';
 
 const MAX = 5; // so viele Namen ohne "weitere"
 const HOLD = 450; // so lange drücken (ms) zählt als langes Drücken

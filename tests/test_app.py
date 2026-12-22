@@ -722,6 +722,37 @@ def test_notebook(b, url, gh):
     return a
 
 
+def test_diary(b, url, gh):
+    """Tagebucheintrag: zu sechs Zeilen mit Scrollen, Antippen klappt auf, beim Schreiben scrollt die Seite mit"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate; kb = a.pg.keyboard
+    st = lambda: ev("(m=>[m.clientHeight/34,m.className.split(' ').filter(c=>c!='grow').sort().join(' ')])(document.querySelector('#nt').parentElement)")
+    caret = lambda: ev("document.querySelector('.pen').getBoundingClientRect().top"); free = ev("document.querySelector('nav').getBoundingClientRect().top")
+    a.fill('#nt', '\n'.join(f'Zeile {i}' for i in range(1, 7))); ev("document.activeElement.blur()"); a.wait(500); assert st() == [6, ''], st()
+    # Schreiben: Die Zeile bleibt immer über der Navigation, ohne selbst zu scrollen
+    a.click('#nt'); kb.press('Control+End'); ys = []
+    for i in range(7, 41): kb.press('Enter'); kb.type(f'Zeile {i}'); a.wait(40); ys.append(caret())
+    assert max(ys) < free - 34 and st() == [41, 'open'], (max(ys), free, st())
+    kb.press('Control+Home'); kb.type('x'); a.wait(80); assert 50 < caret() < free, caret()
+    kb.press('Backspace'); kb.press('Control+End'); kb.type('!'); a.wait(80)
+    # Tipp auf einen Knopf darunter trifft und lässt ihn an seinem Platz, das Blatt klappt zu und zeigt das Ende
+    chip = '[data-prop="Gelesen"]'; ev("s=>document.querySelector(s).scrollIntoView({block:'center'})", chip); a.wait(100)
+    y = a.pg.locator(chip).bounding_box(); a.pg.mouse.move(y['x'] + 20, y['y'] + 15); a.pg.mouse.down(); a.wait(600); assert st()[1] == 'open', 'Klappt unter dem Finger zu'
+    a.pg.mouse.up(); a.wait(500); assert a.pg.locator(chip + '.on').count() == 1 and st() == [6, 'many up'], st()
+    assert abs(a.pg.locator(chip).bounding_box()['y'] - y['y']) < 2, 'Seite springt'
+    # Zu: scrollen wie in der Zeitleiste, ohne dass es aufklappt. Auch nach dem Neuladen
+    a.pg.reload(); a.wait(500); assert st() == [6, 'many up'], st()
+    ev("scrollTo(0,0)"); a.pg.locator('#nt').hover(position={'x': 100, 'y': 1300}); a.pg.mouse.wheel(0, -300); a.wait(300); assert st() == [6, 'down many up'], st()
+    # Antippen: ganz offen, und die angetippte Zeile bleibt unter dem Finger
+    r = a.pg.locator('#nt').locator('..').bounding_box(); a.pg.mouse.click(r['x'] + 120, r['y'] + 100); a.wait(100)
+    assert st() == [41, 'open'] and abs(caret() - r['y'] - 100) < 34, (st(), caret(), r)
+    # Fertig getippt: klappt zu und bleibt im Bild
+    ev("document.activeElement.blur()"); a.wait(500); r = a.pg.locator('#nt').locator('..').bounding_box(); assert st()[0] == 6 and 0 < r['y'] and r['y'] + 204 <= free, r
+    # Mit offener Tastatur (kleineres Sichtfenster)
+    a.click('#nt'); kb.press('Control+End'); ev("Object.defineProperty(visualViewport,'height',{value:480,configurable:true});visualViewport.dispatchEvent(new Event('resize'))"); a.wait(100)
+    assert caret() < 480 - 34, caret(); kb.press('Enter'); kb.press('Enter'); a.wait(80); assert caret() < 480 - 34, caret()
+    return a
+
+
 def test_defaults(b, url, gh):
     """Neue Nutzer bekommen die neuen Standardlisten, angepasste Listen auf alten Geräten bleiben"""
     a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate
@@ -1107,7 +1138,7 @@ def test_encrypt_password(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'diary': test_diary, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
          'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync,
          'encrypt': test_encrypt_move, 'interrupted': test_encrypt_interrupted, 'encpw': test_encrypt_password}
 

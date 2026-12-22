@@ -125,6 +125,12 @@ nav svg{width:24px;height:24px}
 .grow>textarea{display:block;width:100%;height:100%;margin:0;border:0;border-radius:0;background:none;resize:none;overflow:hidden;-webkit-appearance:none;appearance:none;caret-color:var(--c10);outline:0!important}
 .grow>textarea::placeholder{color:var(--mut);opacity:.85}
 .grow:has(#nt){min-height:calc(var(--ln)*5)}
+/* Tagebucheintrag (js/views/diary.js): zu höchstens sechs Zeilen, offen ganz. Die Linien gehören zum Feld und scrollen mit dem Text */
+.book:has(#nt){background:linear-gradient(90deg,transparent calc(var(--rand) - 1px),var(--margin) 0 var(--rand),transparent 0) padding-box,linear-gradient(transparent calc(var(--ln) - 1px),var(--line) 0) 0 0/100% var(--ln) no-repeat content-box,var(--sheet)}
+#nt{background:repeating-linear-gradient(transparent 0 calc(var(--ln) - 1px),var(--line) 0 var(--ln))}
+.grow:has(#nt):not(.open){max-height:calc(var(--ln)*6);overflow:hidden auto;scrollbar-width:none}
+.grow:has(#nt):not(.open)::-webkit-scrollbar{display:none}
+.grow:has(#nt):not(.open)::after{content:attr(data-v) "\200b"}
 
 /* Über den Tag: Zeitleiste aus zerrissenen Schnipseln (js/views/torn.js) */
 .snips{--ln:34px;--dot:47px;margin:24px -8px 0;font:25px/var(--ln) Caveat,cursive}
@@ -139,10 +145,11 @@ nav svg{width:24px;height:24px}
 .composer.line:focus-within::after{background:var(--c10)}
 /* Mehr als drei Momente: Zeitleiste scrollt für sich (js/views/momentlist.js). Die Verbindung zum Schreibfeld zeichnet
    dann das Schreibfeld selbst, weil hier alles abgeschnitten wird. Seitlich etwas Luft für schiefe Schnipsel. */
-#moments.many{--oben:0px;--unten:0px;overflow:hidden auto;scrollbar-width:none;margin:0 -8px;padding:0 8px;-webkit-mask-image:linear-gradient(#0000,#000 var(--oben),#000 calc(100% - var(--unten)),#0000);mask-image:linear-gradient(#0000,#000 var(--oben),#000 calc(100% - var(--unten)),#0000)}
+#moments.many{overflow:hidden auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}
+.many{--oben:0px;--unten:0px;-webkit-mask-image:linear-gradient(#0000,#000 var(--oben),#000 calc(100% - var(--unten)),#0000);mask-image:linear-gradient(#0000,#000 var(--oben),#000 calc(100% - var(--unten)),#0000)}
 #moments.many::-webkit-scrollbar{display:none}
-#moments.many.up{--oben:30px}
-#moments.many.down{--unten:30px}
+.many.up{--oben:30px}
+.many.down{--unten:30px}
 #moments.many .line:last-child::before{bottom:0}
 #moments.many+.composer::before{display:block;top:-1px;bottom:auto;height:29px}
 /* Noch kein Moment: nur ein Schnipsel in voller Breite. Punkt und Linie kommen mit der ersten Nachricht. */

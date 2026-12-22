@@ -11,7 +11,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - „Heute“ beginnt mit Tagebuch, dann „Über den Tag“, dann Bewertung. Tagebuch und „Über den Tag“ sind getrennte Blätter.
 
 **Heute**
-- Tagebucheintrag: zu höchstens sechs Zeilen, darin scrollen wie in der Zeitleiste. Antippen klappt ihn ganz auf, danach wieder zu. Beim Schreiben scrollt die Seite mit.
+- Tagebucheintrag: Das Blatt füllt genau den Bildschirm bis zur Navigation, auch leer. Längerer Text: darin scrollen wie in der Zeitleiste, Antippen klappt ihn ganz auf, danach wieder zu. Automatisches Mitscrollen beim Schreiben wurde verworfen.
 - Bewertung als Lineal zum Schieben. Energie als fünf Balken im Verlauf „Abendlicht“, antippen oder darüberziehen.
 - „Über den Tag“: Papierschnipsel an einer Zeitleiste mit Punkten. Auf „Heute“ höchstens drei sichtbar, ältere durch Scrollen.
   Ohne Momente nur ein Schnipsel ohne Punkt und Uhrzeit.
@@ -42,7 +42,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 
 Hier gibt es nur Chromium, kein Safari. Rückmeldung steht noch aus zu:
 - Verschlüsselung: App auf jedem Gerät einmal öffnen, dann in der Firebase-Konsole nachsehen: nur noch `e-…` und `schluessel`?
-- Tagebucheintrag: scrollt die Seite beim Schreiben mit offener Tastatur mit? Springt beim Antippen nichts?
+- Tagebucheintrag: füllt das Blatt genau den Bildschirm? Springt beim Antippen nichts?
 - Energie-Balken: hängt das Ziehen noch?
 - Seite „Über den Tag“: Wegwischen (in Safari auch ganz vom linken Rand) und Ansicht mit offener Tastatur
 - Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste?

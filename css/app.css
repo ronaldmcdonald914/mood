@@ -124,11 +124,12 @@ nav svg{width:24px;height:24px}
 @keyframes pen{0%,50%{opacity:1}62%,88%{opacity:0}}
 .grow>textarea{display:block;width:100%;height:100%;margin:0;border:0;border-radius:0;background:none;resize:none;overflow:hidden;-webkit-appearance:none;appearance:none;caret-color:var(--c10);outline:0!important}
 .grow>textarea::placeholder{color:var(--mut);opacity:.85}
-.grow:has(#nt){min-height:calc(var(--ln)*5)}
-/* Tagebucheintrag (js/views/diary.js): zu höchstens sechs Zeilen, offen ganz. Die Linien gehören zum Feld und scrollen mit dem Text */
+.grow:has(#nt){--blatt:max(var(--ln)*5,100svh - var(--rest,300px));min-height:var(--blatt)} /* --rest misst js/views/diary.js */
+@supports (width:round(down,1px,1px)){.grow:has(#nt){--blatt:max(var(--ln)*5,round(down,100svh - var(--rest,300px),var(--ln)))}} /* ganze Zeilen */
+/* Tagebucheintrag (js/views/diary.js): zu so hoch wie der Bildschirm, offen ganz. Die Linien gehören zum Feld und scrollen mit dem Text */
 .book:has(#nt){background:linear-gradient(90deg,transparent calc(var(--rand) - 1px),var(--margin) 0 var(--rand),transparent 0) padding-box,linear-gradient(transparent calc(var(--ln) - 1px),var(--line) 0) 0 0/100% var(--ln) no-repeat content-box,var(--sheet)}
 #nt{background:repeating-linear-gradient(transparent 0 calc(var(--ln) - 1px),var(--line) 0 var(--ln))}
-.grow:has(#nt):not(.open){max-height:calc(var(--ln)*6);overflow:hidden auto;scrollbar-width:none}
+.grow:has(#nt):not(.open){max-height:var(--blatt);overflow:hidden auto;scrollbar-width:none}
 .grow:has(#nt):not(.open)::-webkit-scrollbar{display:none}
 .grow:has(#nt):not(.open)::after{content:attr(data-v) "\200b"}
 

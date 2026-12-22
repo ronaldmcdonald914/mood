@@ -1,18 +1,18 @@
-// Tagebucheintrag auf "Heute": Zugeklappt sind höchstens sechs Zeilen zu sehen, der Rest durch Scrollen wie bei der
-// Zeitleiste. Antippen klappt das Blatt ganz auf (.open), nach dem Schreiben klappt es wieder zu.
-// Beim Schreiben scrollt die Seite mit, damit die Zeile mit dem Schreibstrich nie hinter der Tastatur verschwindet.
+// Tagebucheintrag auf "Heute": Das Blatt füllt genau den Bildschirm bis zur Navigation. Längerer Text ist
+// zugeklappt durch Scrollen zu sehen, wie bei der Zeitleiste. Antippen klappt ganz auf (.open), nach dem Schreiben wieder zu.
 
-import { caretY } from './caret.js?v=20261222-21';
-import { edges } from './momentlist.js?v=20261222-21';
-import { $ } from '../util.js?v=20261222-21';
+import { edges } from './momentlist.js?v=20261222-22';
+import { $ } from '../util.js?v=20261222-22';
 
-const LINE = 34;
+const LINE = 34, GAP = 28; // GAP: Rand des Blatts unten und etwas Luft bis zur Navigation
 let watcher = null, timer = null, pressed = false;
 const box = () => $('#nt')?.parentElement;
 const isDiary = (t) => t.id === 'nt';
 
 function fit(m) {
   if (m.classList.contains('open') || !m.clientHeight) return; // clientHeight 0: verdeckt (PIN-Sperre)
+  // Platz, den alles andere auf dem Bildschirm braucht. Die Höhe rechnet css/app.css daraus
+  m.style.setProperty('--rest', Math.ceil(m.getBoundingClientRect().top + scrollY + $('nav').offsetHeight + GAP) + 'px');
   const was = m.classList.contains('many'), many = m.scrollHeight > m.clientHeight + 1;
   m.classList.toggle('many', many);
   if (!many) { m.classList.remove('up', 'down'); return; }
@@ -52,17 +52,4 @@ document.addEventListener('pointerdown', () => { pressed = true; }, true);
 for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { pressed = false; if (box()?.classList.contains('open')) later(); }, true);
 document.addEventListener('click', close, true);
 document.addEventListener('focusout', (e) => { if (isDiary(e.target)) later(); });
-
-// ---------- Mitscrollen ----------
-function follow() {
-  const t = document.activeElement, y = /^(nt|mtext)$/.test(t?.id) ? caretY() : null;
-  if (y == null) return;
-  const v = window.visualViewport, h = v?.height ?? innerHeight, from = v?.offsetTop ?? 0;
-  const keyboard = innerHeight - h > 120; // sonst verdeckt die Navigation den unteren Rand
-  const bottom = from + h - (keyboard ? 0 : $('nav').offsetHeight) - LINE * 1.5, top = from + $('header').offsetHeight + LINE;
-  if (y > bottom) scrollBy(0, y - bottom); else if (y < top) scrollBy(0, y - top);
-}
-const soon = () => requestAnimationFrame(follow); // erst, wenn das Feld mitgewachsen ist
-document.addEventListener('input', soon);
 document.addEventListener('focusin', (e) => { if (isDiary(e.target)) open(box()); });
-window.visualViewport?.addEventListener('resize', soon); // Tastatur geht auf

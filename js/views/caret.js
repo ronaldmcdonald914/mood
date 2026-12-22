@@ -5,12 +5,12 @@
 
 const GAP = 1.5; // Abstand zum Buchstaben (px)
 const pen = document.createElement('canvas').getContext('2d');
-let field = null, twin = null, bar = null, last = '', timer = null, pos = null; // pos: Stelle im Feld [x, y]
+let field = null, twin = null, bar = null, last = '', timer = null;
 
 function off() {
   clearInterval(timer); timer = null; last = '';
   field?.classList.remove('own'); twin?.remove(); bar?.remove();
-  field = twin = bar = pos = null;
+  field = twin = bar = null;
 }
 function on(t) {
   off(); field = t;
@@ -48,12 +48,10 @@ function update() {
   if (key === last) return;
   last = key;
   const at = n === t.selectionEnd ? spot(t.value, n) : null;
-  pos = at; bar.hidden = !at; t.classList.toggle('own', !!at);
+  bar.hidden = !at; t.classList.toggle('own', !!at);
   if (!at) return;
   bar.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px)`;
   bar.getAnimations?.({ subtree: true }).forEach((x) => { x.currentTime = 0; }); // beim Schreiben durchgehend zu sehen
 }
-// Höhe des Schreibstrichs im Fenster (px von oben) oder null
-export function caretY() { update(); return pos && field.parentElement.getBoundingClientRect().top + pos[1]; }
 document.addEventListener('focusout', off);
 for (const e of ['input', 'selectionchange', 'focusin', 'keyup', 'pointerup']) document.addEventListener(e, update);

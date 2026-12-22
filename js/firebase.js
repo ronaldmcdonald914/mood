@@ -7,8 +7,9 @@
 //   updated  Zeitstempel der Änderung (vom Gerät), entscheidet bei Konflikten
 //   deleted  true = Tag wurde gelöscht
 //   srv      Zeitstempel des Servers, damit Geräte nur Neues abholen
+// Was in json steht, ist verschlüsselt (siehe vault.js). Dokumente von früher sind noch lesbar.
 
-import { FIREBASE } from './config.js?v=20261222-17';
+import { FIREBASE } from './config.js?v=20261222-18';
 
 export const configured = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
 const AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';
@@ -90,10 +91,23 @@ export async function pull(s, since) {
     updated: +(d.fields.updated?.integerValue || 0),
     deleted: !!d.fields.deleted?.booleanValue,
     srv: d.fields.srv?.timestampValue,
+    time: d.updateTime,
   }));
 }
 
-// Schreibt Dokumente: items = [{ id, json, updated, deleted }]
+// Ein einzelnes Dokument: { json, time } oder null
+export async function get(s, id) {
+  let r;
+  try { r = await fetch(`${FS()}/users/${s.uid}/items/${id}`, { headers: auth(s), cache: 'no-store' }); }
+  catch (e) { const err = new Error('Keine Verbindung. Prüfe dein Internet.'); err.offline = true; throw err; }
+  if (r.status === 404) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new FirebaseError(j.error?.message || 'HTTP ' + r.status, r.status);
+  return { json: j.fields.json?.stringValue, time: j.updateTime };
+}
+
+// Schreibt Dokumente: items = [{ id, json, updated, deleted, was }]
+// was (optional): nur schreiben, wenn das Dokument noch den Stand `was` hat (null = noch nicht existiert)
 export async function push(s, items) {
   for (let i = 0; i < items.length; i += 400) { // höchstens 500 Schreibvorgänge pro Anfrage
     const writes = items.slice(i, i + 400).map((it) => ({
@@ -101,15 +115,17 @@ export async function push(s, items) {
         json: { stringValue: it.json || '' }, updated: { integerValue: String(it.updated || 0) }, deleted: { booleanValue: !!it.deleted },
       } },
       updateTransforms: [{ fieldPath: 'srv', setToServerValue: 'REQUEST_TIME' }],
+      ...(it.was === undefined ? {} : { currentDocument: it.was ? { updateTime: it.was } : { exists: false } }),
     }));
     await post(`${FS()}:commit`, { writes }, auth(s));
   }
 }
 
-// Alle Dokumente eines Kontos löschen (vor dem Löschen des Kontos)
-export async function wipe(s) {
-  const all = await pull(s, null);
-  for (let i = 0; i < all.length; i += 400) {
-    await post(`${FS()}:commit`, { writes: all.slice(i, i + 400).map((d) => ({ delete: `${DOC()}/users/${s.uid}/items/${d.id}` })) }, auth(s));
+// Löscht Dokumente aus pull(), aber nur, wenn sie seitdem niemand geändert hat
+export async function remove(s, docs) {
+  for (let i = 0; i < docs.length; i += 400) {
+    await post(`${FS()}:commit`, { writes: docs.slice(i, i + 400).map((d) => ({ delete: `${DOC()}/users/${s.uid}/items/${d.id}`, currentDocument: { updateTime: d.time } })) }, auth(s));
   }
 }
+// Alle Dokumente eines Kontos löschen
+export async function wipe(s) { await remove(s, await pull(s, null)); }

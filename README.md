@@ -4,7 +4,7 @@ Persönlicher Stimmungstracker als Web-App. Jeden Tag auf einer Skala von 1 bis 
 
 **Live:** https://ronaldmcdonald914.github.io/mood/
 
-Die App ist eine reine statische Website (HTML, CSS, JavaScript) ohne eigenen Server und ohne Build-Schritt. Einträge liegen im Browser des Geräts. Mit einem Konto (E-Mail und Passwort, über Firebase) werden sie zusätzlich online gespeichert und auf allen Geräten abgeglichen.
+Die App ist eine reine statische Website (HTML, CSS, JavaScript) ohne eigenen Server und ohne Build-Schritt. Einträge liegen im Browser des Geräts. Mit einem Konto (E-Mail und Passwort, über Firebase) werden sie zusätzlich online verschlüsselt gespeichert und auf allen Geräten abgeglichen.
 
 ## Aufbau
 
@@ -23,6 +23,7 @@ js/
   lock.js              PIN-Sperre
   account.js           Konto: Anmelden, Abmelden, Synchronisieren, Zusammenführen
   firebase.js          Firebase Authentication und Firestore über REST (ohne Bibliothek)
+  vault.js             Verschlüsselung der Online-Einträge, Datenschlüssel, Ersatzcode
   legacy.js            Einmaliger Umzug vom früheren GitHub-Speicher
   crypto.js            PIN-Hash, Entschlüsseln für den Umzug
   github.js            Lesen einer Datei über die GitHub-API (nur Umzug)
@@ -80,14 +81,14 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 
 Ein Tag wird erst mit Bewertung zum Eintrag. Bis dahin liegt Geschriebenes als Entwurf nur auf dem Gerät (`mood10.entwuerfe`), beim Abmelden wird es gelöscht.
 
-Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
+Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.key` (Datenschlüssel), `mood10.code` (Ersatzcode, bis er bestätigt ist), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
 
 ## Konten und Online-Speicher (Firebase)
 
 Projekt-Zugangsdaten stehen in `FIREBASE` in `js/config.js` (nicht geheim). Genutzt wird nur der kostenlose Spark-Tarif:
 
 - **Authentication** mit E-Mail und Passwort. Passwort vergessen: Firebase schickt eine E-Mail mit Link (`sendOobCode`), dort legt man ein neues Passwort fest.
-- **Firestore**: pro Konto `users/{uid}/items/{id}`, id = Datum (`2026-12-20`), Moment (`n-…`), Person (`n-p-…`) oder `settings`. Jeder Moment ist ein eigenes Dokument, damit sich Geräte nicht gegenseitig Momente überschreiben. Felder `json`, `updated`, `deleted`, `srv` (Serverzeit).
+- **Firestore**: pro Konto `users/{uid}/items/{id}`, ein Dokument pro Tag, Moment, Person und für die Einstellungen (Schlüssel `2026-12-20`, `n-…`, `n-p-…`, `settings`). Jeder Moment ist ein eigenes Dokument, damit sich Geräte nicht gegenseitig Momente überschreiben. Online heißen sie `e-…`, siehe unten. Felder `json`, `updated`, `deleted`, `srv` (Serverzeit).
 - Synchronisieren: Dokumente mit `srv` nach dem letzten Abruf holen, pro Tag gewinnt das höhere `updated`, dann alles aus `S.dirty` hochladen.
 - Beim Anmelden kommen die Einträge des Geräts ins Konto. Beim Abmelden werden sie (nach dem Hochladen) vom Gerät gelöscht.
 
@@ -104,7 +105,15 @@ service cloud.firestore {
 }
 ```
 
-Die Einträge sind auf dem Server nicht zusätzlich verschlüsselt (bewusste Entscheidung, damit das Zurücksetzen per E-Mail funktioniert). Nur das eigene Konto kommt über die Regeln heran.
+### Verschlüsselung
+
+Alles in Firestore ist auf dem Gerät verschlüsselt (`js/vault.js`, AES-GCM), auch Datum und Namen in den Dokument-Namen.
+
+- Ein zufälliger **Datenschlüssel** pro Konto verschlüsselt alle Dokumente. Er liegt auf angemeldeten Geräten (`mood10.key`) und online im Dokument `schluessel`, dort verpackt mit dem Passwort (PBKDF2) und mit dem Ersatzcode.
+- **Ersatzcode:** wird beim Einrichten einmal gezeigt, neu erstellen geht unter Einstellungen, Konto. Nötig nach dem Zurücksetzen des Passworts per E-Mail, wenn kein angemeldetes Gerät den Datenschlüssel mehr hat. Fehlt auch er, bleibt nur der Neuanfang (`startOver()`).
+- **Umstellung:** Vor der Verschlüsselung angemeldete Geräte fragen einmal nach dem Passwort und synchronisieren bis dahin nicht. Unverschlüsselte Dokumente werden beim Abholen verschlüsselt neu hochgeladen und danach gelöscht.
+- **Weiter sichtbar** in Firebase: E-Mail-Adresse, Anzahl der Dokumente, ungefähre Größe und Zeitpunkt der Speicherung.
+- **Grenzen:** Das Passwort geht beim Anmelden (über HTTPS) an Firebase, und ein schwaches Passwort ließe sich mit viel Aufwand erraten. Auf dem Gerät selbst liegen die Einträge unverschlüsselt.
 
 **Früher:** verschlüsselter Speicher im Repository `mood-daten`. `legacy.js` holt ihn beim ersten Anmelden einmal ab.
 

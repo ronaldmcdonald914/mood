@@ -124,18 +124,27 @@ class FakeFirebase:
             uid = self.tokens.get(req.headers.get('authorization', '').replace('Bearer ', ''))
             if not uid: return err('UNAUTHENTICATED', 401)
             b = json.loads(req.post_data or '{}')
+            if req.method == 'GET':  # einzelnes Dokument
+                owner, doc_id = re.search(r'/users/([^/]+)/items/([^/?]+)$', url).groups()
+                if owner != uid: return err('PERMISSION_DENIED', 403)
+                d = self.docs.get(uid, {}).get(doc_id)
+                return ok({'fields': {'json': {'stringValue': d['json']}}, 'updateTime': d['srv']}) if d else err('NOT_FOUND', 404)
             if url.endswith(':runQuery'):
                 owner = re.search(r'/users/([^:/]+):runQuery', url).group(1)
                 if owner != uid: return err('PERMISSION_DENIED', 403)
                 since = b['structuredQuery']['where']['fieldFilter']['value']['timestampValue']
-                rows = [{'document': {'name': f'x/users/{uid}/items/{i}', 'fields': {
+                rows = [{'document': {'updateTime': d['srv'], 'name': f'x/users/{uid}/items/{i}', 'fields': {
                     'json': {'stringValue': d['json']}, 'updated': {'integerValue': str(d['updated'])},
                     'deleted': {'booleanValue': d['deleted']}, 'srv': {'timestampValue': d['srv']}}}}
                     for i, d in sorted(self.docs.get(uid, {}).items(), key=lambda x: x[1]['srv']) if d['srv'] > since]
                 return ok(rows or [{'readTime': self.now()}])
             if url.endswith(':commit'):
+                target = lambda w: w.get('update', {}).get('name') or w.get('delete')
+                for w in b['writes']:  # Bedingungen zuerst: alles oder nichts
+                    c = w.get('currentDocument'); d = self.docs.get(uid, {}).get(target(w).split('/')[-1])
+                    if c and (d if c.get('exists') is False else not d or d['srv'] != c['updateTime']): return err('FAILED_PRECONDITION')
                 for w in b['writes']:
-                    name = w.get('update', {}).get('name') or w.get('delete')
+                    name = target(w)
                     owner, doc_id = re.search(r'/users/([^/]+)/items/([^/]+)$', name).groups()
                     if owner != uid: return err('PERMISSION_DENIED', 403)
                     if 'delete' in w: self.docs.get(uid, {}).pop(doc_id, None); continue
@@ -144,6 +153,13 @@ class FakeFirebase:
                                                              'deleted': f['deleted']['booleanValue'], 'srv': self.now()}
                 return ok({'writeResults': []})
         return err('NOT_FOUND', 404)
+
+
+def sealed(fb, uid='u1'):
+    """Verschlüsselte Einträge eines Kontos. Prüft, dass sonst nur der verpackte Schlüssel online liegt."""
+    ids = set(fb.docs.get(uid, {})) - {'schluessel'}
+    assert all(re.fullmatch('e-[0-9a-f]{32}', i) for i in ids), ids
+    return ids
 
 
 def fake_config(route, req):
@@ -195,7 +211,10 @@ class App:
         self.wait(200)  # Dialog fertig aufgebaut
         self.fill('#aemail', email); self.fill('#apw', pw)
         if mode == 'register': self.fill('#apw2', pw)
-        self.click('#aform .btn'); self.wait(1500)
+        self.click('#aform .btn'); self.wait(1500); self.save_code()
+    def save_code(self):  # Ersatzcode bestätigen, falls einer gezeigt wird
+        if not self.pg.locator('#acode').count() or not self.visible('#acct'): return None
+        c = self.text('#acode'); self.click('[data-act="acsaved"]'); self.wait(200); return c
     def pin(self, p):
         for c in p: self.click(f'[data-pin="{c}"]')
         self.wait(350)
@@ -516,7 +535,7 @@ def test_account(b, url, gh):
     a.account('register', 'aaron@example.com', 'passwort123')
     assert not a.visible('#acct'), a.text('#amsg')
     a.wait(2500)
-    assert list(fb.docs['u1']) == [a.entries()[0]] or set(fb.docs['u1']) >= set(a.entries()), fb.docs
+    assert len(sealed(fb)) == 2, fb.docs  # Eintrag und Einstellungen
     c = App(b, url, gh, fb=fb)
     assert c.visible('#acct') and c.pg.evaluate("document.querySelector('#aform').dataset.mode") == 'login'
     c.fill('#aemail', 'aaron@example.com'); c.fill('#apw', 'falsch'); c.click('#aform .btn'); c.wait(800)
@@ -543,7 +562,7 @@ def test_accounts_separate(b, url, gh):
     a.settings('konto'); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
     assert a.entries() == [], 'Einträge bleiben nach dem Abmelden auf dem Gerät'
     a.account('register', 'simon@example.com', 'passwort456'); a.wait(1500)
-    assert a.entries() == [] and set(fb.docs.get('u2', {})) <= {'settings'}, 'Einträge des ersten Kontos landen im zweiten'
+    assert a.entries() == [] and len(sealed(fb, 'u2')) <= 1, 'Einträge des ersten Kontos landen im zweiten'
     a.settings('konto'); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
     a.account('login', 'aaron@example.com', 'passwort123'); a.wait(1500)
     assert len(a.entries()) == 1, 'Eigene Einträge kommen nach erneuter Anmeldung nicht zurück'
@@ -581,7 +600,7 @@ def test_legacy_move(b, url, gh):
       localStorage.setItem('mood10.sync',JSON.stringify({repo:'mood-daten',token:tok,key:b64(await crypto.subtle.exportKey('raw',k))}));
     }""", TOKEN)
     a.account('register', 'aaron@example.com', 'passwort123'); a.wait(1500)
-    assert '2026-11-30' in a.entries() and '2026-11-30' in fb.docs['u1'], fb.docs
+    assert '2026-11-30' in a.entries() and len(sealed(fb)) == 2, fb.docs
     assert a.pg.evaluate("localStorage.getItem('mood10.sync')") is None
     return a
 
@@ -968,7 +987,8 @@ def test_logout_during_sync(b, url, gh):
     c.click('[data-act="back"]'); c.click('[data-page="konto"]'); c.click('[data-act="klogout"]'); c.click('[data-act="klogout"]'); c.wait(200)
     c.pg.evaluate("go()"); c.wait(1000)
     assert 'Nicht angemeldet' in c.text('.spage'), c.text('.spage')
-    assert any('Neugierig' in d['json'] for d in fb.docs['u1'].values()), 'Änderung ging beim Abmelden verloren'
+    c.account('login', 'aaron@example.com', 'passwort123')
+    assert 'Neugierig' in c.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).settings.emotions"), 'Änderung ging beim Abmelden verloren'
     return a, c
 
 
@@ -978,7 +998,7 @@ def test_sync_old_entry(b, url, gh):
     a = App(b, url, gh, fb=fb); a.skip_pin()
     a.pg.evaluate("localStorage.setItem('mood10.v1',JSON.stringify({entries:{'2026-01-05':{date:'2026-01-05',mood:6}}}))"); a.pg.reload(); a.wait(500)
     a.account('register', 'aaron@example.com', 'passwort123'); a.wait(500)
-    assert '2026-01-05' in fb.docs['u1'] and a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).dirty") == {}
+    assert len(sealed(fb)) == 2 and a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).dirty") == {}
     return a
 
 
@@ -994,10 +1014,108 @@ def test_sort_sync(b, url, gh):
     return a
 
 
+DATA = "JSON.parse(localStorage.getItem('mood10.v1'))"
+
+
+def plain_account(fb):
+    """Konto aus der Zeit vor der Verschlüsselung"""
+    fb.users['aaron@example.com'] = {'uid': 'u1', 'pw': 'passwort123'}
+    day = lambda d, note, u: {'json': json.dumps({'date': d, 'mood': 7, 'reasons': [], 'props': [], 'who': {}, 'note': note, 'updated': u}), 'updated': u, 'deleted': False, 'srv': fb.now()}
+    name = 'n-p-' + 'Lena'.lower().encode().hex()
+    fb.docs['u1'] = {'2026-03-01': day('2026-03-01', 'Sehr geheim', 5), '2026-03-02': day('2026-03-02', 'Auch geheim', 6),
+                     name: {'json': json.dumps({'name': 'Lena', 'updated': 5}), 'updated': 5, 'deleted': False, 'srv': fb.now()},
+                     '2026-03-03': {'json': '', 'updated': 9, 'deleted': True, 'srv': fb.now()}}
+
+
+def old_device(a, fb, entries, dirty):
+    """Gerät, das vor der Verschlüsselung angemeldet war: hat eine Sitzung, aber keinen Schlüssel"""
+    r = fb.login_result('u1', 'aaron@example.com')
+    a.pg.evaluate("""([s,d])=>{localStorage.setItem('mood10.session',JSON.stringify(s));localStorage.setItem('mood10.v1',JSON.stringify(d));localStorage.setItem('mood10.pinAsked','1')}""",
+                  [{'uid': 'u1', 'email': 'aaron@example.com', 'idToken': r['idToken'], 'refreshToken': r['refreshToken'], 'exp': 9e15},
+                   {'entries': entries, 'owner': 'u1', 'dirty': dirty, 'srv': '2027-01-01T00:00:00Z'}])
+    a.pg.reload(); a.wait(700)
+
+
+def test_encrypt_move(b, url, gh):
+    """Verschlüsselung: Klartext von früher wird umgestellt, zwei alte Geräte, nichts geht verloren"""
+    fb = FakeFirebase(); plain_account(fb)
+    e = lambda d, n, u: {'date': d, 'mood': 3, 'reasons': [], 'props': [], 'who': {}, 'emotions': [], 'note': n, 'updated': u}
+    a = App(b, url, gh, fb=fb)
+    old_device(a, fb, {'2026-03-01': e('2026-03-01', 'Neuer Stand', 50), '2026-03-03': e('2026-03-03', 'weg', 4)}, {'2026-03-01': True})
+    before = json.dumps(fb.docs)
+    assert a.visible('#acct') and a.pg.evaluate("document.querySelector('#aform').dataset.mode") == 'unlock'
+    a.click('[data-act="acskip"]'); a.click('[data-mood="9"]'); a.wait(3000)
+    assert json.dumps(fb.docs) == before, 'Ohne Schlüssel darf nichts hochgeladen werden'
+    a.settings('konto'); assert 'angehalten' in a.text('#syst'); a.click('[data-act="kunlock"]'); a.wait(100)
+    a.fill('#apw', 'passwort123'); a.click('#aform .btn'); a.wait(2500)
+    assert a.pg.locator('#acode').count(); a.pg.reload(); a.wait(700)   # vor dem Bestätigen geschlossen: Code kommt wieder
+    assert re.fullmatch('([0-9A-Z]{4}-){4}[0-9A-Z]{4}', a.save_code() or '')
+    assert len(sealed(fb)) == 6, fb.docs   # 4 Tage (einer gelöscht), Person, Einstellungen
+    online = json.dumps(fb.docs)
+    for x in ('geheim', 'Neuer Stand', '2026-03', 'Lena', 'lena'.encode().hex(), 'mood"', 'Gym', 'passwort123'): assert x not in online, x
+    raw = a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.key')).raw"); assert raw and raw not in online
+    d = a.pg.evaluate(DATA)
+    assert d['entries']['2026-03-01']['note'] == 'Neuer Stand' and '2026-03-02' in d['entries'] and '2026-03-03' not in d['entries'] and d['dirty'] == {}, d
+    # Zweites altes Gerät mit einer eigenen Änderung, und eine alte App-Version lädt noch Klartext hoch
+    fb.docs['u1']['2026-03-04'] = {'json': json.dumps(e('2026-03-04', 'Nachzügler', 60)), 'updated': 60, 'deleted': False, 'srv': fb.now()}
+    c = App(b, url, gh, fb=fb); old_device(c, fb, {'2026-03-05': e('2026-03-05', 'Nur hier', 70)}, {'2026-03-05': True})
+    c.fill('#apw', 'passwort123'); c.click('#aform .btn'); c.wait(2500); assert c.save_code() is None
+    a.resume()
+    assert len(sealed(fb)) == 8 and a.entries() == c.entries() and {'2026-03-04', '2026-03-05'} <= set(a.entries()), (a.entries(), c.entries())
+    return a, c
+
+
+def test_encrypt_interrupted(b, url, gh):
+    """Umstellung bricht vor dem Löschen des Klartexts ab: Der nächste Durchgang holt es nach"""
+    fb = FakeFirebase(); plain_account(fb); a = App(b, url, gh, fb=fb)
+    a.pg.evaluate("""(()=>{const f=window.fetch;window.fetch=(u,o)=>window.kaputt!==0&&String(o?.body).includes('"delete"')?Promise.reject(new Error('x')):f(u,o)})()""")
+    a.account('login', 'aaron@example.com', 'passwort123'); a.skip_pin()
+    assert '2026-03-01' in fb.docs['u1'] and 'schluessel' in fb.docs['u1']
+    a.pg.evaluate("window.kaputt=0"); a.resume()
+    assert len(sealed(fb)) == 5 and len(a.entries()) == 2, fb.docs
+    return a
+
+
+def test_code(b, url, gh):
+    """Ersatzcode: nach Zurücksetzen per E-Mail, neuer Code, Neuanfang ohne Code, Passwort ändern"""
+    fb = FakeFirebase(); user = lambda: fb.users['aaron@example.com']
+    a = App(b, url, gh, fb=fb); a.skip_pin(); a.click('[data-mood="8"]'); a.wait(700)
+    a.settings('konto'); a.click('[data-act="kreg"]'); a.wait(200)
+    a.fill('#aemail', 'aaron@example.com'); a.fill('#apw', 'passwort123'); a.fill('#apw2', 'passwort123'); a.click('#aform .btn'); a.wait(1500)
+    first = a.save_code(); assert first and a.pg.evaluate("localStorage.getItem('mood10.code')") is None
+    a.click('[data-act="kcode"]'); a.wait(600); code = a.save_code(); assert code and code != first
+    a.click('[data-act="kchpw"]'); a.fill('#kpw', 'passwort123'); a.fill('#kpw1', 'passwort-neu'); a.fill('#kpw2', 'passwort-neu'); a.click('#kform .btn'); a.wait(2000)
+    assert user()['pw'] == 'passwort-neu' and len(json.loads(fb.docs['u1']['schluessel']['json'])['pw']) == 1
+    # Zurückgesetzt: neues Gerät braucht den Code, der ersetzte gilt nicht mehr
+    user()['pw'] = 'per-mail-1'
+    c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'per-mail-1')
+    assert 'Ersatzcode eingeben' in c.text('#acct') and c.pg.evaluate("localStorage.getItem('mood10.session')") is None
+    c.fill('#acodein', first); c.click('#aform .btn'); c.wait(1500); assert c.text('#amsg') == 'Der Ersatzcode stimmt nicht.'
+    c.fill('#acodein', code.lower().replace('-', ' ')); c.click('#aform .btn'); c.wait(2000); c.skip_pin()
+    assert not c.visible('#acct') and c.entries() == a.entries() != []
+    # Nochmal zurückgesetzt: Ein Gerät, das den Schlüssel noch hat, braucht keinen Code
+    user()['pw'] = 'per-mail-2'; fb.tokens.clear(); a.resume()
+    a.click('[data-act="back"]'); a.click('[data-page="konto"]'); a.click('[data-act="krelogin"]'); a.wait(200); a.fill('#apw', 'per-mail-2'); a.click('#aform .btn'); a.wait(2000)
+    assert not a.visible('#acct') and 'Synchronisiert' in a.text('#syst'), a.text('#syst')
+    # Code verloren: neu anfangen. Das andere Gerät hat die Einträge noch und bringt sie zurück
+    user()['pw'] = 'per-mail-3'
+    d = App(b, url, gh, fb=fb); d.account('login', 'aaron@example.com', 'per-mail-3')
+    d.click('[data-act="acover"]'); assert 'Wirklich' in d.text('[data-act="acover"]') and len(sealed(fb)) == 2
+    d.click('[data-act="acover"]'); d.wait(2000); assert d.save_code() and d.entries() == [] and len(sealed(fb)) == 1; d.skip_pin()
+    a.resume(); assert 'angehalten' in a.text('#syst') and len(a.entries()) == 1, a.text('#syst')
+    a.click('[data-act="back"]'); a.click('[data-page="konto"]'); a.click('[data-act="kunlock"]'); a.wait(100); a.fill('#apw', 'per-mail-3'); a.click('#aform .btn'); a.wait(2000)
+    d.resume(); assert d.entries() == a.entries() != []
+    # Abmelden nimmt auch den Schlüssel vom Gerät
+    a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
+    assert a.pg.evaluate("localStorage.getItem('mood10.key')") is None and a.entries() == []
+    return a, c, d
+
+
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
-         'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync}
+         'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync,
+         'encrypt': test_encrypt_move, 'interrupted': test_encrypt_interrupted, 'code': test_code}
 
 if __name__ == '__main__':
     url = start_server()

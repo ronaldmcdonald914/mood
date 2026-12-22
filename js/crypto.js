@@ -1,9 +1,10 @@
 // Kryptografie-Helfer: PIN-Hash und Entschlüsseln des alten GitHub-Speichers (Umzug).
+// Die Verschlüsselung der Online-Einträge steht in vault.js.
 
 const enc8 = new TextEncoder(), dec8 = new TextDecoder();
 
-const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
-const ub64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+export const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+export const ub64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 export const b64ToText = (t) => dec8.decode(ub64(t));
 export const randomB64 = (n) => b64(crypto.getRandomValues(new Uint8Array(n)));
 

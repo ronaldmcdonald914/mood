@@ -27,17 +27,20 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - Reihenfolge nur in den Einstellungen änderbar: Kategorien 0,4 s halten, Eigenschaften 0,15 s. Nicht zwischen Kategorien ziehen.
 - Standardlisten sind allgemein gehalten, zum Teilen mit Freunden. Sie gelten nur für neue Nutzer, angepasste Listen bleiben.
 
+**Konto**
+- Online-Einträge sind verschlüsselt, auch Datum und Namen. Geöffnet wird mit dem Passwort, bei vergessenem Passwort mit einem Ersatzcode. Kein zweites Passwort. Details in der README.
+
 ## Offen
 
 - Tagebuch zeigt nur die neuesten 400 Tage (`MAX_SHOWN` in `journal.js`), ältere findet nur die Suche. Ändern?
 - Moment, der auf „Heute“ an einem vergangenen Tag geschrieben wird, bekommt die jetzige Uhrzeit und steht deshalb immer ganz unten. So lassen?
-- Einträge verschlüsseln, damit der Besitzer der Datenbank sie nicht lesen kann. Bräuchte einen Ersatzschlüssel für vergessene Passwörter. Bis dahin Freunden vor dem Teilen Bescheid sagen.
 - In der Firebase-Konsole prüfen, ob die Zugriffsregeln aus der README wirklich eingetragen sind.
 - App Store, später: Capacitor (ein Code für iPhone und Android) oder Swift mit iCloud (nur Apple). Noch nicht entschieden. Zuerst die Web-App mit Freunden testen.
 
 ## Am iPhone oder iPad zu prüfen
 
 Hier gibt es nur Chromium, kein Safari. Rückmeldung steht noch aus zu:
+- Verschlüsselung: auf jedem Gerät einmal Passwort eingeben, Ersatzcode sichern. Danach in der Firebase-Konsole nachsehen: nur noch `e-…` und `schluessel`?
 - Energie-Balken: hängt das Ziehen noch?
 - Seite „Über den Tag“: Wegwischen (in Safari auch ganz vom linken Rand) und Ansicht mit offener Tastatur
 - Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste?

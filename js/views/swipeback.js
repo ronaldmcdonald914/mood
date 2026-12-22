@@ -1,8 +1,8 @@
 // Von links nach rechts wischen geht zurück, wie bei Apple: Die Seite folgt dem Finger, darunter liegt schon "Heute".
 // Die echte Seite wandert dafür in ein Blatt über der App. Beim Abbrechen kommt sie unverändert zurück.
 
-import { calm, speed, trail } from '../gesture.js?v=20261222-25';
-import { $ } from '../util.js?v=20261222-25';
+import { calm, speed, trail } from '../gesture.js?v=20261222-26';
+import { $ } from '../util.js?v=20261222-26';
 
 const START = 10; // ab so viel Weg nach rechts (px) geht es los
 const EDGE = 24;  // Rand, an dem Safari sonst selbst zur vorherigen Webseite wischt
@@ -41,7 +41,7 @@ function start(e) {
   if (g?.sheet) return;
   g = null;
   const t = e.touches[0];
-  if (e.touches.length > 1 || !cfg.ok() || e.target.closest('.twcol,.twback') || e.target === document.activeElement && e.target.matches('textarea')) return;
+  if (e.touches.length > 1 || !cfg.ok() || e.target.closest('.twcol,.twback,.femos') || e.target === document.activeElement && e.target.matches('textarea')) return;
   g = { id: t.identifier, t: e.target, x: t.clientX, y0: t.clientY, dx: 0, pts: [] };
   // Im Browser-Tab nicht zur vorherigen Webseite wischen lassen; Knöpfe am Rand bleiben tippbar
   if (t.clientX < EDGE && e.cancelable && !e.target.closest('button') && !matchMedia('(display-mode:standalone)').matches) e.preventDefault();

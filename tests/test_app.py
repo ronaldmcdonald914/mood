@@ -407,6 +407,38 @@ def test_moments_detail(b, url, gh):
     return a, c
 
 
+def test_feel(b, url, gh):
+    """Moment mit Bewertung und Gefühlen: freiwillig, nur auf der Detailseite, ändern, Tagebuch, Backup, anderes Gerät"""
+    fb = FakeFirebase(); a = App(b, url, gh, fb=fb); a.account('register', 'aaron@example.com', 'passwort123'); a.skip_pin(); ev = a.pg.evaluate
+    notes = lambda x=a: [[n['text'], n.get('mood'), n.get('emotions')] for n in x.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).notes).sort((a,b)=>a.t-b.t)")]
+    pick = lambda: ev("[...document.querySelectorAll('.mfeel .on')].map(x=>x.textContent)")
+    assert not a.pg.locator('.mfeel').count(); a.click('[data-act="moments"]'); assert not a.pg.locator('.fnums').count()
+    a.fill('#mdtext', 'Ohne'); a.click('#mdform .send'); assert notes() == [['Ohne', None, None]], notes()
+    a.fill('#mdtext', 'Mit'); a.click('.ftog'); a.click('[data-mmood="4"]'); a.click('[data-mmood="8"]'); a.click('[data-memo="Ruhig"]'); a.click('[data-memo="Dankbar"]')
+    assert pick() == ['8', 'Ruhig', 'Dankbar'] and a.text('.ftog') == '8 · Ruhig, Dankbar' and a.pg.input_value('#mdtext') == 'Mit', pick()
+    fits = lambda: ev("(q=>document.documentElement.scrollHeight<=innerHeight&&q('.mfeel').bottom<=q('nav').top&&q('.composer').bottom<=q('.mfeel').top+1)(s=>document.querySelector(s).getBoundingClientRect())")
+    assert fits(); a.click('.day .line'); assert pick() == [] and not a.pg.locator('.fnums').count(); a.click('[data-mact="cancel"]')
+    assert pick() == ['8', 'Ruhig', 'Dankbar'], 'Auswahl des neuen Moments weg'
+    a.click('[data-mact="back"]'); a.click('[data-act="moments"]'); assert pick() == ['8', 'Ruhig', 'Dankbar'], 'Auswahl nach Zurück weg'
+    a.click('#mdform .send'); assert notes()[1] == ['Mit', 8, ['Ruhig', 'Dankbar']] and pick() == [], (notes(), pick())
+    assert ev("[...document.querySelectorAll('.day .feel')].map(x=>x.textContent)") == ['8 · Ruhig, Dankbar']
+    # Ändern: Bewertung wegnehmen, Gefühl dazu; nur den Text ändern lässt den Rest stehen
+    a.click('.day .line:nth-child(2)'); assert pick() == ['8', 'Ruhig', 'Dankbar'] and fits()
+    a.click('[data-mmood="8"]'); a.click('[data-memo="Ruhig"]'); a.click('[data-memo="Stolz"]'); a.click('#mdform .send'); assert notes()[1] == ['Mit', None, ['Dankbar', 'Stolz']], notes()
+    a.click('.day .line:nth-child(2)'); a.fill('#mdtext', 'Mit neu'); a.click('[data-mmood="3"]'); a.click('#mdform .send'); assert notes()[1] == ['Mit neu', 3, ['Dankbar', 'Stolz']], notes()
+    a.pg.set_viewport_size({'width': 375, 'height': 620}); a.click('.day .line:nth-child(2)'); a.wait(100); assert fits(), 'Kleines Handy'
+    a.click('[data-mact="cancel"]'); a.pg.set_viewport_size({'width': 390, 'height': 844})
+    # "Heute" bleibt, wie es war. Tagebuch zeigt es im offenen Blatt, auf den Linien, und findet es
+    a.click('[data-mact="back"]'); assert not a.pg.locator('.feel,.mfeel').count(); a.click('nav [data-tab="tagebuch"]'); a.fill('#q', 'stolz'); a.wait(150)
+    assert '3 · Dankbar, Stolz' in a.text('#jlist .jt'); h = ev("[...document.querySelectorAll('#jlist .jt>span')].map(x=>x.getBoundingClientRect().height%30)"); assert all(min(x, 30 - x) < .05 for x in h), h
+    a.settings('daten')
+    with a.pg.expect_download() as dl: a.click('[data-act="backup"]')
+    path = dl.value.path(); a.wait(2500)
+    c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin(); assert notes(c) == notes(), notes(c)
+    d = App(b, url, gh); d.skip_pin(); d.settings('daten'); d.pg.set_input_files('#file', path); d.wait(500); assert notes(d) == notes(), notes(d)
+    return a, c, d
+
+
 def test_people_kept(b, url, gh):
     """Personen bleiben nach dem Abwählen, auf anderen Geräten und bis man sie entfernt"""
     fb = FakeFirebase()
@@ -1136,7 +1168,7 @@ def test_encrypt_password(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'diary': test_diary, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'feel': test_feel, 'backup': test_backup, 'notebook': test_notebook, 'diary': test_diary, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
          'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync,
          'encrypt': test_encrypt_move, 'interrupted': test_encrypt_interrupted, 'encpw': test_encrypt_password}
 

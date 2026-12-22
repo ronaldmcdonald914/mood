@@ -16,6 +16,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - „Über den Tag“: Papierschnipsel an einer Zeitleiste mit Punkten. Auf „Heute“ höchstens drei sichtbar, ältere durch Scrollen.
   Ohne Momente nur ein Schnipsel ohne Punkt und Uhrzeit.
 - Detailseite „Über den Tag“: gleiches Schreibblatt plus Uhrzeit, Liste füllt die Seite und nur sie scrollt, nach rechts wegwischen geht zurück.
+- Momente können eine Bewertung und Gefühle haben, freiwillig und nur auf der Detailseite. „Heute“ zeigt davon nichts, das Tagebuch im aufgeklappten Blatt schon. In Statistik und Kalender zählen sie nicht.
 - Eigener Schreibstrich in der Handschrift, er muss immer zu sehen sein.
 - „Mit wem?“ als eigenes kleines Fenster mit Namen. Tippen daneben schließt nur das Fenster.
 - Ein nicht abgeschickter Moment bleibt beim Neuzeichnen und beim Blättern zu einem anderen Tag im Feld stehen.

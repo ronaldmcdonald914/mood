@@ -10,7 +10,7 @@
 // Sein Feld json: { v: 1, kid, iv, ct }, darin verschlüsselt { k: Schlüssel, u: updated, d: gelöscht, x: Inhalt }.
 // Die offenen Felder updated und deleted bleiben 0 und false. Alte App-Versionen überspringen solche Dokumente.
 
-import { b64, ub64 } from './crypto.js?v=20261222-25';
+import { b64, ub64 } from './crypto.js?v=20261222-26';
 
 export const KEY_ID = 'schluessel';
 export const isSealed = (id) => id.startsWith('e-');

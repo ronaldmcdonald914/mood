@@ -233,8 +233,24 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 .day #moments:has(.line+.line){min-height:110px}
 .twbtn{width:calc(var(--dot) - 4px);border-radius:12px;height:44px;margin:-6px 0 -10px;padding:0;border:0;background:none;font:18px/44px Caveat,cursive;color:var(--ink);text-align:start;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
 .medit{margin-top:14px}
+/* Bewertung und Gefühle zum Moment (js/views/feel.js) */
+.mfeel{flex:none;margin:2px 8px 0;font:15px/1.4 Figtree,sans-serif}
+.ftog{display:flex;align-items:center;gap:8px;max-width:100%;min-height:44px;color:var(--mut)}
+.ftog svg{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ftog span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fnums{display:flex;gap:4px;margin:2px 0 10px}
+.fnums button{flex:1;min-width:0;height:40px;border-radius:10px;background:color-mix(in srgb,var(--c) 22%,transparent)}
+.fnums .on{background:var(--c);color:var(--t);font-weight:600}
+.femos{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.femos::-webkit-scrollbar{display:none}
+.femos .chip{flex:none}
+.feel{font:14px/var(--ln) Figtree,sans-serif;color:var(--mut)}
+.feel i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%}
+.scrap:has(.feel){flex-wrap:wrap}
+.scrap .feel{flex:0 0 100%;box-sizing:border-box;padding:0 14px}
+.jt .feel{display:block}
 .mhint{margin:14px 0 0}
-.snips:has(#moments:empty)+.mhint{display:none}
+.snips:has(#moments:empty,.fnums)+.mhint{display:none}
 /* Seite, die nach rechts weggewischt wird (js/views/swipeback.js) */
 .back{touch-action:pan-y pinch-zoom}
 .sheet{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);box-shadow:-6px 0 28px #3a2e2538;will-change:transform}

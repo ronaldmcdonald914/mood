@@ -42,6 +42,7 @@ js/
     swipeback.js       „Über den Tag“ nach rechts wegwischen
     ruler.js           Lineal zum Bewerten
     caret.js           Eigener Schreibstrich, der nicht in die Handschrift schneidet
+    feel.js            Bewertung und Gefühle zu einem Moment (freiwillig)
     moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern
     timewheel.js       Eigenes Zeitrad (Stunde, Minute) als Karte
     people.js          Karte „Mit wem?“ mit der Namensliste
@@ -63,7 +64,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 ```js
 {
   entries:  { "2026-12-20": { date, mood, reasons[], props[], who{}, energy, sleep, emotions[], highlight, note, updated } },
-  notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Schnipsel an der Zeitleiste, im Tagebuch im aufgeklappten Blatt)
+  notes:    { "n-…": { id, date, t, text, updated, mood?, emotions[]? } },  // Momente über den Tag (Schnipsel an der Zeitleiste, im Tagebuch im aufgeklappten Blatt)
   people:   { "n-p-…": { name, updated } },             // gemerkte Personen für „mit wem?“ (entfernte stehen in deleted)
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage, Momente, Personen (für die Synchronisierung)
   settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[] },

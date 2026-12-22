@@ -18,11 +18,11 @@
 // Eintrag: { date, mood 1–10, reasons[], props[], who{Eigenschaft: 'Namen'},
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
 //          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
-// Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
+// Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }, freiwillig dazu mood 1–10 und emotions[]
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-25';
-import { copy, local, splitNames, stable, today } from './util.js?v=20261222-25';
-import { hooks } from './hooks.js?v=20261222-25';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-26';
+import { copy, local, splitNames, stable, today } from './util.js?v=20261222-26';
+import { hooks } from './hooks.js?v=20261222-26';
 
 const empty = () => ({ entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null });
 export const S = empty();
@@ -100,9 +100,9 @@ export function putDraft(date, e) { // e = null: Entwurf entfernen
 
 // ---------- Momente (Notizen über den Tag) ----------
 // t = Zeitpunkt des Moments, beim Nachtragen früher als jetzt
-export function addNote(date, text, t = Date.now()) {
+export function addNote(date, text, t = Date.now(), more = {}) { // more: mood, emotions (freiwillig)
   const now = Date.now(), id = 'n-' + now.toString(36) + Math.random().toString(36).slice(2, 6);
-  S.notes[id] = { id, date, t, text, updated: now };
+  S.notes[id] = { id, date, t, text, ...more, updated: now };
   S.dirty[id] = true;
   save();
   return id;
@@ -188,6 +188,9 @@ export function importBackup(text) {
   for (const x of Array.isArray(j.notes) ? j.notes : []) {
     if (!x || !/^n-[\w]+$/.test(x.id) || !/^\d{4}-\d\d-\d\d$/.test(x.date) || !x.text) continue;
     S.notes[x.id] = { id: x.id, date: x.date, t: +x.t || now, text: String(x.text), updated: now };
+    const m = Math.round(+x.mood), emo = arr(x.emotions);
+    if (m >= 1 && m <= 10) S.notes[x.id].mood = m;
+    if (emo.length) S.notes[x.id].emotions = emo;
     delete S.deleted[x.id]; S.dirty[x.id] = true;
   }
   const names = [...(Array.isArray(j.people) ? j.people : []), ...(list || []).flatMap((x) => S.entries[x?.date] ? Object.values(S.entries[x.date].who || {}) : [])];

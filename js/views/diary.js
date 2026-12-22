@@ -2,9 +2,9 @@
 // Zeitleiste. Antippen klappt das Blatt ganz auf (.open), nach dem Schreiben klappt es wieder zu.
 // Beim Schreiben scrollt die Seite mit, damit die Zeile mit dem Schreibstrich nie hinter der Tastatur verschwindet.
 
-import { caretY } from './caret.js?v=20261222-21';
-import { edges } from './momentlist.js?v=20261222-21';
-import { $ } from '../util.js?v=20261222-21';
+import { caretY } from './caret.js?v=20261222-22';
+import { edges } from './momentlist.js?v=20261222-22';
+import { $ } from '../util.js?v=20261222-22';
 
 const LINE = 34;
 let watcher = null, timer = null, pressed = false;

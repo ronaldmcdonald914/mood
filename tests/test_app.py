@@ -616,7 +616,11 @@ def test_moments(b, url, gh):
     a.click('nav [data-tab="tagebuch"]'); a.wait(200)
     # Momente erst im aufgeklappten Blatt
     assert 'Noch nicht bewertet · 2 Momente' in a.text('#jlist') and not a.pg.locator('#jlist .jt').count()
-    a.click('#jlist .jb'); assert a.pg.locator('#jlist .jt time').count() == 2; a.click('#jlist .jb')
+    a.click('#jlist .jb'); assert a.pg.locator('#jlist .jt time').count() == 2
+    # Jede Zeile genau so hoch wie der Linienabstand, sonst wandert die Schrift nach unten über die Linien
+    off = a.pg.evaluate("[...document.querySelectorAll('#jlist .jt>span')].map(x=>x.getBoundingClientRect().height%30)")
+    assert all(min(h, 30 - h) < .05 for h in off), off
+    a.click('#jlist .jb')
     a.fill('#q', 'klausur'); a.wait(150)
     assert a.pg.evaluate("document.querySelectorAll('#jlist .jday').length") == 1
     assert 'geschafft' in a.text('#jlist .jt'), 'Treffer in einem Moment muss zu sehen sein'

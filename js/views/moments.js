@@ -3,15 +3,15 @@
 // füllt aber die ganze Seite und scrollt erst, wenn der Platz voll ist (js/views/momentlist.js).
 // Das Schreibblatt unten hat zusätzlich eine Uhrzeit und dient auch zum Ändern.
 
-import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-21';
-import { loadDraft, ui } from '../draft.js?v=20261222-21';
-import { hooks } from '../hooks.js?v=20261222-21';
-import { ICON_PREV, ICON_SEND } from './icons.js?v=20261222-21';
-import { atEnd, mountMoments } from './momentlist.js?v=20261222-21';
-import { grow, setGrow, time } from './today.js?v=20261222-21';
-import { paper, snippet } from './torn.js?v=20261222-21';
-import { timeField } from './timewheel.js?v=20261222-21';
-import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-21';
+import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-22';
+import { loadDraft, ui } from '../draft.js?v=20261222-22';
+import { hooks } from '../hooks.js?v=20261222-22';
+import { ICON_PREV, ICON_SEND } from './icons.js?v=20261222-22';
+import { atEnd, mountMoments } from './momentlist.js?v=20261222-22';
+import { grow, setGrow, time } from './today.js?v=20261222-22';
+import { paper, snippet } from './torn.js?v=20261222-22';
+import { timeField } from './timewheel.js?v=20261222-22';
+import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-22';
 
 const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 let edit = null;       // id des Moments, der gerade geändert wird

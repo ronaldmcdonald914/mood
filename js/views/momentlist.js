@@ -1,7 +1,7 @@
 // Momente auf "Heute": höchstens die letzten drei Schnipsel sind zu sehen, frühere durch Scrollen in der Zeitleiste.
 // Schnipsel sind verschieden hoch, darum wird die Höhe gemessen statt fest vorgegeben.
 
-import { $ } from '../util.js?v=20261222-3';
+import { $ } from '../util.js?v=20261222-4';
 
 const MAX = 3, PEEK = 20; // PEEK: so viel lugt vom nächsten älteren hervor (px), damit man sieht, dass da noch was ist
 let watcher = null;

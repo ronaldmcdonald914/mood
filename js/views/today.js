@@ -1,13 +1,14 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { ENERGY_LABELS, tier } from '../config.js?v=20261222-3';
-import { S, notesOf } from '../store.js?v=20261222-3';
-import { ui } from '../draft.js?v=20261222-3';
-import { asksWho, chipText } from './people.js?v=20261222-3';
-import { moodColor } from '../scale.js?v=20261222-3';
-import { renderRuler } from './ruler.js?v=20261222-3';
-import { paper, snippet } from './torn.js?v=20261222-3';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261222-3';
+import { tier } from '../config.js?v=20261222-4';
+import { renderPower } from './power.js?v=20261222-4';
+import { S, notesOf } from '../store.js?v=20261222-4';
+import { ui } from '../draft.js?v=20261222-4';
+import { asksWho, chipText } from './people.js?v=20261222-4';
+import { moodColor } from '../scale.js?v=20261222-4';
+import { renderRuler } from './ruler.js?v=20261222-4';
+import { paper, snippet } from './torn.js?v=20261222-4';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261222-4';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -46,7 +47,6 @@ export function renderToday() {
   const d = ui.draft, k = ui.date, t = today();
   const label = k === t ? 'Heute' : k === addDays(t, -1) ? 'Gestern' : '';
   const props = S.settings.props.map((c) => c.items.length ? `<div class="cat">${esc(c.name)}</div><div class="chips">${propChips(c.items, d)}</div>` : '').join('');
-  const energy = [1, 2, 3, 4, 5].map((e) => `<button class="${e <= d.energy ? 'on' : ''}" style="--e:var(--e${e})" data-energy="${e}" aria-label="Energie ${e}: ${ENERGY_LABELS[e]}" aria-pressed="${d.energy === e}"></button>`).join('');
 
   return `<div class="dnav"><button class="ib" data-act="prev" aria-label="Vorheriger Tag">${ICON_PREV}</button>
   <div><div class="dlab">${label}</div><h1>${fLong(k)}</h1></div>
@@ -59,7 +59,7 @@ export function renderToday() {
   ${renderRuler()}
   <div id="why">${renderWhy()}</div>
   <div class="blk"><h2>Eigenschaften des Tages</h2>${props}</div>
-  <div class="blk"><h2>Energie <span>${d.energy ? ENERGY_LABELS[d.energy] : ''}</span></h2><div class="power">${energy}</div><div class="ends" aria-hidden="true"><span>${ENERGY_LABELS[1]}</span><span>${ENERGY_LABELS[5]}</span></div></div>
+  ${renderPower()}
   <div class="blk"><h2>Schlaf <span>${d.sleep == null ? 'nicht eingetragen' : ''}</span></h2><div class="step"><button class="ib" data-act="sl-" aria-label="Weniger Schlaf"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><output>${d.sleep == null ? '–' : hours(d.sleep)}</output><button class="ib" data-act="sl+" aria-label="Mehr Schlaf"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div></div>
   <div class="blk"><h2>Gefühle</h2><div class="chips">${chips(S.settings.emotions, d.emotions, 'emo')}</div></div>
   <div class="foot"><span id="st">${esc(ui.status)}</span>${S.entries[k] ? `<button class="del" data-act="del">${ui.delArm ? 'Wirklich löschen?' : 'Eintrag löschen'}</button>` : ''}</div>`;

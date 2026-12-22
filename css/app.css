@@ -196,8 +196,9 @@ body.locked #who,body.locked #whoback{display:none}
 #who button:focus-visible{outline-offset:-3px;border-radius:12px}
 /* Energie: flache Balken, die Tippfläche ist 44px hoch und lückenlos */
 .power{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:-16px -3px -8px}
+.power,.power button{touch-action:pan-y pinch-zoom}
 .power button{height:44px;padding:0 3px;background:none;border-radius:8px}
-.power button::before{content:"";display:block;height:12px;border-radius:4px;background:var(--soft)}
+.power button::before{content:"";display:block;height:12px;border-radius:4px;background:var(--soft);transition:background-color .15s}
 .power button.on::before{background:var(--e)}
 .power button:focus-visible{outline-offset:-6px}
 .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);pointer-events:none}

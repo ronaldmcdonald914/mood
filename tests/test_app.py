@@ -750,6 +750,24 @@ def test_energy(b, url, gh):
     a.click('[data-energy="2"]'); a.wait(700); a.pg.reload(); a.wait(400); assert on() == 2 and word() == 'Müde'
     gap = ev("(b=>parseFloat(getComputedStyle(b[0],'::before').width)/b[0].parentNode.clientWidth)(document.querySelectorAll('.power button'))"); assert gap > .175, 'Lücken zu breit'
     a.click('[data-energy="2"]'); a.wait(100); assert on() == 0 and word() == ''
+    # Darüberziehen: füllt sich mit, gespeichert wird beim Loslassen, der Klick danach zählt nicht
+    ev("document.querySelector('.power').scrollIntoView({block:'center'})")
+    r = a.pg.locator('.power').bounding_box(); X = lambda i: r['x'] + r['width'] * (i - .5) / 5; y = r['y'] + 22
+    saved = lambda: ev("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries)[0].energy")
+    a.pg.mouse.move(X(1), y); a.pg.mouse.down(); a.pg.mouse.move(X(4), y, steps=8); assert on() == 4 and word() == 'Fit'
+    a.pg.mouse.move(X(3), y - 60, steps=4); assert on() == 3, 'Finger neben dem Balken'
+    a.pg.mouse.move(X(5) + 200, y, steps=4); assert on() == 5; a.pg.mouse.move(X(2), y, steps=4); a.pg.mouse.up(); a.wait(700); assert on() == 2 and saved() == 2
+    a.pg.mouse.move(X(2) - 15, y); a.pg.mouse.down(); a.pg.mouse.move(X(2) + 15, y, steps=4); a.pg.mouse.up(); a.wait(50); assert on() == 2, 'Ziehen auf derselben Stufe löscht'
+    a.click('[data-energy="2"]'); assert on() == 0, 'Tippen nach dem Ziehen geht nicht'
+    # Echte Berührung: quer wählt, hoch und runter scrollt nur die Seite
+    cdp = a.pg.context.new_cdp_session(a.pg)
+    def swipe(x1, y1, x2, y2):
+        t = lambda k, x=0, y=0: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k == 'touchEnd' else [{'x': x, 'y': y}]})
+        t('touchStart', x1, y1)
+        for i in range(1, 11): t('touchMove', x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10); a.wait(16)
+        t('touchEnd'); a.wait(300)
+    top = ev("scrollY"); swipe(X(1), y, X(4), y + 12); assert on() == 4 and ev("scrollY") == top, (on(), ev("scrollY"), top)
+    swipe(X(2), y, X(2) + 3, y + 150); assert on() == 4 and ev("scrollY") < top - 50, 'Scrollen über den Balken geht nicht'
     # Die Balken der Statistik heißen .bars und bleiben untereinander
     a.click('nav [data-tab="statistik"]'); a.wait(200)
     assert set(ev("[...document.querySelectorAll('.bars')].map(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)")) == {1}

@@ -1,18 +1,25 @@
 // Tagebucheintrag auf "Heute": Das Blatt füllt genau den Bildschirm bis zur Navigation. Längerer Text ist
 // zugeklappt durch Scrollen zu sehen, wie bei der Zeitleiste. Antippen klappt ganz auf (.open), nach dem Schreiben wieder zu.
 
-import { edges } from './momentlist.js?v=20261222-23';
-import { $ } from '../util.js?v=20261222-23';
+import { edges } from './momentlist.js?v=20261222-24';
+import { $ } from '../util.js?v=20261222-24';
 
 const LINE = 34, GAP = 28; // GAP: Rand des Blatts unten und etwas Luft bis zur Navigation
 let watcher = null, timer = null, pressed = false;
 const box = () => $('#nt')?.parentElement;
 const isDiary = (t) => t.id === 'nt';
 
+// Höhe des Bildschirms. Kleine Änderungen zählen nicht: In Safari kommt und geht beim Scrollen die Adressleiste
+let seen = [0, 0];
+function screenHeight() {
+  const { clientWidth: w, clientHeight: h } = document.documentElement;
+  if (w !== seen[0] || Math.abs(h - seen[1]) > 120) seen = [w, h];
+  return seen[1];
+}
 function fit(m) {
   if (m.classList.contains('open') || !m.clientHeight) return; // clientHeight 0: verdeckt (PIN-Sperre)
-  // Platz, den alles andere auf dem Bildschirm braucht. Die Höhe rechnet css/app.css daraus
-  m.style.setProperty('--rest', Math.ceil(m.getBoundingClientRect().top + scrollY + $('nav').offsetHeight + GAP) + 'px');
+  const rest = m.getBoundingClientRect().top + scrollY + $('nav').offsetHeight + GAP; // braucht alles andere auf dem Bildschirm
+  m.style.setProperty('--blatt', Math.max(5, Math.floor((screenHeight() - rest) / LINE)) * LINE + 'px'); // ganze Zeilen
   const was = m.classList.contains('many'), many = m.scrollHeight > m.clientHeight + 1;
   m.classList.toggle('many', many);
   if (!many) { m.classList.remove('up', 'down'); return; }
@@ -28,6 +35,8 @@ export function mountDiary() {
   watcher = new ResizeObserver(() => fit(m)); // Handy gedreht, Schrift geladen, entsperrt
   watcher.observe(m); watcher.observe(m.firstElementChild);
 }
+
+addEventListener('resize', () => { const m = box(); if (m) fit(m); });
 
 // Aufklappen: Die angetippte Zeile bleibt unter dem Finger
 function open(m) {

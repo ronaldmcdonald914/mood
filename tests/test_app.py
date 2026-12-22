@@ -735,6 +735,8 @@ def test_diary(b, url, gh):
     a.pg.set_viewport_size({'width': 390, 'height': 660}); a.wait(100); assert 5 < st()[0] < n and 0 < gap() < 50, (st(), gap())
     a.pg.set_viewport_size({'width': 700, 'height': 340}); a.wait(100); assert st()[0] == 5, st()       # quer: wenigstens fünf Zeilen
     a.pg.set_viewport_size({'width': 390, 'height': 844}); a.wait(100); assert st() == [n, ''], st()
+    a.settings('pin'); a.click('[data-act="pinset"]'); a.pin('1234'); a.pin('1234'); a.pg.reload(); a.wait(400); a.pin('1234'); a.wait(200)
+    assert st() == [n, ''] and 0 < gap() < 50, ('nach dem Entsperren', st(), gap())
     a.fill('#nt', '\n'.join(f'Zeile {i}' for i in range(1, 41))); assert st() == [41, 'open'], st()
     # Tipp auf einen Knopf darunter trifft und lässt ihn an seinem Platz, das Blatt klappt zu und zeigt das Ende
     chip = '[data-prop="Gelesen"]'; ev("s=>document.querySelector(s).scrollIntoView({block:'center'})", chip); a.wait(100)
@@ -742,7 +744,7 @@ def test_diary(b, url, gh):
     a.pg.mouse.up(); a.wait(500); assert a.pg.locator(chip + '.on').count() == 1 and st() == [n, 'many up'], st()
     assert abs(a.pg.locator(chip).bounding_box()['y'] - y['y']) < 2, 'Seite springt'
     # Zu: scrollen wie in der Zeitleiste, ohne dass es aufklappt. Auch nach dem Neuladen
-    a.pg.reload(); a.wait(500); assert st() == [n, 'many up'], st()
+    a.pg.reload(); a.wait(400); a.pin('1234'); a.wait(300); assert st() == [n, 'many up'], st()
     ev("scrollTo(0,0)"); r = a.pg.locator('#nt').locator('..').bounding_box(); a.pg.mouse.move(r['x'] + 120, r['y'] + 200); a.pg.mouse.wheel(0, -300); a.wait(300); assert st() == [n, 'down many up'], st()
     # Antippen: ganz offen, und die angetippte Zeile bleibt unter dem Finger
     a.pg.mouse.click(r['x'] + 120, r['y'] + 200); a.wait(100)

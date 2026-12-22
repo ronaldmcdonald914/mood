@@ -1,11 +1,11 @@
 // Ansicht "Kalender": Monatsübersicht und Jahr in Pixeln.
 
-import { BAD, GOOD } from '../config.js?v=20261222-23';
-import { S } from '../store.js?v=20261222-23';
-import { ui } from '../draft.js?v=20261222-23';
-import { moodColor, moodText } from '../scale.js?v=20261222-23';
-import { ICON_NEXT, ICON_PREV } from './icons.js?v=20261222-23';
-import { fLong, num, pad, today } from '../util.js?v=20261222-23';
+import { BAD, GOOD } from '../config.js?v=20261222-24';
+import { S } from '../store.js?v=20261222-24';
+import { ui } from '../draft.js?v=20261222-24';
+import { moodColor, moodText } from '../scale.js?v=20261222-24';
+import { ICON_NEXT, ICON_PREV } from './icons.js?v=20261222-24';
+import { fLong, num, pad, today } from '../util.js?v=20261222-24';
 
 const dayKey = (y, m, d) => y + '-' + pad(m + 1) + '-' + pad(d);
 

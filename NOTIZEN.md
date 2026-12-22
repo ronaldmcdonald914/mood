@@ -40,7 +40,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 
 ## Am iPhone oder iPad zu prüfen
 
-Hier gibt es nur Chromium, kein Safari. Rückmeldung steht noch aus zu:
+Getestet wird in Chromium, kein echtes iPhone (Paket `webkit2gtk-driver` hilft: gleiche Technik wie Safari). Rückmeldung steht noch aus zu:
 - Verschlüsselung: App auf jedem Gerät einmal öffnen, dann in der Firebase-Konsole nachsehen: nur noch `e-…` und `schluessel`?
 - Tagebucheintrag: füllt das Blatt genau den Bildschirm? Springt beim Antippen nichts?
 - Energie-Balken: hängt das Ziehen noch?

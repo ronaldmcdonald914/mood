@@ -3,8 +3,8 @@
 // unsichtbar zur selben Zahl in der Mitte zurück.
 // Der Wert steht in einem versteckten Feld ('HH:MM') und wird beim Drehen sofort übernommen.
 
-import { calm, glideOr, speed, trail } from '../gesture.js?v=20261222-15';
-import { $, pad } from '../util.js?v=20261222-15';
+import { calm, glideOr, speed, trail } from '../gesture.js?v=20261222-16';
+import { $, pad } from '../util.js?v=20261222-16';
 
 const ROW = 40; // Höhe einer Zeile, wie --row in css/app.css
 const ROWS = 960; // Zeilen pro Rad, teilbar durch 24 und 60; die Hälfte davon ist wieder eine 00

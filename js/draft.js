@@ -1,7 +1,7 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { S, blank, draftOf, putDraft, putEntry } from './store.js?v=20261222-15';
-import { $, copy, today } from './util.js?v=20261222-15';
+import { S, blank, draftOf, putDraft, putEntry } from './store.js?v=20261222-16';
+import { $, copy, today } from './util.js?v=20261222-16';
 
 export const ui = {
   tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen | momente
@@ -15,6 +15,7 @@ export const ui = {
   whoMemo: {},         // Namen gerade ausgeschalteter Eigenschaften, falls man sie wieder einschaltet
   cal: null,           // [Jahr, Monat] im Kalender
   range: 30,           // Zeitraum in der Statistik (0 = alle)
+  jopen: {},           // im Tagebuch auf- oder zugeklappte Tage { 'JJJJ-MM-TT': true | false }
   q: '',               // Suche im Tagebuch
   fm: '',              // Filter im Tagebuch: '' | good | mid | bad
 };

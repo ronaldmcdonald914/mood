@@ -289,19 +289,27 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 .fm button{height:36px;min-width:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;display:flex;align-items:center;gap:6px}
 .fm button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .fm i{width:10px;height:10px;border-radius:50%;display:block}
-.ent{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line);text-align:start;width:100%}
-.ent .sc{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px}
-.ent .d{font-size:13px;color:var(--mut)}
-.ent .n{white-space:pre-wrap;overflow-wrap:anywhere}
-.ent .tg{font-size:13px;color:var(--mut);margin-top:2px}
-.ent .rs{font-size:13px;margin-top:2px}
-.ent .sc.none{background:none;border:2px dashed var(--line)}
-/* Zeitleiste der Momente */
-.tl{list-style:none;margin:6px 0 4px;padding:0 0 0 14px;border-left:2px solid var(--line);display:grid;gap:6px}
-.tl li{position:relative;display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;font-size:14px}
-.tl li::before{content:"";position:absolute;left:-19px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--c9)}
-.tl .tt{color:var(--mut);font-variant-numeric:tabular-nums}
-.tl .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+/* Zeitleiste: links Linie und Punkt in der Farbe des Tages, daneben das Blatt. .book ist dasselbe Papier wie auf "Heute" */
+.jl{padding-top:6px}
+.jday{--c:var(--mut);position:relative;padding:0 0 30px 26px}
+.jday::before{content:"";position:absolute;left:5px;top:12px;bottom:-12px;width:2px;background:var(--line)}
+.jday:last-child::before{display:none}
+.jday::after{content:"";position:absolute;left:0;top:6px;width:12px;height:12px;border-radius:50%;background:var(--c);pointer-events:none}
+.jday.none::after{box-sizing:border-box;background:var(--bg);border:2px solid var(--mut)}
+.jb{display:block;width:100%;text-align:start}
+.jb>span,.jn{display:block}
+.jd{font:500 18px/24px Newsreader,Georgia,serif}
+.jb .book{--ln:30px;--rand:26px;margin:10px 0 0;padding:8px 0 14px;font-size:22px}
+.jn{padding:0 16px 0 calc(var(--rand) + 9px);white-space:pre-wrap;overflow-wrap:anywhere}
+.jday:not(.open) .jn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.jm{margin-top:4px;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.book+.jm{margin-top:10px}
+.jt{display:block}
+.jn+.jt{margin-top:var(--ln)}
+.jt>span{position:relative;display:block;padding:0 16px 0 calc(var(--rand) + 9px);white-space:pre-wrap;overflow-wrap:anywhere}
+.jt>span::before{content:"";position:absolute;left:calc(var(--rand) - 5px);top:calc(var(--ln)/2 - 3px);width:8px;height:8px;border-radius:50%;background:var(--c10)}
+.jt time{margin-right:9px;font-size:18px;color:var(--mut)}
+.jedit{min-height:44px;margin-bottom:-14px;font-size:13px;color:var(--mut);text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- Einstellungen (Übersicht und Unterseiten) ---------- */
 .shead{display:flex;align-items:center;gap:4px;margin:8px 0 12px -10px}

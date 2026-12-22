@@ -341,7 +341,7 @@ def test_settings(b, url, gh):
     a.click('[data-act="catdel"]'); assert len(props()) == 7, 'Löschen ohne Rückfrage'
     a.click('[data-act="catdel"]'); assert title() == 'Eigenschaften' and len(props()) == 6
     a.click('nav [data-tab="heute"]'); assert 'Hobbys' not in a.text('#app')
-    a.click('nav [data-tab="tagebuch"]'); assert 'Gitarre' in a.text('#jlist'), 'Gelöschte Kategorie ändert alte Tage'
+    a.click('nav [data-tab="tagebuch"]'); a.click('#jlist .jb'); assert 'Gitarre' in a.text('#jlist'), 'Gelöschte Kategorie ändert alte Tage'
     return a
 
 
@@ -432,13 +432,16 @@ def test_views(b, url, gh):
             a.click(f'nav [data-tab="{tab}"]'); a.wait(300)
         assert '<b>fett</b>' in a.text('#jlist'), 'Notiz wird nicht als reiner Text angezeigt'
         assert 'Kino' not in a.text('#jlist'), 'Highlight wird noch angezeigt'
-        a.click('#jlist .ent'); a.wait(200)
+        assert 'Stress' not in a.text('#jlist') and 'Gelacht' not in a.text('#jlist'), 'Zugeklappte Blätter zeigen nur wenig'
+        a.click('#jlist .jb'); assert a.pg.locator('#jlist .jday.open').count() == 1 and 'Ruhig' in a.text('#jlist .open')
+        a.click('#jlist .jb'); assert not a.pg.locator('#jlist .open').count(); a.click('#jlist .jb')
+        a.click('#jlist .jedit'); a.wait(200)
         assert 'Highlight' not in a.text('#app') and 'Tagebucheintrag' in a.text('#app')
         a.click('[data-energy="5"]'); a.wait(700)  # alter Text bleibt beim Bearbeiten gespeichert
         assert a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries).filter(e=>e.highlight==='Kino').length") == 20
         a.click('nav [data-tab="tagebuch"]'); a.wait(200)
         a.fill('#q', 'Lena'); a.wait(200)
-        assert a.pg.evaluate("document.querySelectorAll('#jlist .ent').length") == 30
+        assert a.pg.evaluate("document.querySelectorAll('#jlist .jday').length") == 30
         a.click('nav [data-tab="statistik"]'); a.wait(300)
         assert 'Mit wem du Zeit verbringst' in a.text('#app')
         assert a.pg.evaluate("document.querySelectorAll('#chart circle').length") == 30
@@ -595,10 +598,14 @@ def test_moments(b, url, gh):
     texts = a.pg.evaluate("[...document.querySelectorAll('#moments .bt')].map(x=>x.textContent)")
     assert texts == ['Kaffee mit Lena', 'Mathe-Klausur <geschafft>'], texts
     a.click('nav [data-tab="tagebuch"]'); a.wait(200)
-    assert 'noch nicht bewertet' in a.text('#jlist') and a.pg.evaluate("document.querySelectorAll('#jlist .tl li').length") == 2
+    # Momente erst im aufgeklappten Blatt
+    assert 'Noch nicht bewertet · 2 Momente' in a.text('#jlist') and not a.pg.locator('#jlist .jt').count()
+    a.click('#jlist .jb'); assert a.pg.locator('#jlist .jt time').count() == 2; a.click('#jlist .jb')
     a.fill('#q', 'klausur'); a.wait(150)
-    assert a.pg.evaluate("document.querySelectorAll('#jlist .ent').length") == 1
-    a.click('#jlist .ent'); a.wait(200)
+    assert a.pg.evaluate("document.querySelectorAll('#jlist .jday').length") == 1
+    assert 'geschafft' in a.text('#jlist .jt'), 'Treffer in einem Moment muss zu sehen sein'
+    a.click('#jlist .jb'); assert not a.pg.locator('#jlist .jt').count(); a.click('#jlist .jb')
+    a.click('#jlist .jedit'); a.wait(200)
     a.click('#moments .line'); a.click('#moments [data-ndel]'); a.wait(3000)
     assert a.pg.evaluate("document.querySelectorAll('#moments .line').length") == 1
     c = App(b, url, gh, fb=fb)
@@ -713,7 +720,7 @@ def test_defaults(b, url, gh):
       settings:{v:3,whoV:1,props:[{name:'Meins',items:['Function','Bouldern']}],who:['Function'],bad:['A'],good:['B'],emotions:['Verliebt']},setTs:5}));localStorage.removeItem('mood10.entwuerfe')}""")
     a.pg.reload(); a.wait(500)
     assert ev("[...document.querySelectorAll('[data-prop],[data-emo]')].map(e=>e.dataset.prop||e.dataset.emo)") == ['Function', 'Bouldern', 'Verliebt']
-    a.click('nav [data-tab="tagebuch"]'); assert 'Function (Lena)' in a.text('#jlist')
+    a.click('nav [data-tab="tagebuch"]'); a.click('#jlist .jb'); assert 'Function (Lena)' in a.text('#jlist')
     return a
 
 

@@ -1,6 +1,6 @@
 // Kleine Hilfsfunktionen.
 
-import { ALONE } from './config.js?v=20261222-15';
+import { ALONE } from './config.js?v=20261222-16';
 
 export const $ = (sel) => document.querySelector(sel);
 
@@ -12,7 +12,6 @@ export const addDays = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n
 export const today = () => key(new Date());
 export const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 export const fLong = (k) => parse(k).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-export const fShort = (k) => parse(k).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 // ---------- Text ----------
 // Alles, was Nutzer eintippen, läuft vor dem Einbau in HTML durch esc().

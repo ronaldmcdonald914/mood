@@ -19,6 +19,10 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - „Mit wem?“ als eigenes kleines Fenster mit Namen. Tippen daneben schließt nur das Fenster.
 - Ein nicht abgeschickter Moment bleibt beim Neuzeichnen und beim Blättern zu einem anderen Tag im Feld stehen.
 
+**Tagebuch**
+- Zeitleiste mit Punkten in der Farbe des Tages, daran linierte Blätter in Handschrift. Tage ohne Text haben kein Blatt.
+- Zu: nur der Tagebucheintrag (höchstens sechs Zeilen) und klein ein paar Angaben. Antippen klappt auf: ganzer Text, Momente, Gründe, Eigenschaften, „Bearbeiten“.
+
 **Einstellungen und Listen**
 - Reihenfolge nur in den Einstellungen änderbar: Kategorien 0,4 s halten, Eigenschaften 0,15 s. Nicht zwischen Kategorien ziehen.
 - Standardlisten sind allgemein gehalten, zum Teilen mit Freunden. Sie gelten nur für neue Nutzer, angepasste Listen bleiben.

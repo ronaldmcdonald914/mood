@@ -45,7 +45,7 @@ js/
     people.js          Karte „Mit wem?“ mit der Namensliste
     calendar.js        Ansicht „Kalender“
     stats.js           Ansicht „Statistik“ mit Verlaufskurve
-    journal.js         Ansicht „Tagebuch“
+    journal.js         Ansicht „Tagebuch“: Blätter an einer Zeitleiste, zum Aufklappen
     account.js         Dialog: Anmelden, Konto erstellen, Passwort zurücksetzen
     settings.js        Ansicht „Einstellungen“ mit Unterseiten (Konto, Kategorien, Listen, PIN, Backup)
 tests/test_app.py      Automatische Tests im Browser (GitHub und Firebase werden simuliert)
@@ -61,7 +61,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 ```js
 {
   entries:  { "2026-12-20": { date, mood, reasons[], props[], who{}, energy, sleep, emotions[], highlight, note, updated } },
-  notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Schnipsel an der Zeitleiste, Zeitleiste im Tagebuch)
+  notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Schnipsel an der Zeitleiste, im Tagebuch im aufgeklappten Blatt)
   people:   { "n-p-…": { name, updated } },             // gemerkte Personen für „mit wem?“ (entfernte stehen in deleted)
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage, Momente, Personen (für die Synchronisierung)
   settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[] },

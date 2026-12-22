@@ -32,6 +32,12 @@
   --c4:light-dark(#929ca3,#a6aeb3);--c5:light-dark(#a8a79d,#b5b3a7);--c6:light-dark(#b9a98a,#c4b495);
   --c7:light-dark(#cda667,#d8b274);--c8:light-dark(#cf9450,#dba25e);--c9:light-dark(#c87f49,#d68f5a);
   --c10:light-dark(#b9633f,#c46f49);
+  /* Energie-Balken von leer bis voll ("Abendlicht") */
+  --e1:light-dark(#e3c27c,#e6c987);
+  --e2:light-dark(#dba45c,#dfa964);
+  --e3:light-dark(#cf8347,#d3884f);
+  --e4:light-dark(#b9603c,#c06a47);
+  --e5:light-dark(#963f33,#a94f42);
 }
 
 /* ---------- Grundlagen ---------- */
@@ -188,9 +194,13 @@ body.locked #who,body.locked #whoback{display:none}
 .pers input:focus{outline:0}
 .pers input::placeholder{color:var(--mut);font-size:15px;opacity:1}
 #who button:focus-visible{outline-offset:-3px;border-radius:12px}
-.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.seg button{height:44px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--mut)}
-.seg button.on{background:var(--ink);color:var(--bg);font-weight:600}
+/* Energie: flache Balken, die Tippfläche ist 44px hoch und lückenlos */
+.power{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:-16px -3px -8px}
+.power button{height:44px;padding:0 3px;background:none;border-radius:8px}
+.power button::before{content:"";display:block;height:12px;border-radius:4px;background:var(--soft)}
+.power button.on::before{background:var(--e)}
+.power button:focus-visible{outline-offset:-6px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);pointer-events:none}
 .step{display:flex;align-items:center;gap:12px}
 .step .ib{background:var(--soft)}
 .step output{flex:1;text-align:center;font-size:22px;font-weight:600}

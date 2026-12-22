@@ -732,6 +732,30 @@ def test_moments_max(b, url, gh):
     return a
 
 
+def test_energy(b, url, gh):
+    """Energie-Balken: füllen sich bis zur Stufe, nochmal tippen löscht, gut zu treffen"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate
+    col = lambda: ev("[...document.querySelectorAll('.power button')].map(e=>getComputedStyle(e,'::before').backgroundColor)")
+    on = lambda: a.pg.locator('.power .on').count()
+    word = lambda: a.text('h2:has(+ .power) span')
+    leer = col()[0]; assert on() == 0 and set(col()) == {leer} and word() == ''
+    a.click('[data-mood="7"]'); a.click('[data-energy="3"]'); a.wait(100)
+    c = col(); assert on() == 3 and word() == 'Normal' and len(set(c[:3])) == 3 and c[3:] == [leer] * 2 and leer not in c[:3], c
+    assert a.pg.locator('.power [aria-pressed="true"]').get_attribute('data-energy') == '3'
+    a.click('[data-energy="5"]'); a.wait(100); assert on() == 5 and len(set(col())) == 5 and word() == 'Voll'
+    # Auch knapp über und unter dem Balken und zwischen zwei Balken trifft man
+    hit = ev("""()=>{const b=document.querySelector('[data-energy="2"]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),at=(x,y)=>document.elementFromPoint(x,y)?.dataset.energy;
+      return [r.height,at(r.left+r.width/2,r.top+3),at(r.left+r.width/2,r.bottom-3),at(r.left+1,r.top+22)]}""")
+    assert hit == [44, '2', '2', '2'], hit
+    a.click('[data-energy="2"]'); a.wait(700); a.pg.reload(); a.wait(400); assert on() == 2 and word() == 'Müde'
+    gap = ev("(b=>parseFloat(getComputedStyle(b[0],'::before').width)/b[0].parentNode.clientWidth)(document.querySelectorAll('.power button'))"); assert gap > .175, 'Lücken zu breit'
+    a.click('[data-energy="2"]'); a.wait(100); assert on() == 0 and word() == ''
+    # Die Balken der Statistik heißen .bars und bleiben untereinander
+    a.click('nav [data-tab="statistik"]'); a.wait(200)
+    assert set(ev("[...document.querySelectorAll('.bars')].map(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)")) == {1}
+    return a
+
+
 def test_backup(b, url, gh):
     """Backup herunterladen und wieder einlesen"""
     a = App(b, url, gh); a.skip_pin()
@@ -748,7 +772,7 @@ def test_backup(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max}
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy}
 
 if __name__ == '__main__':
     url = start_server()

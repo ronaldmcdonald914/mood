@@ -1,6 +1,6 @@
 // Kleine Hilfsfunktionen.
 
-import { ALONE } from './config.js?v=20261222-1';
+import { ALONE } from './config.js?v=20261222-3';
 
 export const $ = (sel) => document.querySelector(sel);
 

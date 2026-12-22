@@ -13,7 +13,7 @@ function begin() {
   const a = app(), r = a.getBoundingClientRect(), sheet = document.createElement('div'), page = document.createElement('main');
   g.y = scrollY; g.list = a.querySelector('#moments')?.scrollTop || 0;
   sheet.className = 'sheet'; sheet.style.backgroundPositionY = -scrollY + 'px';
-  page.style.cssText = `position:absolute;margin:0;top:${r.top}px;left:${r.left}px;width:${r.width}px`;
+  page.style.cssText = `position:absolute;margin:0;top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px`;
   page.append(...a.childNodes); sheet.append(page); a.after(sheet);
   const m = page.querySelector('#moments'); if (m) m.scrollTop = g.list;
   g.sheet = sheet; g.page = page;

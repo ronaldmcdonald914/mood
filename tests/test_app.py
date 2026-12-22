@@ -727,7 +727,7 @@ def test_moments_max(b, url, gh):
     ev("document.querySelector('#moments').scrollTop=0"); send('Sechs'); assert seen()[-1] == 'Sechs', 'Neuer Moment nicht zu sehen'
     # Andere Breite, Seite zum Nachtragen zeigt weiter alle, nach dem Entsperren stimmt es noch
     a.pg.set_viewport_size({'width': 820, 'height': 1180}); a.wait(200); assert seen() == ['Vier', 'Fünf', 'Sechs'], seen()
-    a.click('[data-act="moments"]'); assert a.pg.locator('.day .line[data-mom]').count() == 5 and seen() == ['Vier', 'Fünf', 'Sechs'] and many() == 'many up', seen()
+    a.click('[data-act="moments"]'); assert a.pg.locator('.day .line[data-mom]').count() == 5 and len(seen()) == 5 and many() == '', seen()  # dort ist mehr Platz
     a.click('[data-mact="back"]')
     a.settings('pin'); a.click('[data-act="pinset"]'); a.pin('1234'); a.pin('1234'); a.pg.reload(); a.wait(400); a.pin('1234'); a.wait(300)
     assert seen() == ['Vier', 'Fünf', 'Sechs'], seen()
@@ -794,14 +794,24 @@ def test_energy(b, url, gh):
 
 
 def test_swipeback(b, url, gh):
-    """Über den Tag: höchstens drei Schnipsel, Schreibblatt mit Uhrzeit, nach rechts wegwischen"""
+    """Über den Tag: Liste füllt die Seite, Schreibblatt mit Uhrzeit, nach rechts wegwischen"""
     a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate; a.click('[data-mood="7"]')
     # Leer: Blatt mit Uhrzeit. Ohne gestellte Uhrzeit gilt der Zeitpunkt des Abschickens, die Tastatur bleibt offen
     a.click('[data-act="moments"]'); assert a.pg.locator('.twbtn').is_visible() and not a.pg.locator('.mhint').is_visible()
     for x in ('Eins', 'Zwei', 'Drei', 'Vier', 'Fünf'): a.fill('#mdtext', x); a.click('#mdform .send'); a.wait(60)
     assert ev("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).notes).every(n=>Date.now()-n.t<20000)") and ev("document.activeElement.id") == 'mdtext'
     seen = lambda: ev("(m=>{const r=m.getBoundingClientRect();return [...m.children].filter(l=>{const x=l.getBoundingClientRect();return x.top>=r.top-1&&x.bottom<=r.bottom+1}).map(l=>l.querySelector('.bt').textContent)})(document.querySelector('#moments'))")
-    assert seen() == ['Drei', 'Vier', 'Fünf'], seen()
+    assert seen() == ['Eins', 'Zwei', 'Drei', 'Vier', 'Fünf'], seen()
+    # Platz voll: nur die Liste scrollt, die Seite nicht, alles bleibt über der Leiste unten
+    fits = lambda: ev("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return document.documentElement.scrollHeight<=innerHeight&&q('.mhint').bottom<=q('nav').top&&q('.composer').bottom<=q('.mhint').top&&q('#moments').bottom<=q('.composer').top+1})()")
+    assert fits()
+    for i in range(6, 13): a.fill('#mdtext', f'Nr {i}'); a.click('#mdform .send'); a.wait(60)
+    n = len(seen()); assert 5 <= n < 12 and seen()[-1] == 'Nr 12' and fits(), (seen(), fits())
+    gap = ev("document.querySelector('nav').getBoundingClientRect().top-document.querySelector('.mhint').getBoundingClientRect().bottom"); assert 0 <= gap < 30, gap
+    # Schreibblatt wächst: Liste gibt nach, das Neueste bleibt zu sehen
+    a.fill('#mdtext', 'Ein langer Text. ' * 12); a.wait(150); assert len(seen()) < n and seen()[-1] == 'Nr 12' and fits(), seen()
+    a.fill('#mdtext', ''); a.wait(150); assert len(seen()) == n and fits()
+    a.click('.day .line:last-child'); a.wait(100); assert seen()[-1] == 'Nr 12', seen(); a.click('[data-mact="cancel"]'); a.wait(100); assert seen()[-1] == 'Nr 12'
     # Älteren ändern: Liste bleibt dort stehen
     ev("document.activeElement.blur();document.querySelector('#moments').scrollTop=0"); a.wait(100); a.click('.day .line:nth-child(1)'); a.wait(100)
     assert 'Eins' in seen() and a.pg.input_value('#mdtext') == 'Eins' and a.pg.locator('.day .arm').count() == 1, seen()
@@ -828,7 +838,7 @@ def test_swipeback(b, url, gh):
     a.pg.keyboard.press('Escape')
     # Weit gezogen: zurück auf "Heute", angefangener Text kommt mit; danach geht alles normal weiter
     drag(60, 330); a.wait(100); t('touchEnd'); a.wait(500)
-    assert not a.pg.locator('.sheet').count() and a.pg.locator('#app .book').count() == 1 and a.pg.input_value('#mtext') == 'Angefangen' and seen() == ['Drei', 'Vier', 'Fünf'], seen()
+    assert not a.pg.locator('.sheet').count() and a.pg.locator('#app .book').count() == 1 and a.pg.input_value('#mtext') == 'Angefangen' and seen() == ['Nr 10', 'Nr 11', 'Nr 12'], seen()
     assert a.pg.locator('.rate .on').get_attribute('data-mood') == '7'
     drag(60, 330); t('touchEnd'); a.wait(300); assert not a.pg.locator('.sheet').count() and a.pg.locator('#app .book').count(), 'Wischen auf Heute'
     # Kurzer schneller Wisch reicht, auch auf einem Schnipsel begonnen

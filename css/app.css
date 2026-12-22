@@ -213,19 +213,24 @@ body.locked #who,body.locked #whoback{display:none}
 .mhead button{display:flex;align-items:center;gap:4px;font-weight:600;min-height:32px;margin:-6px 0}
 .mhead svg{width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Seite "Über den Tag" (js/views/moments.js): Schreibblatt mit Uhrzeit links */
-.snips.day{margin-top:16px}
+/* Die Seite ist genau so hoch wie der Bildschirm: Nur die Liste gibt nach und scrollt, Schreibblatt und Knöpfe bleiben stehen */
+body:has(>#app .day){height:100vh;height:100dvh;display:flex;flex-direction:column}
+main:has(.day){flex:1;min-height:0;width:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
+.snips.day{margin-top:4px;min-height:0;display:flex;flex-direction:column}
+.day #moments{flex:0 1 auto;min-height:0}
+.day #moments:has(.line+.line){min-height:110px}
 .timed .mtime{display:block}
 .timed .mtime>span{display:none}
 .timed .twbtn{width:calc(var(--dot) - 4px);min-width:0;min-height:0;height:44px;margin:-6px 0 -10px;padding:0;border:0;background:none;font:18px/44px Caveat,cursive;color:var(--ink);text-align:start;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
 .timed .twcard{left:4px;right:auto;font:16px/1.5 Figtree,sans-serif}
 .medit{margin-top:14px}
-.mhint{margin-top:14px}
+.mhint{margin:14px 0 0}
 .snips:has(#moments:empty)+.mhint{display:none}
 /* Seite, die nach rechts weggewischt wird (js/views/swipeback.js) */
 .back{touch-action:pan-y pinch-zoom}
 .sheet{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);box-shadow:-6px 0 28px #3a2e2538;will-change:transform}
 [data-mode=light] .sheet{background:url(licht.webp) top center/100% min(107.7vw,85vh) no-repeat var(--bg)}
-.sheet main>.shead{margin-top:0} /* steckt schon in der gemessenen Lage */
 .sheet.go{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 
 .mtime{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}

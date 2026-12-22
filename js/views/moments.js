@@ -1,15 +1,15 @@
 // Ansicht "Über den Tag": die Momente eines Tages als Zeitleiste, mit Nachtragen, Ändern und Löschen.
-// Wird unter "Heute" über die Überschrift "Über den Tag" geöffnet und sieht genauso aus wie dort (höchstens drei Schnipsel
-// sichtbar, js/views/momentlist.js). Das Schreibblatt unten hat zusätzlich eine Uhrzeit und dient auch zum Ändern.
+// Wird unter "Heute" über die Überschrift "Über den Tag" geöffnet und sieht genauso aus wie dort , die Liste
+// füllt aber die ganze Seite und scrollt erst, wenn der Platz voll ist (js/views/momentlist.js). Das Schreibblatt unten hat zusätzlich eine Uhrzeit und dient auch zum Ändern.
 
-import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-7';
-import { loadDraft, ui } from '../draft.js?v=20261222-7';
-import { hooks } from '../hooks.js?v=20261222-7';
-import { mountMoments } from './momentlist.js?v=20261222-7';
-import { ICON_SEND, grow, time } from './today.js?v=20261222-7';
-import { paper, snippet } from './torn.js?v=20261222-7';
-import { timeField } from './timewheel.js?v=20261222-7';
-import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-7';
+import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-10';
+import { loadDraft, ui } from '../draft.js?v=20261222-10';
+import { hooks } from '../hooks.js?v=20261222-10';
+import { mountMoments } from './momentlist.js?v=20261222-10';
+import { ICON_SEND, grow, time } from './today.js?v=20261222-10';
+import { paper, snippet } from './torn.js?v=20261222-10';
+import { timeField } from './timewheel.js?v=20261222-10';
+import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-10';
 
 const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -32,7 +32,7 @@ export function renderDayMoments() {
     <section class="snips day"><div class="moments" id="moments">${shown}</div>
     <form class="composer line timed" id="mdform"><span class="bm">${timeField('mdtime', n ? time(n.t) : hm || suggest())}</span><div class="scrap">${paper('neu', 'ende')}${grow(`<textarea id="mdtext" spellcheck="false" autocorrect="on" rows="1" maxlength="1000" placeholder="${ui.date === today() ? 'Was ist gerade los?' : 'Was war los?'}" aria-label="${n ? 'Moment ändern' : 'Neuer Moment'}">${esc(value)}</textarea>`, value)}<button class="send" aria-label="${n ? 'Speichern' : 'Senden'}">${n ? ICON_OK : ICON_SEND}</button></div></form></section>
     ${n ? '<div class="row medit"><button class="btn sec" data-mact="cancel">Abbrechen</button><button class="btn dng" data-mact="del">Löschen</button></div>'
-    : '<p class="note mhint">Tippe auf einen Moment, um ihn zu ändern. Links am Schreibblatt stellst du die Uhrzeit ein.</p>'}`;
+    : '<p class="note mhint">Tippe auf einen Moment, um ihn zu ändern.</p>'}`;
 }
 
 export const momentsOpen = () => ui.tab === 'momente';
@@ -46,9 +46,10 @@ function reveal(id) {
 }
 // Neu zeichnen, die Liste bleibt dabei stehen
 function draw(id) {
-  const top = $('#moments').scrollTop;
-  keepScroll(hooks.render);
-  $('#moments').scrollTop = top; reveal(id);
+  const m = $('#moments'), top = m.scrollTop, end = top >= m.scrollHeight - m.clientHeight - 2;
+  keepScroll(hooks.render); // steht danach ganz unten
+  if (!end) $('#moments').scrollTop = top;
+  reveal(id);
 }
 // Neu gewordene Liste zeigen, ohne das Schreibblatt anzufassen (z. B. nach der Synchronisierung)
 export function refreshDayMoments(id) {

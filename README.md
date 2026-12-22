@@ -32,6 +32,7 @@ js/
   views/
     today.js           Ansicht „Heute“: Notizbuch (Tagebucheintrag, Momente), Bewertung, Eigenschaften
     torn.js            Zerrissene Papierschnipsel für die Zeitleiste der Momente
+    momentlist.js      Zeigt auf „Heute“ höchstens drei Momente, ältere durch Scrollen
     ruler.js           Lineal zum Bewerten
     caret.js           Blendet den Schreibstrich aus, wo er in die Handschrift schneiden würde
     moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern

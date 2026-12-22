@@ -706,6 +706,32 @@ def test_defaults(b, url, gh):
     return a
 
 
+def test_moments_max(b, url, gh):
+    """Heute zeigt höchstens drei Momente, ältere durch Scrollen in der Zeitleiste"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate
+    def send(x): a.fill('#mtext', x); a.click('#mform .send'); a.wait(120)
+    # Text der Momente, die ganz zu sehen sind
+    seen = lambda: ev("(m=>{const r=m.getBoundingClientRect();return [...m.children].filter(l=>{const x=l.getBoundingClientRect();return x.top>=r.top-1&&x.bottom<=r.bottom+1}).map(l=>l.querySelector('.bt').textContent)})(document.querySelector('#moments'))")
+    many = lambda: ev("document.querySelector('#moments').className.split(' ').filter(c=>c!='moments').sort().join(' ')")
+    lang = 'Drei ist ein ziemlich langer Moment, der über mehrere Zeilen geht'
+    for x in ('Eins', 'Zwei', lang): send(x)
+    assert seen() == ['Eins', 'Zwei', lang] and many() == '', (seen(), many())
+    send('Vier'); assert seen() == ['Zwei', lang, 'Vier'] and many() == 'many up', (seen(), many())
+    send('Fünf'); assert seen() == [lang, 'Vier', 'Fünf'], seen()
+    # Mit dem Finger/Mausrad nach oben, Löschen klappt dort und die Liste springt nicht weg
+    ev("document.querySelector('#moments').scrollIntoView({block:'center'})"); a.pg.locator('#moments').hover(); a.pg.mouse.wheel(0, -900); a.wait(400)
+    assert 'Eins' in seen() and many() == 'down many', (seen(), many())
+    a.click('#moments .line'); a.wait(100); assert 'Eins' in seen(), 'Liste springt beim Antippen'
+    a.click('[data-ndel]'); a.wait(100); assert 'Zwei' in seen(), seen()
+    ev("document.querySelector('#moments').scrollTop=0"); send('Sechs'); assert seen()[-1] == 'Sechs', 'Neuer Moment nicht zu sehen'
+    # Andere Breite, Seite zum Nachtragen zeigt weiter alle, nach dem Entsperren stimmt es noch
+    a.pg.set_viewport_size({'width': 820, 'height': 1180}); a.wait(200); assert seen() == ['Vier', 'Fünf', 'Sechs'], seen()
+    a.click('[data-act="moments"]'); assert a.pg.locator('.tline li').count() == 5; a.click('[data-mact="back"]')
+    a.settings('pin'); a.click('[data-act="pinset"]'); a.pin('1234'); a.pin('1234'); a.pg.reload(); a.wait(400); a.pin('1234'); a.wait(300)
+    assert seen() == ['Vier', 'Fünf', 'Sechs'], seen()
+    return a
+
+
 def test_backup(b, url, gh):
     """Backup herunterladen und wieder einlesen"""
     a = App(b, url, gh); a.skip_pin()
@@ -722,7 +748,7 @@ def test_backup(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults}
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max}
 
 if __name__ == '__main__':
     url = start_server()

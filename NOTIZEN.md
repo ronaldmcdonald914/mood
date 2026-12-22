@@ -28,7 +28,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - Standardlisten sind allgemein gehalten, zum Teilen mit Freunden. Sie gelten nur für neue Nutzer, angepasste Listen bleiben.
 
 **Konto**
-- Online-Einträge sind verschlüsselt, auch Datum und Namen. Geöffnet wird mit dem Passwort, bei vergessenem Passwort mit einem Ersatzcode. Kein zweites Passwort. Details in der README.
+- Online-Einträge sind verschlüsselt, auch Datum und Namen. Geöffnet wird nur mit dem normalen Passwort. Ein Ersatzcode wurde verworfen (zu umständlich). Details in der README.
 
 ## Offen
 
@@ -40,7 +40,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 ## Am iPhone oder iPad zu prüfen
 
 Hier gibt es nur Chromium, kein Safari. Rückmeldung steht noch aus zu:
-- Verschlüsselung: auf jedem Gerät einmal Passwort eingeben, Ersatzcode sichern. Danach in der Firebase-Konsole nachsehen: nur noch `e-…` und `schluessel`?
+- Verschlüsselung: auf jedem Gerät einmal Passwort eingeben. Danach in der Firebase-Konsole nachsehen: nur noch `e-…` und `schluessel`?
 - Energie-Balken: hängt das Ziehen noch?
 - Seite „Über den Tag“: Wegwischen (in Safari auch ganz vom linken Rand) und Ansicht mit offener Tastatur
 - Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste?

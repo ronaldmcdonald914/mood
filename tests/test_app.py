@@ -211,10 +211,7 @@ class App:
         self.wait(200)  # Dialog fertig aufgebaut
         self.fill('#aemail', email); self.fill('#apw', pw)
         if mode == 'register': self.fill('#apw2', pw)
-        self.click('#aform .btn'); self.wait(1500); self.save_code()
-    def save_code(self):  # Ersatzcode bestätigen, falls einer gezeigt wird
-        if not self.pg.locator('#acode').count() or not self.visible('#acct'): return None
-        c = self.text('#acode'); self.click('[data-act="acsaved"]'); self.wait(200); return c
+        self.click('#aform .btn'); self.wait(1500)
     def pin(self, p):
         for c in p: self.click(f'[data-pin="{c}"]')
         self.wait(350)
@@ -1048,8 +1045,7 @@ def test_encrypt_move(b, url, gh):
     assert json.dumps(fb.docs) == before, 'Ohne Schlüssel darf nichts hochgeladen werden'
     a.settings('konto'); assert 'angehalten' in a.text('#syst'); a.click('[data-act="kunlock"]'); a.wait(100)
     a.fill('#apw', 'passwort123'); a.click('#aform .btn'); a.wait(2500)
-    assert a.pg.locator('#acode').count(); a.pg.reload(); a.wait(700)   # vor dem Bestätigen geschlossen: Code kommt wieder
-    assert re.fullmatch('([0-9A-Z]{4}-){4}[0-9A-Z]{4}', a.save_code() or '')
+    assert not a.visible('#acct')
     assert len(sealed(fb)) == 6, fb.docs   # 4 Tage (einer gelöscht), Person, Einstellungen
     online = json.dumps(fb.docs)
     for x in ('geheim', 'Neuer Stand', '2026-03', 'Lena', 'lena'.encode().hex(), 'mood"', 'Gym', 'passwort123'): assert x not in online, x
@@ -1059,7 +1055,7 @@ def test_encrypt_move(b, url, gh):
     # Zweites altes Gerät mit einer eigenen Änderung, und eine alte App-Version lädt noch Klartext hoch
     fb.docs['u1']['2026-03-04'] = {'json': json.dumps(e('2026-03-04', 'Nachzügler', 60)), 'updated': 60, 'deleted': False, 'srv': fb.now()}
     c = App(b, url, gh, fb=fb); old_device(c, fb, {'2026-03-05': e('2026-03-05', 'Nur hier', 70)}, {'2026-03-05': True})
-    c.fill('#apw', 'passwort123'); c.click('#aform .btn'); c.wait(2500); assert c.save_code() is None
+    c.fill('#apw', 'passwort123'); c.click('#aform .btn'); c.wait(2500); assert not c.visible('#acct')
     a.resume()
     assert len(sealed(fb)) == 8 and a.entries() == c.entries() and {'2026-03-04', '2026-03-05'} <= set(a.entries()), (a.entries(), c.entries())
     return a, c
@@ -1076,32 +1072,32 @@ def test_encrypt_interrupted(b, url, gh):
     return a
 
 
-def test_code(b, url, gh):
-    """Ersatzcode: nach Zurücksetzen per E-Mail, neuer Code, Neuanfang ohne Code, Passwort ändern"""
+def test_encrypt_password(b, url, gh):
+    """Verschlüsselung nach Passwortwechsel: Zurücksetzen per E-Mail, altes Passwort, Neuanfang"""
     fb = FakeFirebase(); user = lambda: fb.users['aaron@example.com']
     a = App(b, url, gh, fb=fb); a.skip_pin(); a.click('[data-mood="8"]'); a.wait(700)
-    a.settings('konto'); a.click('[data-act="kreg"]'); a.wait(200)
-    a.fill('#aemail', 'aaron@example.com'); a.fill('#apw', 'passwort123'); a.fill('#apw2', 'passwort123'); a.click('#aform .btn'); a.wait(1500)
-    first = a.save_code(); assert first and a.pg.evaluate("localStorage.getItem('mood10.code')") is None
-    a.click('[data-act="kcode"]'); a.wait(600); code = a.save_code(); assert code and code != first
+    a.account('register', 'aaron@example.com', 'passwort123')
     a.click('[data-act="kchpw"]'); a.fill('#kpw', 'passwort123'); a.fill('#kpw1', 'passwort-neu'); a.fill('#kpw2', 'passwort-neu'); a.click('#kform .btn'); a.wait(2000)
     assert user()['pw'] == 'passwort-neu' and len(json.loads(fb.docs['u1']['schluessel']['json'])['pw']) == 1
-    # Zurückgesetzt: neues Gerät braucht den Code, der ersetzte gilt nicht mehr
+    # Konto aus der Version mit Ersatzcode: Rest stört nicht und verschwindet beim nächsten Schreiben
+    box = json.loads(fb.docs['u1']['schluessel']['json']); box['code'] = box['pw'][0]; fb.docs['u1']['schluessel']['json'] = json.dumps(box)
+    # Zurückgesetzt: neues Gerät braucht das alte Passwort
     user()['pw'] = 'per-mail-1'
     c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'per-mail-1')
-    assert 'Ersatzcode eingeben' in c.text('#acct') and c.pg.evaluate("localStorage.getItem('mood10.session')") is None
-    c.fill('#acodein', first); c.click('#aform .btn'); c.wait(1500); assert c.text('#amsg') == 'Der Ersatzcode stimmt nicht.'
-    c.fill('#acodein', code.lower().replace('-', ' ')); c.click('#aform .btn'); c.wait(2000); c.skip_pin()
+    assert 'Altes Passwort' in c.text('#acct') and c.pg.evaluate("localStorage.getItem('mood10.session')") is None
+    c.fill('#aold', 'passwort123'); c.click('#aform .btn'); c.wait(1500); assert c.text('#amsg') == 'Das alte Passwort stimmt nicht.'
+    c.fill('#aold', 'passwort-neu'); c.click('#aform .btn'); c.wait(2000); c.skip_pin()
     assert not c.visible('#acct') and c.entries() == a.entries() != []
-    # Nochmal zurückgesetzt: Ein Gerät, das den Schlüssel noch hat, braucht keinen Code
+    assert 'code' not in json.loads(fb.docs['u1']['schluessel']['json'])
+    # Nochmal zurückgesetzt: Ein Gerät, das den Schlüssel noch hat, braucht es nicht
     user()['pw'] = 'per-mail-2'; fb.tokens.clear(); a.resume()
     a.click('[data-act="back"]'); a.click('[data-page="konto"]'); a.click('[data-act="krelogin"]'); a.wait(200); a.fill('#apw', 'per-mail-2'); a.click('#aform .btn'); a.wait(2000)
     assert not a.visible('#acct') and 'Synchronisiert' in a.text('#syst'), a.text('#syst')
-    # Code verloren: neu anfangen. Das andere Gerät hat die Einträge noch und bringt sie zurück
+    # Altes Passwort vergessen: neu anfangen. Das andere Gerät hat die Einträge noch und bringt sie zurück
     user()['pw'] = 'per-mail-3'
     d = App(b, url, gh, fb=fb); d.account('login', 'aaron@example.com', 'per-mail-3')
     d.click('[data-act="acover"]'); assert 'Wirklich' in d.text('[data-act="acover"]') and len(sealed(fb)) == 2
-    d.click('[data-act="acover"]'); d.wait(2000); assert d.save_code() and d.entries() == [] and len(sealed(fb)) == 1; d.skip_pin()
+    d.click('[data-act="acover"]'); d.wait(2000); assert not d.visible('#acct') and d.entries() == [] and len(sealed(fb)) == 1; d.skip_pin()
     a.resume(); assert 'angehalten' in a.text('#syst') and len(a.entries()) == 1, a.text('#syst')
     a.click('[data-act="back"]'); a.click('[data-page="konto"]'); a.click('[data-act="kunlock"]'); a.wait(100); a.fill('#apw', 'per-mail-3'); a.click('#aform .btn'); a.wait(2000)
     d.resume(); assert d.entries() == a.entries() != []
@@ -1115,7 +1111,7 @@ TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
          'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync,
-         'encrypt': test_encrypt_move, 'interrupted': test_encrypt_interrupted, 'code': test_code}
+         'encrypt': test_encrypt_move, 'interrupted': test_encrypt_interrupted, 'encpw': test_encrypt_password}
 
 if __name__ == '__main__':
     url = start_server()

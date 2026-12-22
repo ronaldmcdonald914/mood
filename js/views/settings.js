@@ -1,15 +1,15 @@
 // Ansicht "Einstellungen": Übersicht und Unterseiten (Konto, Kategorien und Listen, PIN, Backup).
 
-import { BAD, GOOD, VERSION } from '../config.js?v=20261222-18';
-import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261222-18';
-import { loadDraft, ui } from '../draft.js?v=20261222-18';
-import { hooks } from '../hooks.js?v=20261222-18';
-import { lock, showLock, disablePin } from '../lock.js?v=20261222-18';
-import * as account from '../account.js?v=20261222-18';
-import { pwField, showAccount } from './account.js?v=20261222-18';
-import { ICON_PREV } from './icons.js?v=20261222-18';
-import { chips } from './today.js?v=20261222-18';
-import { $, download, esc, keepScroll, toggleIn } from '../util.js?v=20261222-18';
+import { BAD, GOOD, VERSION } from '../config.js?v=20261222-19';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261222-19';
+import { loadDraft, ui } from '../draft.js?v=20261222-19';
+import { hooks } from '../hooks.js?v=20261222-19';
+import { lock, showLock, disablePin } from '../lock.js?v=20261222-19';
+import * as account from '../account.js?v=20261222-19';
+import { pwField, showAccount } from './account.js?v=20261222-19';
+import { ICON_PREV } from './icons.js?v=20261222-19';
+import { chips } from './today.js?v=20261222-19';
+import { $, download, esc, keepScroll, toggleIn } from '../util.js?v=20261222-19';
 
 // Zustand nur für die Einstellungen
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false, catArm: false };
@@ -34,10 +34,10 @@ function renderAccount() {
     ${formButtons(st.deleteArm ? 'Wirklich endgültig löschen?' : 'Konto löschen', 'btn dng')}${msgLine}</form>`;
   return `<p class="note">Angemeldet als <b>${esc(s.email)}</b>.</p><p class="note" id="syst">${esc(account.statusText())}</p>
     <div class="row">${account.sync.state === 'key' ? '<button class="btn" data-act="kunlock">Passwort eingeben</button>' : account.sync.state === 'auth' ? '<button class="btn" data-act="krelogin">Neu anmelden</button>' : '<button class="btn sec" data-act="ksync">Jetzt synchronisieren</button>'}
-    ${account.hasKey() ? '<button class="btn sec" data-act="kchpw">Passwort ändern</button><button class="btn sec" data-act="kcode">Neuer Ersatzcode</button>' : ''}
+    ${account.hasKey() ? '<button class="btn sec" data-act="kchpw">Passwort ändern</button>' : ''}
     <button class="btn sec" data-act="klogout">${st.logoutForce ? 'Trotzdem abmelden' : st.logoutArm ? 'Wirklich abmelden?' : 'Abmelden'}</button>
     <button class="btn dng" data-act="kdelete">Konto löschen</button></div>${msgLine}
-    ${account.hasKey() ? '<p class="note">Online liegen deine Einträge verschlüsselt. Lesen kannst sie nur du, mit deinem Passwort oder deinem Ersatzcode. Hast du den Code verloren, erstelle hier einen neuen. Der alte gilt dann nicht mehr.</p>' : ''}`;
+    ${account.hasKey() ? '<p class="note">Online liegen deine Einträge verschlüsselt. Lesen kannst sie nur du, mit deinem Passwort. Merk es dir gut.</p>' : ''}`;
 }
 
 // ---------- Seiten ----------
@@ -136,10 +136,6 @@ export function handleSettingsClick(b) {
     case 'klogin': showAccount('login', { done: reSettings }); return true;
     case 'krelogin': showAccount('login', { email: account.session?.email, done: reSettings }); return true;
     case 'kunlock': showAccount('unlock', { email: account.session.email, done: reSettings }); return true;
-    case 'kcode':
-      b.disabled = true;
-      account.renewCode().then(() => showAccount('code', { done: reSettings })).catch((e) => { b.disabled = false; say(e.message); });
-      return true;
     case 'ksync': account.syncNow(); return true;
     case 'kchpw': st.form = 'chpw'; reSettings(); return true;
     case 'kdelete': st.form = 'delete'; st.deleteArm = false; reSettings(); return true;

@@ -1,10 +1,10 @@
 // Energie als Balken von leer bis voll: antippen oder mit dem Finger darüberziehen.
 // Beim Ziehen wird nur umgefärbt, gespeichert wird beim Loslassen. Hoch und runter scrollt weiter die Seite.
 
-import { ENERGY_LABELS } from '../config.js?v=20261222-18';
-import { changed, ui } from '../draft.js?v=20261222-18';
-import { holdScroll } from '../gesture.js?v=20261222-18';
-import { $ } from '../util.js?v=20261222-18';
+import { ENERGY_LABELS } from '../config.js?v=20261222-19';
+import { changed, ui } from '../draft.js?v=20261222-19';
+import { holdScroll } from '../gesture.js?v=20261222-19';
+import { $ } from '../util.js?v=20261222-19';
 
 const MIN = 6; // ab so viel Weg (px) ist es Ziehen statt Tippen
 let drag = null, swallow = false;

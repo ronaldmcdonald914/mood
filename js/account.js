@@ -10,13 +10,13 @@
 // Online liegt alles verschlüsselt (vault.js). Unverschlüsselte Dokumente von früher werden beim
 // Abholen verschlüsselt neu hochgeladen und dann gelöscht. Ohne Datenschlüssel wird nicht synchronisiert.
 
-import { KEYS } from './config.js?v=20261222-18';
-import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261222-18';
-import { hooks } from './hooks.js?v=20261222-18';
-import { $, local } from './util.js?v=20261222-18';
-import * as fb from './firebase.js?v=20261222-18';
-import * as vault from './vault.js?v=20261222-18';
-import { legacyPull } from './legacy.js?v=20261222-18';
+import { KEYS } from './config.js?v=20261222-19';
+import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261222-19';
+import { hooks } from './hooks.js?v=20261222-19';
+import { $, local } from './util.js?v=20261222-19';
+import * as fb from './firebase.js?v=20261222-19';
+import * as vault from './vault.js?v=20261222-19';
+import { legacyPull } from './legacy.js?v=20261222-19';
 
 export const configured = fb.configured;
 export let session = null;
@@ -29,10 +29,7 @@ if (key?.uid !== session?.uid) key = null;
 let opened = null; // derselbe Schlüssel, fertig zum Benutzen
 function storeKey(k) { key = k; opened = null; local(KEYS.key, k ? JSON.stringify(k) : null); }
 export const hasKey = () => !!key;
-// Neuer Ersatzcode, den der Nutzer noch nicht bestätigt hat
-export let code = session && key ? local(KEYS.code) : null;
-function storeCode(c) { code = c; local(KEYS.code, c); }
-export const codeSaved = () => storeCode(null);
+local(KEYS.code, null); // Rest einer früheren Version
 
 export const sync = { state: !session ? '' : key ? 'busy' : 'key', last: 0 }; // '' | busy | ok | off | auth | key (Passwort nötig, um zu ver- und entschlüsseln)
 let running = null, again = false, timer = null; // running = laufende Synchronisierung (Promise)
@@ -139,15 +136,15 @@ async function pass() {
 // ---------- Datenschlüssel ----------
 let waiting = null; // angemeldet, aber das Passwort passt nicht zum Datenschlüssel: { s, password, box }
 const readBox = async (s) => { const d = await fb.get(s, vault.KEY_ID); return d && { ...JSON.parse(d.json), was: d.time }; };
-const writeBox = (s, { was, ...box }) => fb.push(s, [{ id: vault.KEY_ID, json: JSON.stringify(box), was }]);
+const writeBox = (s, { was, code, ...box }) => /* code: Ersatzcode einer früheren Version, fällt weg */ fb.push(s, [{ id: vault.KEY_ID, json: JSON.stringify(box), was }]);
 
-// Neuer Datenschlüssel samt Ersatzcode für ein Konto, das noch keinen hat
+// Neuer Datenschlüssel für ein Konto, das noch keinen hat
 async function createKey(s, password) {
-  const k = vault.newKey(), c = vault.newCode();
-  await writeBox(s, { v: 1, kid: k.kid, pw: [await vault.wrapPassword(k, password)], code: await vault.wrapCode(k, c), was: null });
-  return { k, c };
+  const k = vault.newKey();
+  await writeBox(s, { v: 1, kid: k.kid, pw: [await vault.wrapPassword(k, password)], was: null });
+  return k;
 }
-// Datenschlüssel nach dem Anmelden holen: { k, c? } oder null, wenn der Ersatzcode nötig ist
+// Datenschlüssel nach dem Anmelden holen, oder null, wenn das alte Passwort nötig ist
 async function fetchKey(s, password) {
   let box = await readBox(s);
   if (!box) {
@@ -159,7 +156,7 @@ async function fetchKey(s, password) {
     k = key;
     await writeBox(s, { ...box, pw: [await vault.wrapPassword(k, password)] });
   }
-  if (k) return { k };
+  if (k) return k;
   waiting = { s, password, box };
   return null;
 }
@@ -169,17 +166,17 @@ async function enter(s, password) {
   if (got) await adopt(s, got);
   return !!got;
 }
-export const cancelCode = () => { waiting = null; };
-// Ersatzcode oder altes Passwort: öffnet den Datenschlüssel und verpackt ihn mit dem neuen Passwort
-export async function enterCode(text) {
+export const cancelWaiting = () => { waiting = null; };
+// Altes Passwort: öffnet den Datenschlüssel und verpackt ihn mit dem neuen
+export async function enterOldPassword(old) {
   const { s, password, box } = waiting;
-  const k = await vault.unwrapCode(box, text) || await vault.unwrapPassword(box, text);
-  if (!k) throw new Error('Der Ersatzcode stimmt nicht.');
+  const k = await vault.unwrapPassword(box, old);
+  if (!k) throw new Error('Das alte Passwort stimmt nicht.');
   await writeBox(s, { ...box, pw: [await vault.wrapPassword(k, password)] });
   waiting = null;
-  await adopt(s, { k });
+  await adopt(s, k);
 }
-// Ohne Ersatzcode: Unlesbares online löschen und mit dem weitermachen, was auf diesem Gerät ist
+// Ohne altes Passwort: Unlesbares online löschen und mit dem weitermachen, was auf diesem Gerät ist
 export async function startOver() {
   const { s, password } = waiting;
   await fb.wipe(s);
@@ -187,18 +184,8 @@ export async function startOver() {
   waiting = null;
   await adopt(s, got);
 }
-export async function renewCode() {
-  const c = vault.newCode(), k = key;
-  await withAuth(async (s) => {
-    const box = await readBox(s);
-    if (box?.kid !== k?.kid) throw new Error('Bitte melde dich neu an.');
-    await writeBox(s, { ...box, code: await vault.wrapCode(k, c) });
-  });
-  storeCode(c);
-}
-
 // ---------- Anmelden, Abmelden ----------
-async function adopt(s, { k, c }) {
+async function adopt(s, k) {
   epoch++;
   if (S.owner && S.owner !== s.uid) clearLocal(); // Reste eines anderen Kontos
   const before = Object.keys(S.entries).length;
@@ -209,12 +196,11 @@ async function adopt(s, { k, c }) {
   S.srv = null;                           // und einmal alles abholen, auch Unverschlüsseltes von früher
   switchSession(s);
   storeKey({ uid: s.uid, kid: k.kid, raw: k.raw });
-  storeCode(c || null);
   saveLocal();
   local(KEYS.accountAsked, '1');
   await syncNow();
 }
-// Ergebnis false: Passwort stimmt, aber zum Entschlüsseln fehlt der Ersatzcode (weiter mit enterCode oder startOver)
+// Ergebnis false: Passwort stimmt, aber zum Entschlüsseln fehlt das alte (weiter mit enterOldPassword oder startOver)
 export async function login(email, password) { return enter(await fb.signIn(email.trim(), password), password); }
 export async function register(email, password) { return enter(await fb.signUp(email.trim(), password), password); }
 export async function resetPassword(email) { await fb.sendReset(email.trim()); }
@@ -228,7 +214,7 @@ export async function logout(force = false) {
   }
   leave();
 }
-function leave() { clearTimeout(timer); switchSession(null); storeKey(null); storeCode(null); clearLocal(); sync.state = ''; paint(); }
+function leave() { clearTimeout(timer); switchSession(null); storeKey(null); clearLocal(); sync.state = ''; paint(); }
 export async function changePassword(current, next) {
   const fresh = await fb.signIn(session.email, current); // Firebase verlangt eine frische Anmeldung
   const box = await readBox(fresh), k = key;

@@ -23,7 +23,7 @@ js/
   lock.js              PIN-Sperre
   account.js           Konto: Anmelden, Abmelden, Synchronisieren, Zusammenführen
   firebase.js          Firebase Authentication und Firestore über REST (ohne Bibliothek)
-  vault.js             Verschlüsselung der Online-Einträge, Datenschlüssel, Ersatzcode
+  vault.js             Verschlüsselung der Online-Einträge, Datenschlüssel
   legacy.js            Einmaliger Umzug vom früheren GitHub-Speicher
   crypto.js            PIN-Hash, Entschlüsseln für den Umzug
   github.js            Lesen einer Datei über die GitHub-API (nur Umzug)
@@ -81,7 +81,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 
 Ein Tag wird erst mit Bewertung zum Eintrag. Bis dahin liegt Geschriebenes als Entwurf nur auf dem Gerät (`mood10.entwuerfe`), beim Abmelden wird es gelöscht.
 
-Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.key` (Datenschlüssel), `mood10.code` (Ersatzcode, bis er bestätigt ist), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
+Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.key` (Datenschlüssel), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.code`, `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
 
 ## Konten und Online-Speicher (Firebase)
 
@@ -109,8 +109,8 @@ service cloud.firestore {
 
 Alles in Firestore ist auf dem Gerät verschlüsselt (`js/vault.js`, AES-GCM), auch Datum und Namen in den Dokument-Namen.
 
-- Ein zufälliger **Datenschlüssel** pro Konto verschlüsselt alle Dokumente. Er liegt auf angemeldeten Geräten (`mood10.key`) und online im Dokument `schluessel`, dort verpackt mit dem Passwort (PBKDF2) und mit dem Ersatzcode.
-- **Ersatzcode:** wird beim Einrichten einmal gezeigt, neu erstellen geht unter Einstellungen, Konto. Nötig nach dem Zurücksetzen des Passworts per E-Mail, wenn kein angemeldetes Gerät den Datenschlüssel mehr hat. Fehlt auch er, bleibt nur der Neuanfang (`startOver()`).
+- Ein zufälliger **Datenschlüssel** pro Konto verschlüsselt alle Dokumente. Er liegt auf angemeldeten Geräten (`mood10.key`) und online im Dokument `schluessel`, dort verpackt mit dem Passwort (PBKDF2).
+- **Passwort per E-Mail zurückgesetzt:** Ein Gerät, das noch angemeldet war, hat den Datenschlüssel und verpackt ihn beim Neuanmelden mit dem neuen Passwort. Sonst fragt die App nach dem alten Passwort. Fehlt auch das, bleibt nur der Neuanfang (`startOver()`).
 - **Umstellung:** Vor der Verschlüsselung angemeldete Geräte fragen einmal nach dem Passwort und synchronisieren bis dahin nicht. Unverschlüsselte Dokumente werden beim Abholen verschlüsselt neu hochgeladen und danach gelöscht.
 - **Weiter sichtbar** in Firebase: E-Mail-Adresse, Anzahl der Dokumente, ungefähre Größe und Zeitpunkt der Speicherung.
 - **Grenzen:** Das Passwort geht beim Anmelden (über HTTPS) an Firebase, und ein schwaches Passwort ließe sich mit viel Aufwand erraten. Auf dem Gerät selbst liegen die Einträge unverschlüsselt.

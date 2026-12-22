@@ -2,11 +2,11 @@
 // Schwung und Einrasten macht der Browser selbst. Antippen einer Zahl geht auch.
 // Gespeichert wird erst, wenn das Lineal ruht, sonst gingen unterwegs die ausgewählten Gründe verloren.
 
-import { MOOD_LABELS } from '../config.js?v=20261222-18';
-import { ui } from '../draft.js?v=20261222-18';
-import { moodColor } from '../scale.js?v=20261222-18';
-import { glideOr } from '../gesture.js?v=20261222-18';
-import { $, setOn } from '../util.js?v=20261222-18';
+import { MOOD_LABELS } from '../config.js?v=20261222-19';
+import { ui } from '../draft.js?v=20261222-19';
+import { moodColor } from '../scale.js?v=20261222-19';
+import { glideOr } from '../gesture.js?v=20261222-19';
+import { $, setOn } from '../util.js?v=20261222-19';
 
 const STEP = 62;   // Abstand zweier Zahlen, wie --step in css/app.css
 const START = 5;   // hier steht das Lineal, solange nichts bewertet ist

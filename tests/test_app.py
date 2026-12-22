@@ -1034,30 +1034,21 @@ def old_device(a, fb, entries, dirty):
 
 
 def test_encrypt_move(b, url, gh):
-    """Verschlüsselung: Klartext von früher wird umgestellt, zwei alte Geräte, nichts geht verloren"""
+    """Verschlüsselung: Klartext von früher wird ohne Nachfrage umgestellt, zwei alte Geräte, nichts geht verloren"""
     fb = FakeFirebase(); plain_account(fb)
     e = lambda d, n, u: {'date': d, 'mood': 3, 'reasons': [], 'props': [], 'who': {}, 'emotions': [], 'note': n, 'updated': u}
     a = App(b, url, gh, fb=fb)
-    old_device(a, fb, {'2026-03-01': e('2026-03-01', 'Neuer Stand', 50), '2026-03-03': e('2026-03-03', 'weg', 4)}, {'2026-03-01': True})
-    before = json.dumps(fb.docs)
-    assert a.visible('#acct') and a.pg.evaluate("document.querySelector('#aform').dataset.mode") == 'unlock'
-    a.click('[data-act="acskip"]'); a.click('[data-mood="9"]'); a.wait(3000)
-    assert json.dumps(fb.docs) == before, 'Ohne Schlüssel darf nichts hochgeladen werden'
-    a.settings('konto'); assert 'angehalten' in a.text('#syst'); a.click('[data-act="kunlock"]'); a.wait(100)
-    a.fill('#apw', 'passwort123'); a.click('#aform .btn'); a.wait(2500)
-    assert not a.visible('#acct')
-    assert len(sealed(fb)) == 6, fb.docs   # 4 Tage (einer gelöscht), Person, Einstellungen
+    old_device(a, fb, {'2026-03-01': e('2026-03-01', 'Neuer Stand', 50), '2026-03-03': e('2026-03-03', 'weg', 4)}, {'2026-03-01': True}); a.wait(1500)
+    assert not a.visible('#acct') and len(sealed(fb)) == 5, fb.docs   # 3 Tage (einer gelöscht), Person, Einstellungen
     online = json.dumps(fb.docs)
-    for x in ('geheim', 'Neuer Stand', '2026-03', 'Lena', 'lena'.encode().hex(), 'mood"', 'Gym', 'passwort123'): assert x not in online, x
-    raw = a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.key')).raw"); assert raw and raw not in online
+    for x in ('geheim', 'Neuer Stand', '2026-03', 'Lena', 'lena'.encode().hex(), 'mood', 'Gym'): assert x not in online, x
     d = a.pg.evaluate(DATA)
     assert d['entries']['2026-03-01']['note'] == 'Neuer Stand' and '2026-03-02' in d['entries'] and '2026-03-03' not in d['entries'] and d['dirty'] == {}, d
     # Zweites altes Gerät mit einer eigenen Änderung, und eine alte App-Version lädt noch Klartext hoch
     fb.docs['u1']['2026-03-04'] = {'json': json.dumps(e('2026-03-04', 'Nachzügler', 60)), 'updated': 60, 'deleted': False, 'srv': fb.now()}
-    c = App(b, url, gh, fb=fb); old_device(c, fb, {'2026-03-05': e('2026-03-05', 'Nur hier', 70)}, {'2026-03-05': True})
-    c.fill('#apw', 'passwort123'); c.click('#aform .btn'); c.wait(2500); assert not c.visible('#acct')
+    c = App(b, url, gh, fb=fb); old_device(c, fb, {'2026-03-05': e('2026-03-05', 'Nur hier', 70)}, {'2026-03-05': True}); c.wait(1500)
     a.resume()
-    assert len(sealed(fb)) == 8 and a.entries() == c.entries() and {'2026-03-04', '2026-03-05'} <= set(a.entries()), (a.entries(), c.entries())
+    assert len(sealed(fb)) == 7 and a.entries() == c.entries() and {'2026-03-04', '2026-03-05'} <= set(a.entries()), (a.entries(), c.entries())
     return a, c
 
 
@@ -1072,39 +1063,46 @@ def test_encrypt_interrupted(b, url, gh):
     return a
 
 
+def old_box(app, fb, pw):
+    """Verpackt den Schlüssel wie die Version davor (v: 1) mit dem Passwort"""
+    box = json.loads(fb.docs['u1']['schluessel']['json'])
+    fb.docs['u1']['schluessel'] = {'json': app.pg.evaluate("""async([b,pw])=>{
+      const e=new TextEncoder(),u=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),t=x=>btoa(String.fromCharCode(...new Uint8Array(x))),r=n=>crypto.getRandomValues(new Uint8Array(n));
+      const s=r(16),iv=r(12),base=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveKey']);
+      const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt']);
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:e.encode(b.kid)},k,u(b.raw));
+      return JSON.stringify({v:1,kid:b.kid,pw:[{s:t(s),n:600000,iv:t(iv),ct:t(ct)}]})}""", [box, pw]), 'updated': 0, 'deleted': False, 'srv': fb.now()}
+
+
 def test_encrypt_password(b, url, gh):
-    """Verschlüsselung nach Passwortwechsel: Zurücksetzen per E-Mail, altes Passwort, Neuanfang"""
-    fb = FakeFirebase(); user = lambda: fb.users['aaron@example.com']
+    """Passwort vergessen: Nach dem Zurücksetzen ist alles wieder da. Alte Schlüssel mit Passwort werden umgestellt"""
+    fb = FakeFirebase(); user = lambda pw: fb.users['aaron@example.com'].update(pw=pw)
+    box = lambda: json.loads(fb.docs['u1']['schluessel']['json'])
     a = App(b, url, gh, fb=fb); a.skip_pin(); a.click('[data-mood="8"]'); a.wait(700)
-    a.account('register', 'aaron@example.com', 'passwort123')
-    a.click('[data-act="kchpw"]'); a.fill('#kpw', 'passwort123'); a.fill('#kpw1', 'passwort-neu'); a.fill('#kpw2', 'passwort-neu'); a.click('#kform .btn'); a.wait(2000)
-    assert user()['pw'] == 'passwort-neu' and len(json.loads(fb.docs['u1']['schluessel']['json'])['pw']) == 1
-    # Konto aus der Version mit Ersatzcode: Rest stört nicht und verschwindet beim nächsten Schreiben
-    box = json.loads(fb.docs['u1']['schluessel']['json']); box['code'] = box['pw'][0]; fb.docs['u1']['schluessel']['json'] = json.dumps(box)
-    # Zurückgesetzt: neues Gerät braucht das alte Passwort
-    user()['pw'] = 'per-mail-1'
-    c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'per-mail-1')
-    assert 'Altes Passwort' in c.text('#acct') and c.pg.evaluate("localStorage.getItem('mood10.session')") is None
-    c.fill('#aold', 'passwort123'); c.click('#aform .btn'); c.wait(1500); assert c.text('#amsg') == 'Das alte Passwort stimmt nicht.'
-    c.fill('#aold', 'passwort-neu'); c.click('#aform .btn'); c.wait(2000); c.skip_pin()
-    assert not c.visible('#acct') and c.entries() == a.entries() != []
-    assert 'code' not in json.loads(fb.docs['u1']['schluessel']['json'])
-    # Nochmal zurückgesetzt: Ein Gerät, das den Schlüssel noch hat, braucht es nicht
-    user()['pw'] = 'per-mail-2'; fb.tokens.clear(); a.resume()
-    a.click('[data-act="back"]'); a.click('[data-page="konto"]'); a.click('[data-act="krelogin"]'); a.wait(200); a.fill('#apw', 'per-mail-2'); a.click('#aform .btn'); a.wait(2000)
-    assert not a.visible('#acct') and 'Synchronisiert' in a.text('#syst'), a.text('#syst')
-    # Altes Passwort vergessen: neu anfangen. Das andere Gerät hat die Einträge noch und bringt sie zurück
-    user()['pw'] = 'per-mail-3'
-    d = App(b, url, gh, fb=fb); d.account('login', 'aaron@example.com', 'per-mail-3')
-    d.click('[data-act="acover"]'); assert 'Wirklich' in d.text('[data-act="acover"]') and len(sealed(fb)) == 2
-    d.click('[data-act="acover"]'); d.wait(2000); assert not d.visible('#acct') and d.entries() == [] and len(sealed(fb)) == 1; d.skip_pin()
-    a.resume(); assert 'angehalten' in a.text('#syst') and len(a.entries()) == 1, a.text('#syst')
-    a.click('[data-act="back"]'); a.click('[data-page="konto"]'); a.click('[data-act="kunlock"]'); a.wait(100); a.fill('#apw', 'per-mail-3'); a.click('#aform .btn'); a.wait(2000)
-    d.resume(); assert d.entries() == a.entries() != []
-    # Abmelden nimmt auch den Schlüssel vom Gerät
-    a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1500)
-    assert a.pg.evaluate("localStorage.getItem('mood10.key')") is None and a.entries() == []
-    return a, c, d
+    a.account('register', 'aaron@example.com', 'passwort123'); a.wait(500); days = a.entries(); assert days and len(sealed(fb)) == 2
+    a.settings('konto') if not a.pg.locator('[data-act="klogout"]').count() else None
+    a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1000)
+    assert a.entries() == [] and a.pg.evaluate("localStorage.getItem('mood10.key')") is None
+    # Zurückgesetzt und nirgends mehr angemeldet
+    user('per-mail-1'); c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'per-mail-1'); c.skip_pin()
+    assert not c.visible('#acct') and c.entries() == days
+    # Alter Schlüssel: Gerät, das ihn kennt, stellt ihn ohne Nachfrage um
+    old_box(c, fb, 'per-mail-1'); c.pg.evaluate("(()=>{const k=JSON.parse(localStorage.getItem('mood10.key'));delete k.v;localStorage.setItem('mood10.key',JSON.stringify(k))})()")
+    kid = box()['kid']; c.pg.reload(); c.wait(1500); assert box()['v'] == 2 and box()['kid'] == kid and not c.visible('#acct')
+    # Alter Schlüssel auf einem neuen Gerät: das Passwort genügt
+    old_box(c, fb, 'per-mail-1'); d = App(b, url, gh, fb=fb); d.account('login', 'aaron@example.com', 'per-mail-1'); d.skip_pin()
+    assert box()['v'] == 2 and d.entries() == days
+    # Alter Schlüssel und zurückgesetztes Passwort: einmal das alte
+    old_box(c, fb, 'per-mail-1'); user('per-mail-2'); f = App(b, url, gh, fb=fb); f.account('login', 'aaron@example.com', 'per-mail-2')
+    assert 'Altes Passwort' in f.text('#acct') and f.pg.evaluate("localStorage.getItem('mood10.session')") is None
+    f.fill('#aold', 'falsch'); f.click('#aform .btn'); f.wait(1200); assert f.text('#amsg') == 'Das alte Passwort stimmt nicht.'
+    f.fill('#aold', 'per-mail-1'); f.click('#aform .btn'); f.wait(1500); assert box()['v'] == 2 and f.entries() == days
+    # Neu anfangen: Ein anderes Gerät hat die Einträge noch und bringt sie von selbst zurück
+    old_box(c, fb, 'per-mail-1'); g = App(b, url, gh, fb=fb); g.account('login', 'aaron@example.com', 'per-mail-2')
+    g.click('[data-act="acover"]'); assert len(sealed(fb)) == 2
+    g.click('[data-act="acover"]'); g.wait(1500); assert g.entries() == [] and box()['kid'] != kid; g.skip_pin()
+    c.resume(); g.resume(); assert g.entries() == c.entries() == days
+    return a, c, d, f, g
 
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,

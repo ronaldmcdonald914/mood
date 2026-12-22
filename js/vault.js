@@ -1,19 +1,19 @@
-// Verschlüsselung der Online-Einträge (Ende zu Ende): Firebase bekommt nur Unlesbares.
+// Verschlüsselung der Online-Einträge: In der Firebase-Konsole ist nichts zu erkennen.
 //
-// Ein zufälliger Datenschlüssel verschlüsselt alle Dokumente (AES-GCM). Er liegt auf angemeldeten
-// Geräten und, selbst verschlüsselt ("eingepackt"), online im Dokument KEY_ID:
-//   { v: 1, kid, pw: [Päckchen] }     Päckchen = { s: Salz, n: Runden, iv, ct }
-// Ein Päckchen lässt sich nur mit dem Passwort öffnen. kid ist der Name des Datenschlüssels.
+// Ein zufälliger Datenschlüssel pro Konto verschlüsselt alle Dokumente (AES-GCM). Er liegt auf
+// angemeldeten Geräten und online im Dokument KEY_ID: { v: 2, kid, raw }. kid ist sein Name.
+// Bewusst so, damit nach "Passwort vergessen" alles wieder da ist. Wer Zugriff auf die Datenbank
+// hat und es darauf anlegt, könnte die Einträge deshalb entschlüsseln.
+// Früher (v: 1) war er mit dem Passwort verpackt: { v: 1, kid, pw: [Päckchen] }, Päckchen = { s: Salz, n: Runden, iv, ct }
 //
 // Ein verschlüsseltes Dokument heißt 'e-…' (aus dem Schlüssel berechnet, verrät weder Datum noch Namen).
 // Sein Feld json: { v: 1, kid, iv, ct }, darin verschlüsselt { k: Schlüssel, u: updated, d: gelöscht, x: Inhalt }.
 // Die offenen Felder updated und deleted bleiben 0 und false. Alte App-Versionen überspringen solche Dokumente.
 
-import { b64, ub64 } from './crypto.js?v=20261222-19';
+import { b64, ub64 } from './crypto.js?v=20261222-20';
 
 export const KEY_ID = 'schluessel';
 export const isSealed = (id) => id.startsWith('e-');
-const ROUNDS = 600000; // viele Runden, damit Durchprobieren teuer ist
 const PAD = 256;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const random = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -29,15 +29,10 @@ export async function openKey({ kid, raw }) {
   return { kid, data: await derive('mood-inhalt', { name: 'AES-GCM', length: 256 }, ['encrypt', 'decrypt']), name: await derive('mood-name', { name: 'HMAC', hash: 'SHA-256', length: 256 }, ['sign']) };
 }
 
-// ---------- Einpacken mit dem Passwort ----------
+// ---------- Mit dem Passwort verpackte Schlüssel (v: 1) öffnen ----------
 async function secretKey(secret, salt, rounds) {
   const base = await crypto.subtle.importKey('raw', enc.encode(secret.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
-export async function wrapPassword(key, pw) {
-  const s = random(16), iv = random(12);
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(key.kid) }, await secretKey(pw, s, ROUNDS), ub64(key.raw));
-  return { s: b64(s), n: ROUNDS, iv: b64(iv), ct: b64(new Uint8Array(ct)) };
 }
 // Gibt { kid, raw } zurück oder null, wenn das Geheimnis nicht passt
 async function unwrap(kid, p, secret) {

@@ -20,9 +20,9 @@
 //          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-19';
-import { copy, local, splitNames, stable, today } from './util.js?v=20261222-19';
-import { hooks } from './hooks.js?v=20261222-19';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-20';
+import { copy, local, splitNames, stable, today } from './util.js?v=20261222-20';
+import { hooks } from './hooks.js?v=20261222-20';
 
 const empty = () => ({ entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null });
 export const S = empty();

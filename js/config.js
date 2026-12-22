@@ -49,7 +49,7 @@ export const KEYS = {
   pinAsked: 'mood10.pinAsked',
   drafts: 'mood10.entwuerfe',     // angefangene Tage ohne Bewertung (nur auf diesem Gerät)
   session: 'mood10.session',      // Anmeldung (Firebase-Tokens)
-  key: 'mood10.key',              // Datenschlüssel des Kontos { uid, kid, raw } (siehe vault.js)
+  key: 'mood10.key',              // Datenschlüssel des Kontos { uid, kid, raw, v } (siehe vault.js)
   accountAsked: 'mood10.accountAsked', // Konto-Dialog schon einmal gezeigt
   // Alt (Ersatzcode, GitHub-Speicher), nur noch für den Umzug und zum Aufräumen:
   code: 'mood10.code',

@@ -107,13 +107,13 @@ service cloud.firestore {
 
 ### Verschlüsselung
 
-Alles in Firestore ist auf dem Gerät verschlüsselt (`js/vault.js`, AES-GCM), auch Datum und Namen in den Dokument-Namen.
+Alles in Firestore ist verschlüsselt (`js/vault.js`, AES-GCM), auch Datum und Namen in den Dokument-Namen. In der Konsole ist nichts zu erkennen.
 
-- Ein zufälliger **Datenschlüssel** pro Konto verschlüsselt alle Dokumente. Er liegt auf angemeldeten Geräten (`mood10.key`) und online im Dokument `schluessel`, dort verpackt mit dem Passwort (PBKDF2).
-- **Passwort per E-Mail zurückgesetzt:** Ein Gerät, das noch angemeldet war, hat den Datenschlüssel und verpackt ihn beim Neuanmelden mit dem neuen Passwort. Sonst fragt die App nach dem alten Passwort. Fehlt auch das, bleibt nur der Neuanfang (`startOver()`).
-- **Umstellung:** Vor der Verschlüsselung angemeldete Geräte fragen einmal nach dem Passwort und synchronisieren bis dahin nicht. Unverschlüsselte Dokumente werden beim Abholen verschlüsselt neu hochgeladen und danach gelöscht.
-- **Weiter sichtbar** in Firebase: E-Mail-Adresse, Anzahl der Dokumente, ungefähre Größe und Zeitpunkt der Speicherung.
-- **Grenzen:** Das Passwort geht beim Anmelden (über HTTPS) an Firebase, und ein schwaches Passwort ließe sich mit viel Aufwand erraten. Auf dem Gerät selbst liegen die Einträge unverschlüsselt.
+- Ein zufälliger **Datenschlüssel** pro Konto verschlüsselt alle Dokumente. Er liegt auf angemeldeten Geräten (`mood10.key`) und im Konto im Dokument `schluessel`.
+- **Bewusste Entscheidung:** Weil der Schlüssel im Konto liegt, ist nach „Passwort vergessen“ alles wieder da. Dafür könnte, wer Zugriff auf die Datenbank hat und es darauf anlegt, die Einträge entschlüsseln. Es ist also keine Ende-zu-Ende-Verschlüsselung und darf auch nicht so genannt werden.
+- **Umstellung:** Unverschlüsselte Dokumente werden beim Abholen verschlüsselt neu hochgeladen und danach gelöscht.
+- **Alter Schlüssel (`v: 1`):** Kurz war er mit dem Passwort verpackt. Angemeldete Geräte stellen ihn von selbst um, sonst das Anmelden. Passt das Passwort nicht mehr dazu, fragt die App einmal nach dem alten.
+- **Offen sichtbar** in Firebase: E-Mail-Adresse, Anzahl der Dokumente, ungefähre Größe und Zeitpunkt der Speicherung.
 
 **Früher:** verschlüsselter Speicher im Repository `mood-daten`. `legacy.js` holt ihn beim ersten Anmelden einmal ab.
 

@@ -8,30 +8,29 @@
 // (neuester Stand pro Tag gewinnt), danach alles hochladen, was in S.dirty steht.
 //
 // Online liegt alles verschlüsselt (vault.js). Unverschlüsselte Dokumente von früher werden beim
-// Abholen verschlüsselt neu hochgeladen und dann gelöscht. Ohne Datenschlüssel wird nicht synchronisiert.
+// Abholen verschlüsselt neu hochgeladen und dann gelöscht.
 
-import { KEYS } from './config.js?v=20261222-19';
-import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261222-19';
-import { hooks } from './hooks.js?v=20261222-19';
-import { $, local } from './util.js?v=20261222-19';
-import * as fb from './firebase.js?v=20261222-19';
-import * as vault from './vault.js?v=20261222-19';
-import { legacyPull } from './legacy.js?v=20261222-19';
+import { KEYS } from './config.js?v=20261222-20';
+import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261222-20';
+import { hooks } from './hooks.js?v=20261222-20';
+import { $, local } from './util.js?v=20261222-20';
+import * as fb from './firebase.js?v=20261222-20';
+import * as vault from './vault.js?v=20261222-20';
+import { legacyPull } from './legacy.js?v=20261222-20';
 
 export const configured = fb.configured;
 export let session = null;
 try { session = JSON.parse(local(KEYS.session) || 'null'); } catch (e) { session = null; }
 
-// Datenschlüssel auf diesem Gerät: { uid, kid, raw }
+// Datenschlüssel auf diesem Gerät: { uid, kid, raw, v }. v: 2 = liegt sicher auch online (siehe ensureKey)
 let key = null;
 try { key = JSON.parse(local(KEYS.key) || 'null'); } catch (e) { key = null; }
 if (key?.uid !== session?.uid) key = null;
 let opened = null; // derselbe Schlüssel, fertig zum Benutzen
 function storeKey(k) { key = k; opened = null; local(KEYS.key, k ? JSON.stringify(k) : null); }
-export const hasKey = () => !!key;
 local(KEYS.code, null); // Rest einer früheren Version
 
-export const sync = { state: !session ? '' : key ? 'busy' : 'key', last: 0 }; // '' | busy | ok | off | auth | key (Passwort nötig, um zu ver- und entschlüsseln)
+export const sync = { state: session ? 'busy' : '', last: 0 }; // '' | busy | ok | off | auth
 let running = null, again = false, timer = null; // running = laufende Synchronisierung (Promise)
 let epoch = 0; // zählt bei jedem An- und Abmelden hoch: Was davor losging, darf danach nichts mehr ändern
 
@@ -54,7 +53,7 @@ const newest = (docs, srv) => docs.reduce((a, d) => (d.srv && (!a || Date.parse(
 // Entschlüsselt die abgeholten Dokumente. plain = noch unverschlüsselte von früher
 async function decode(docs) {
   const mine = docs.find((d) => d.id === vault.KEY_ID);
-  if (mine && JSON.parse(mine.json).kid !== key.kid) throw Object.assign(new Error('Neuer Datenschlüssel'), { needKey: true }); // auf einem anderen Gerät neu angefangen
+  if (mine && JSON.parse(mine.json).kid !== key.kid) throw Object.assign(new Error('Neuer Datenschlüssel'), { rekey: true }); // auf einem anderen Gerät neu angefangen
   opened ||= await vault.openKey(key);
   const k = opened, rest = docs.filter((d) => d.id !== vault.KEY_ID), plain = rest.filter((d) => !vault.isSealed(d.id));
   const sealed = await Promise.all(rest.filter((d) => vault.isSealed(d.id)).map((d) => vault.unseal(k, d)));
@@ -91,7 +90,6 @@ function outgoing() {
 export function schedule(ms = 2000) { if (!session || !configured()) return; clearTimeout(timer); timer = setTimeout(syncNow, ms); }
 export async function syncNow() {
   if (!session || !configured()) return;
-  if (!key) { sync.state = 'key'; paint(); return; }
   if (running) again = true;
   else running = pass().finally(() => { running = null; paint(); if (again) { again = false; schedule(500); } });
   await running;
@@ -101,6 +99,7 @@ async function pass() {
   const mine = epoch, stale = () => mine !== epoch && (again = true);
   sync.state = 'busy'; paint();
   try {
+    if (key?.v !== 2) { const k = await withAuth(ensureKey); if (stale()) return; useKey(k); }
     const docs = await withAuth((s) => fb.pull(s, S.srv));
     if (stale()) return;
     const { plain, all } = await decode(docs);
@@ -129,61 +128,66 @@ async function pass() {
     sync.last = Date.now(); sync.state = 'ok';
   } catch (e) {
     if (stale()) return;
-    sync.state = e.needKey ? 'key' : e.offline ? 'off' : (e.status === 400 || e.status === 401) && /TOKEN|REFRESH|USER_|CREDENTIAL/.test(e.code || '') ? 'auth' : 'off';
+    if (e.rekey) { storeKey({ ...key, v: 0 }); again = true; return; } // neuen Schlüssel holen und nochmal
+    sync.state = e.needKey ? 'auth' : e.offline ? 'off' : (e.status === 400 || e.status === 401) && /TOKEN|REFRESH|USER_|CREDENTIAL/.test(e.code || '') ? 'auth' : 'off';
   }
 }
 
 // ---------- Datenschlüssel ----------
-let waiting = null; // angemeldet, aber das Passwort passt nicht zum Datenschlüssel: { s, password, box }
+let waiting = null; // nur bei Konten mit altem Schlüssel (v: 1): angemeldet, aber das Passwort passt nicht dazu: { s, box }
 const readBox = async (s) => { const d = await fb.get(s, vault.KEY_ID); return d && { ...JSON.parse(d.json), was: d.time }; };
-const writeBox = (s, { was, code, ...box }) => /* code: Ersatzcode einer früheren Version, fällt weg */ fb.push(s, [{ id: vault.KEY_ID, json: JSON.stringify(box), was }]);
-
-// Neuer Datenschlüssel für ein Konto, das noch keinen hat
-async function createKey(s, password) {
-  const k = vault.newKey();
-  await writeBox(s, { v: 1, kid: k.kid, pw: [await vault.wrapPassword(k, password)], was: null });
+// Legt den Schlüssel ins Konto. was = Stand, der ersetzt wird (null = es gibt noch keinen)
+async function writeKey(s, k, was) {
+  await fb.push(s, [{ id: vault.KEY_ID, json: JSON.stringify({ v: 2, kid: k.kid, raw: k.raw }), was }]);
   return k;
 }
-// Datenschlüssel nach dem Anmelden holen, oder null, wenn das alte Passwort nötig ist
-async function fetchKey(s, password) {
-  let box = await readBox(s);
-  if (!box) {
-    try { return await createKey(s, password); }
-    catch (e) { box = await readBox(s); if (!box) throw e; } // ein anderes Gerät war gleichzeitig schneller
-  }
-  let k = await vault.unwrapPassword(box, password);
-  if (!k && key?.uid === s.uid && key.kid === box.kid) { // Passwort per E-Mail zurückgesetzt, aber dieses Gerät hat den Schlüssel noch
-    k = key;
-    await writeBox(s, { ...box, pw: [await vault.wrapPassword(k, password)] });
-  }
-  if (k) return k;
-  waiting = { s, password, box };
-  return null;
+async function createKey(s) {
+  try { return await writeKey(s, vault.newKey(), null); }
+  catch (e) { const box = await readBox(s); if (box?.v === 2) return box; throw e; } // ein anderes Gerät war gleichzeitig schneller
+}
+// Schlüssel des Kontos holen oder anlegen. password wird nur für alte Schlüssel gebraucht
+async function ensureKey(s, password) {
+  const box = await readBox(s);
+  if (!box) return createKey(s);
+  if (box.v === 2) return box;
+  const k = key?.uid === s.uid && key.kid === box.kid ? key : password && await vault.unwrapPassword(box, password);
+  if (!k) throw Object.assign(new Error('Bitte melde dich neu an.'), { needKey: true, box });
+  return writeKey(s, k, box.was);
+}
+// Schlüssel auf diesem Gerät übernehmen
+function useKey(k) {
+  if (key?.kid !== k.kid) markAllDirty(); // neuer Schlüssel: alles (nochmal) verschlüsselt hochladen
+  S.srv = null;                           // und einmal alles abholen, auch Unverschlüsseltes von früher
+  storeKey({ uid: S.owner, kid: k.kid, raw: k.raw, v: 2 });
+  saveLocal();
 }
 async function enter(s, password) {
   waiting = null;
-  const got = await fetchKey(s, password);
-  if (got) await adopt(s, got);
-  return !!got;
+  let k;
+  try { k = await ensureKey(s, password); }
+  catch (e) { if (!e.needKey) throw e; waiting = { s, box: e.box }; return false; }
+  await adopt(s, k);
+  return true;
 }
 export const cancelWaiting = () => { waiting = null; };
-// Altes Passwort: öffnet den Datenschlüssel und verpackt ihn mit dem neuen
+// Altes Passwort: öffnet den alten Schlüssel, danach ist es nie wieder nötig
 export async function enterOldPassword(old) {
-  const { s, password, box } = waiting;
+  const { s, box } = waiting;
   const k = await vault.unwrapPassword(box, old);
   if (!k) throw new Error('Das alte Passwort stimmt nicht.');
-  await writeBox(s, { ...box, pw: [await vault.wrapPassword(k, password)] });
+  await writeKey(s, k, box.was);
   waiting = null;
   await adopt(s, k);
 }
 // Ohne altes Passwort: Unlesbares online löschen und mit dem weitermachen, was auf diesem Gerät ist
 export async function startOver() {
-  const { s, password } = waiting;
+  const { s } = waiting;
   await fb.wipe(s);
-  const got = await createKey(s, password);
+  const k = await createKey(s);
   waiting = null;
-  await adopt(s, got);
+  await adopt(s, k);
 }
+
 // ---------- Anmelden, Abmelden ----------
 async function adopt(s, k) {
   epoch++;
@@ -192,10 +196,8 @@ async function adopt(s, k) {
   await legacyPull().catch(() => {});             // Umzug vom alten GitHub-Speicher
   if (!S.owner) { S.owner = s.uid; markAllDirty(); }
   else if (Object.keys(S.entries).length !== before) markAllDirty();
-  if (key?.kid !== k.kid) markAllDirty(); // neuer Schlüssel: alles (nochmal) verschlüsselt hochladen
-  S.srv = null;                           // und einmal alles abholen, auch Unverschlüsseltes von früher
   switchSession(s);
-  storeKey({ uid: s.uid, kid: k.kid, raw: k.raw });
+  useKey(k);
   saveLocal();
   local(KEYS.accountAsked, '1');
   await syncNow();
@@ -209,7 +211,6 @@ export async function resetPassword(email) { await fb.sendReset(email.trim()); }
 export async function logout(force = false) {
   if (!force) {
     for (let i = 0; i < 2 && pending(); i++) await syncNow(); // zweimal: Der erste lief evtl. schon vor der letzten Änderung
-    if (pending() && !key) throw new Error(`${pending()} Änderung(en) sind noch nicht hochgeladen. Gib zuerst dein Passwort ein oder melde dich trotzdem ab (dann gehen sie verloren).`);
     if (pending()) throw new Error(`${pending()} Änderung(en) sind noch nicht hochgeladen. Prüfe dein Internet oder melde dich trotzdem ab (dann gehen sie verloren).`);
   }
   leave();
@@ -217,14 +218,7 @@ export async function logout(force = false) {
 function leave() { clearTimeout(timer); switchSession(null); storeKey(null); clearLocal(); sync.state = ''; paint(); }
 export async function changePassword(current, next) {
   const fresh = await fb.signIn(session.email, current); // Firebase verlangt eine frische Anmeldung
-  const box = await readBox(fresh), k = key;
-  if (!k || box?.kid !== k.kid) throw new Error('Bitte melde dich zuerst neu an.');
-  // Erst beide Passwörter gelten lassen, dann wechseln: So passt der Schlüssel auch, wenn mittendrin das Internet ausfällt
-  const pw = await vault.wrapPassword(k, next);
-  await writeBox(fresh, { ...box, pw: [pw, ...box.pw] });
-  const s = await fb.changePassword(fresh.idToken, next);
-  switchSession(s);
-  try { await writeBox(s, { ...await readBox(s), pw: [pw] }); } catch (e) { /* das alte Päckchen verschwindet beim nächsten Wechsel */ }
+  switchSession(await fb.changePassword(fresh.idToken, next));
 }
 export async function deleteAccount(password) {
   const fresh = await fb.signIn(session.email, password);
@@ -239,14 +233,13 @@ export function statusText() {
   if (sync.state === 'busy') return 'Synchronisiere …';
   if (sync.state === 'ok') return 'Synchronisiert' + (sync.last ? ' um ' + new Date(sync.last).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '') + '.';
   if (sync.state === 'auth') return 'Bitte melde dich neu an (z. B. nach einem Passwortwechsel).';
-  if (sync.state === 'key') return 'Synchronisierung angehalten. Gib einmal dein Passwort ein, damit deine Einträge verschlüsselt werden können.';
   return 'Gerade offline. Deine Einträge sind hier gespeichert und werden hochgeladen, sobald es wieder geht.';
 }
 export function paint() {
   const d = $('#sdot');
   if (d) {
     d.hidden = !session;
-    d.className = 'sdot ' + ({ ok: 'ok', busy: 'busy', off: 'err', auth: 'err', key: 'err' }[sync.state] || '');
+    d.className = 'sdot ' + ({ ok: 'ok', busy: 'busy', off: 'err', auth: 'err' }[sync.state] || '');
     d.title = sync.state === 'ok' ? 'Synchronisiert' : sync.state === 'busy' ? 'Synchronisiere …' : 'Nicht synchronisiert';
   }
   const t = $('#syst'); if (t) t.textContent = statusText();

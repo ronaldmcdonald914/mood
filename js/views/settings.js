@@ -1,13 +1,13 @@
 // Ansicht "Einstellungen": Übersicht und Unterseiten (Konto, Kategorien und Listen, PIN, Backup).
 
-import { BAD, GOOD, VERSION } from '../config.js?v=20261222-5';
-import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261222-5';
-import { loadDraft, ui } from '../draft.js?v=20261222-5';
-import { hooks } from '../hooks.js?v=20261222-5';
-import { lock, showLock, disablePin } from '../lock.js?v=20261222-5';
-import * as account from '../account.js?v=20261222-5';
-import { showAccount } from './account.js?v=20261222-5';
-import { $, download, esc, keepScroll } from '../util.js?v=20261222-5';
+import { BAD, GOOD, VERSION } from '../config.js?v=20261222-7';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261222-7';
+import { loadDraft, ui } from '../draft.js?v=20261222-7';
+import { hooks } from '../hooks.js?v=20261222-7';
+import { lock, showLock, disablePin } from '../lock.js?v=20261222-7';
+import * as account from '../account.js?v=20261222-7';
+import { showAccount } from './account.js?v=20261222-7';
+import { $, download, esc, keepScroll } from '../util.js?v=20261222-7';
 
 // Zustand nur für die Einstellungen
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false, catArm: false };

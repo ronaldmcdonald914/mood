@@ -1,70 +1,115 @@
-// Ansicht "Über den Tag": alle Momente eines Tages als Zeitleiste, mit Nachtragen, Ändern und Löschen.
-// Wird unter "Heute" über die Überschrift "Über den Tag" geöffnet.
+// Ansicht "Über den Tag": die Momente eines Tages als Zeitleiste, mit Nachtragen, Ändern und Löschen.
+// Wird unter "Heute" über die Überschrift "Über den Tag" geöffnet und sieht genauso aus wie dort (höchstens drei Schnipsel
+// sichtbar, js/views/momentlist.js). Das Schreibblatt unten hat zusätzlich eine Uhrzeit und dient auch zum Ändern.
 
-import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-5';
-import { loadDraft, ui } from '../draft.js?v=20261222-5';
-import { hooks } from '../hooks.js?v=20261222-5';
-import { time } from './today.js?v=20261222-5';
-import { snippet } from './torn.js?v=20261222-5';
-import { timeField } from './timewheel.js?v=20261222-5';
-import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-5';
+import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-7';
+import { loadDraft, ui } from '../draft.js?v=20261222-7';
+import { hooks } from '../hooks.js?v=20261222-7';
+import { mountMoments } from './momentlist.js?v=20261222-7';
+import { ICON_SEND, grow, time } from './today.js?v=20261222-7';
+import { paper, snippet } from './torn.js?v=20261222-7';
+import { timeField } from './timewheel.js?v=20261222-7';
+import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-7';
 
 const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
-let open = null;   // offenes Formular: 'new', id eines Moments oder null
-let text = '';     // Vorbelegung für "nachtragen"
-let delArm = false;
+const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let edit = null;       // id des Moments, der gerade geändert wird
+let text = '', hm = ''; // neuer Moment: Vorbelegung für Text und Uhrzeit
+let auto = '';         // vorgeschlagene Uhrzeit; bleibt sie stehen, gilt heute der Zeitpunkt des Abschickens
+let delArm = false, shown = '';
 
 // Uhrzeit 'HH:MM' am bearbeiteten Tag als Zeitstempel
-function stamp(hm) { const d = parse(ui.date), [h, m] = hm.split(':').map(Number); d.setHours(h, m); return d.getTime(); }
+function stamp(v) { const d = parse(ui.date), [h, m] = v.split(':').map(Number); d.setHours(h, m); return d.getTime(); }
+const suggest = () => { auto = ui.date === today() ? time(Date.now()) : '12:00'; return auto; };
 
-const form = (id, hm, value) => `<form class="mform" id="mdform" data-id="${id}">
-  ${timeField('mdtime', hm)}
-  <textarea class="fld" id="mdtext" spellcheck="false" autocorrect="on" maxlength="1000" placeholder="Was war los?" aria-label="Moment">${esc(value)}</textarea>
-  <div class="row"><button class="btn">${id === 'new' ? 'Hinzufügen' : 'Speichern'}</button><button class="btn sec" type="button" data-mact="cancel">Abbrechen</button>${id === 'new' ? '' : `<button class="btn dng" type="button" data-mact="del">Löschen</button>`}</div></form>`;
+const rows = () => { const list = notesOf(ui.date); return list.map((n, i) => `<button class="line${edit === n.id ? ' arm' : ''}" data-mom="${n.id}" aria-label="${time(n.t)}, ${esc(n.text)}, ändern">${snippet(list, i, time(n.t))}</button>`).join(''); };
 
 export function renderDayMoments() {
-  const list = notesOf(ui.date);
-  if (open !== 'new' && !S.notes[open]) open = null; // z. B. auf einem anderen Gerät gelöscht
-  const rows = list.map((n, i) => `<li>${open === n.id ? form(n.id, time(n.t), n.text)
-    : `<button class="line" data-mom="${n.id}" aria-label="${time(n.t)}, ${esc(n.text)}, ändern">${snippet(list, i, time(n.t))}</button>`}</li>`).join('');
+  if (edit && !S.notes[edit]) edit = null;
+  const n = S.notes[edit], value = n ? n.text : text;
+  shown = rows();
   return `<div class="shead"><button class="ib" data-mact="back" aria-label="Zurück">${ICON_BACK}</button><div><h1>Über den Tag</h1><div class="mut">${fLong(ui.date)}</div></div></div>
-    ${rows ? `<ol class="tline snips">${rows}</ol><p class="note">Tippe auf einen Moment, um ihn zu ändern.</p>` : '<p class="note">Für diesen Tag gibt es noch keine Momente.</p>'}
-    ${open === 'new' ? form('new', ui.date === today() ? time(Date.now()) : '12:00', text) : '<button class="btn" data-mact="new">Moment nachtragen</button>'}`;
+    <section class="snips day"><div class="moments" id="moments">${shown}</div>
+    <form class="composer line timed" id="mdform"><span class="bm">${timeField('mdtime', n ? time(n.t) : hm || suggest())}</span><div class="scrap">${paper('neu', 'ende')}${grow(`<textarea id="mdtext" spellcheck="false" autocorrect="on" rows="1" maxlength="1000" placeholder="${ui.date === today() ? 'Was ist gerade los?' : 'Was war los?'}" aria-label="${n ? 'Moment ändern' : 'Neuer Moment'}">${esc(value)}</textarea>`, value)}<button class="send" aria-label="${n ? 'Speichern' : 'Senden'}">${n ? ICON_OK : ICON_SEND}</button></div></form></section>
+    ${n ? '<div class="row medit"><button class="btn sec" data-mact="cancel">Abbrechen</button><button class="btn dng" data-mact="del">Löschen</button></div>'
+    : '<p class="note mhint">Tippe auf einen Moment, um ihn zu ändern. Links am Schreibblatt stellst du die Uhrzeit ein.</p>'}`;
 }
 
 export const momentsOpen = () => ui.tab === 'momente';
-export const momentsBusy = () => !!open; // Formular offen: nicht von außen neu zeichnen
-function show(id) { open = id; delArm = false; keepScroll(hooks.render); }
+
+// Moment in der scrollenden Liste ganz sichtbar machen
+function reveal(id) {
+  const m = $('#moments'), l = id && m.querySelector(`[data-mom="${id}"]`); if (!l) return;
+  const a = m.getBoundingClientRect(), b = l.getBoundingClientRect(), pad = 20;
+  if (b.top < a.top + pad) m.scrollTop -= a.top + pad - b.top;
+  else if (b.bottom > a.bottom) m.scrollTop += b.bottom - a.bottom + pad;
+}
+// Neu zeichnen, die Liste bleibt dabei stehen
+function draw(id) {
+  const top = $('#moments').scrollTop;
+  keepScroll(hooks.render);
+  $('#moments').scrollTop = top; reveal(id);
+}
+// Neu gewordene Liste zeigen, ohne das Schreibblatt anzufassen (z. B. nach der Synchronisierung)
+export function refreshDayMoments(id) {
+  if (edit && !S.notes[edit]) { edit = null; draw(); return; } // auf einem anderen Gerät gelöscht
+  const m = $('#moments'), top = m.scrollTop, end = top >= m.scrollHeight - m.clientHeight - 2, h = rows();
+  if (h !== shown) { m.innerHTML = shown = h; mountMoments(end); if (!end) m.scrollTop = top; }
+  reveal(id);
+}
+// Angefangenen neuen Moment merken, bevor das Blatt zum Ändern gebraucht wird
+function keepNew() { if (!edit) { text = $('#mdtext').value; const v = $('#mdtime').value; hm = v === auto ? '' : v; } }
 
 // unsent = noch nicht abgeschickter Text aus der Eingabezeile, geht so nicht verloren
 export function openMoments(unsent) {
-  ui.tab = 'momente'; ui.noteArm = null; text = unsent; open = unsent ? 'new' : null;
+  ui.tab = 'momente'; ui.noteArm = null; text = unsent; hm = ''; edit = null; delArm = false;
   hooks.render(); scrollTo(0, 0);
 }
+// Zurück zu "Heute"; ein angefangener neuer Moment steht dort wieder im Feld.
 export function closeMoments() {
-  open = null; text = ''; ui.tab = 'heute';
+  keepNew(); showToday(); leaveMoments();
+}
+export function leaveMoments() {
+  const t = $('#mtext'); if (t) { t.value = text; t.parentElement.dataset.v = text; }
+  edit = null; text = hm = ''; delArm = false;
+}
+export function showToday() {
+  ui.tab = 'heute';
   if (!ui.dirty) loadDraft();
   hooks.render();
   const h = $('.mhead'); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 80);
 }
+export { keepNew };
 
 // Gibt true zurück, wenn der Klick hierher gehörte
 export function handleMomentsClick(b) {
-  if (b.dataset.mom) { show(b.dataset.mom); return true; }
+  if (b.dataset.mom) {
+    keepNew(); delArm = false;
+    edit = edit === b.dataset.mom ? null : b.dataset.mom;
+    draw(edit); $('#mdform').scrollIntoView({ block: 'nearest' }); return true;
+  }
   switch (b.dataset.mact) {
     case 'back': closeMoments(); return true;
-    case 'new': text = ''; show('new'); $('#mdtext').focus(); return true;
-    case 'cancel': text = ''; show(null); return true;
+    case 'cancel': edit = null; delArm = false; draw(); return true;
     case 'del':
       if (!delArm) { delArm = true; b.textContent = 'Wirklich löschen?'; return true; }
-      deleteNote(open); show(null); return true;
+      deleteNote(edit); edit = null; delArm = false; draw(); return true;
   }
   return false;
 }
-export function handleMomentsForm(f) {
-  const value = $('#mdtext').value.trim(), hm = $('#mdtime').value, id = f.dataset.id;
-  if (!value) { $('#mdtext').focus(); return; }
-  if (id === 'new') addNote(ui.date, value, stamp(hm));
-  else if (S.notes[id]) updateNote(id, { text: value, t: hm === time(S.notes[id].t) ? S.notes[id].t : stamp(hm) });
-  text = ''; document.activeElement?.blur(); show(null);
+export function handleMomentsForm() {
+  const box = $('#mdtext'), value = box.value.trim(), v = $('#mdtime').value;
+  if (!value) { box.focus(); return; }
+  if (edit) {
+    const id = edit, n = S.notes[id];
+    if (n) updateNote(id, { text: value, t: v === time(n.t) ? n.t : stamp(v) });
+    box.blur(); edit = null; delArm = false; draw(id); return;
+  }
+  const id = addNote(ui.date, value, ui.date === today() && v === auto ? Date.now() : stamp(v));
+  // Wie auf "Heute": Feld leeren, Tastatur bleibt offen
+  box.value = ''; box.parentElement.dataset.v = ''; text = hm = '';
+  setTime(suggest());
+  refreshDayMoments(id);
+  box.focus({ preventScroll: true });
 }
+function setTime(v) { const b = $('#mdform .twbtn'); $('#mdtime').value = b.textContent = v; b.setAttribute('aria-label', 'Uhrzeit ' + v); }

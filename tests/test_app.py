@@ -349,19 +349,19 @@ def test_moments_detail(b, url, gh):
     """Über den Tag: nachtragen, Uhrzeit und Text ändern, löschen, auf anderes Gerät"""
     fb = FakeFirebase()
     a = App(b, url, gh, fb=fb); a.account('register', 'aaron@example.com', 'passwort123'); a.skip_pin()
-    rows = lambda x: x.pg.evaluate("[...document.querySelectorAll('.tline li>button')].map(e=>[...e.children].map(c=>c.textContent))")
-    a.click('[data-act="prev"]'); assert not a.pg.locator('[data-mact="new"]').count(), 'Nachtragen erst in der Detailansicht'
+    rows = lambda x: x.pg.evaluate("[...document.querySelectorAll('.day .line[data-mom]')].map(e=>[...e.children].map(c=>c.textContent))")
+    a.click('[data-act="prev"]'); assert not a.pg.locator('.twbtn').count(), 'Nachtragen erst in der Detailansicht'
     a.click('[data-emo="Ruhig"]')                                       # noch ohne Bewertung: darf nicht verloren gehen
     a.fill('#mtext', 'Angefangen'); a.click('[data-act="moments"]')     # nicht abgeschickter Text kommt mit
     assert a.pg.input_value('#mdtext') == 'Angefangen'
-    a.time('18:30'); a.click('#mdform .btn')
-    a.click('[data-mact="new"]'); a.time('07:05'); a.fill('#mdtext', 'Früh <b>raus</b>'); a.click('#mdform .btn')
+    a.time('18:30'); a.click('#mdform .send')
+    a.time('07:05'); a.fill('#mdtext', 'Früh <b>raus</b>'); a.click('#mdform .send'); assert a.pg.input_value('#mdtext') == ''
     assert rows(a) == [['07:05', 'Früh <b>raus</b>'], ['18:30', 'Angefangen']], rows(a)
     note = a.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).notes).find(n=>n.text==='Angefangen')")
     d = a.pg.evaluate("t=>{const x=new Date(t);return [x.getFullYear(),x.getMonth()+1,x.getDate()].map(v=>String(v).padStart(2,'0')).join('-')}", note['t'])
     assert d == note['date'] and note['updated'] > note['t'], note      # liegt am bearbeiteten Tag
     # Rad: steht auf der bisherigen Zeit, Zeile antippen wählt sie, Escape schließt nur die Karte
-    a.click('.tline li:nth-child(2)>button'); a.click('.twbtn'); a.wait(100)
+    a.click('.day .line:nth-child(2)'); a.click('.twbtn'); a.wait(100)
     assert a.pg.evaluate("[...document.querySelectorAll('.twcol')].map(c=>c.scrollTop/40%c.dataset.n)") == [18, 30]
     a.click('[data-part="h"] .on + div'); a.wait(700); assert a.text('.twbtn') == '19:30', a.text('.twbtn')
     a.pg.keyboard.press('Escape'); assert a.pg.locator('#mdform').count() and not a.pg.locator('.twcard').is_visible()
@@ -375,16 +375,17 @@ def test_moments_detail(b, url, gh):
         a.pg.wait_for_function("hm=>document.querySelector('.twbtn').textContent===hm", arg=f'23:{(59 + 125 * n) % 60:02d}', timeout=3000)
     assert a.text('.twbtn') == '23:59' and a.pg.evaluate("document.querySelector('[data-part=m]').scrollTop/40") < 700, a.text('.twbtn')
     a.pg.keyboard.press('Escape'); a.time('00:00'); a.click('[data-mact="cancel"]'); assert rows(a)[1][0] == '18:30'
-    a.click('.tline li:nth-child(1)>button'); a.time('20:00'); a.fill('#mdtext', 'Spät'); a.click('#mdform .btn')
+    a.fill('#mdtext', 'Halb fertig'); a.click('.day .line:nth-child(1)'); assert a.pg.input_value('#mdtext') == 'Früh <b>raus</b>'
+    a.time('20:00'); a.fill('#mdtext', 'Spät'); a.click('#mdform .send'); assert a.pg.input_value('#mdtext') == 'Halb fertig', 'Angefangener Moment weg'
     assert rows(a) == [['18:30', 'Angefangen'], ['20:00', 'Spät']], rows(a)
-    a.click('[data-mact="back"]')
+    a.click('[data-mact="back"]'); assert a.pg.input_value('#mtext') == 'Halb fertig'; a.fill('#mtext', '')
     assert a.pg.locator('#moments .line').count() == 2 and a.pg.locator('[data-emo="Ruhig"].on').count(), 'Eingaben unter Heute verloren'
     a.wait(3000)
     c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin()
     c.click('[data-act="prev"]'); c.click('[data-act="moments"]'); assert rows(c) == [['18:30', 'Angefangen'], ['20:00', 'Spät']], rows(c)
-    c.click('.tline li:nth-child(1)>button'); c.fill('#mdtext', 'Vom zweiten Gerät'); c.click('#mdform .btn')
-    c.click('.tline li:nth-child(2)>button'); c.click('[data-mact="del"]'); assert len(rows(c)) == 1; c.click('[data-mact="del"]'); c.wait(3000)
-    a.click('[data-act="moments"]'); a.resume()
+    c.click('.day .line:nth-child(1)'); c.fill('#mdtext', 'Vom zweiten Gerät'); c.click('#mdform .send')
+    c.click('.day .line:nth-child(2)'); c.click('[data-mact="del"]'); assert len(rows(c)) == 2; c.click('[data-mact="del"]'); assert len(rows(c)) == 1; c.wait(3000)
+    a.click('[data-act="moments"]'); a.fill('#mdtext', 'Tippe gerade'); a.resume(); assert a.pg.input_value('#mdtext') == 'Tippe gerade', 'Synchronisierung stört beim Tippen'
     assert rows(a) == [['18:30', 'Vom zweiten Gerät']], rows(a)
     a.click('nav [data-tab="heute"]'); assert a.pg.locator('.dnav').count()
     return a, c
@@ -726,7 +727,8 @@ def test_moments_max(b, url, gh):
     ev("document.querySelector('#moments').scrollTop=0"); send('Sechs'); assert seen()[-1] == 'Sechs', 'Neuer Moment nicht zu sehen'
     # Andere Breite, Seite zum Nachtragen zeigt weiter alle, nach dem Entsperren stimmt es noch
     a.pg.set_viewport_size({'width': 820, 'height': 1180}); a.wait(200); assert seen() == ['Vier', 'Fünf', 'Sechs'], seen()
-    a.click('[data-act="moments"]'); assert a.pg.locator('.tline li').count() == 5; a.click('[data-mact="back"]')
+    a.click('[data-act="moments"]'); assert a.pg.locator('.day .line[data-mom]').count() == 5 and seen() == ['Vier', 'Fünf', 'Sechs'] and many() == 'many up', seen()
+    a.click('[data-mact="back"]')
     a.settings('pin'); a.click('[data-act="pinset"]'); a.pin('1234'); a.pin('1234'); a.pg.reload(); a.wait(400); a.pin('1234'); a.wait(300)
     assert seen() == ['Vier', 'Fünf', 'Sechs'], seen()
     return a
@@ -791,6 +793,50 @@ def test_energy(b, url, gh):
     return a
 
 
+def test_swipeback(b, url, gh):
+    """Über den Tag: höchstens drei Schnipsel, Schreibblatt mit Uhrzeit, nach rechts wegwischen"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate; a.click('[data-mood="7"]')
+    # Leer: Blatt mit Uhrzeit. Ohne gestellte Uhrzeit gilt der Zeitpunkt des Abschickens, die Tastatur bleibt offen
+    a.click('[data-act="moments"]'); assert a.pg.locator('.twbtn').is_visible() and not a.pg.locator('.mhint').is_visible()
+    for x in ('Eins', 'Zwei', 'Drei', 'Vier', 'Fünf'): a.fill('#mdtext', x); a.click('#mdform .send'); a.wait(60)
+    assert ev("Object.values(JSON.parse(localStorage.getItem('mood10.v1')).notes).every(n=>Date.now()-n.t<20000)") and ev("document.activeElement.id") == 'mdtext'
+    seen = lambda: ev("(m=>{const r=m.getBoundingClientRect();return [...m.children].filter(l=>{const x=l.getBoundingClientRect();return x.top>=r.top-1&&x.bottom<=r.bottom+1}).map(l=>l.querySelector('.bt').textContent)})(document.querySelector('#moments'))")
+    assert seen() == ['Drei', 'Vier', 'Fünf'], seen()
+    # Älteren ändern: Liste bleibt dort stehen
+    ev("document.activeElement.blur();document.querySelector('#moments').scrollTop=0"); a.wait(100); a.click('.day .line:nth-child(1)'); a.wait(100)
+    assert 'Eins' in seen() and a.pg.input_value('#mdtext') == 'Eins' and a.pg.locator('.day .arm').count() == 1, seen()
+    a.fill('#mdtext', 'Eins neu'); a.click('#mdform .send'); a.wait(100); assert 'Eins neu' in seen(), seen()
+    # Mit gestellter Uhrzeit einsortiert und gleich zu sehen
+    ev("document.querySelector('#moments').scrollTop=9999"); a.time('00:00'); a.fill('#mdtext', 'Ganz früh'); a.click('#mdform .send'); a.wait(100); assert seen()[0] == 'Ganz früh', seen()
+    cdp = a.pg.context.new_cdp_session(a.pg)
+    t = lambda k, x=0, y=0: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k in ('touchEnd', 'touchCancel') else [{'x': x, 'y': y}]})
+    def drag(x1, x2, dy=0, y=300, n=10, ms=16):
+        t('touchStart', x1, y)
+        for i in range(1, n + 1): t('touchMove', x1 + (x2 - x1) * i / n, y + dy * i / n); a.wait(ms)
+    shift = lambda: ev("new DOMMatrix(getComputedStyle(document.querySelector('.sheet')).transform).m41")
+    detail = lambda: a.pg.locator('#app .day').count() == 1 and not a.pg.locator('.sheet').count()
+    # Ein Stück ziehen: Seite folgt, "Heute" liegt darunter; zurückgeschoben bleibt alles, wie es war
+    a.fill('#mdtext', 'Angefangen'); ev("document.querySelector('#moments').scrollTop=0"); a.wait(100)
+    top = a.pg.locator('.shead').bounding_box()['y']; drag(60, 200); assert abs(a.pg.locator('.sheet .shead').bounding_box()['y'] - top) < 1, 'Seite springt'
+    assert 110 < shift() < 140 and a.pg.locator('#app .book').count() == 1, shift()
+    t('touchMove', 90, 300); a.wait(120); t('touchEnd'); a.wait(500)
+    assert detail() and a.pg.input_value('#mdtext') == 'Angefangen' and seen()[0] == 'Ganz früh'
+    drag(60, 200); t('touchCancel'); a.wait(500); assert detail(), 'Abbruch durch das System'
+    drag(200, 60); t('touchEnd'); a.wait(300); assert detail(), 'Nach links darf nichts tun'
+    drag(100, 110, dy=-120); t('touchEnd'); a.wait(300); assert detail(), 'Scrollen darf nichts tun'
+    a.click('.twbtn'); drag(150, 350, y=120); t('touchEnd'); a.wait(300); assert a.pg.locator('#app .day').count() == 1, 'Zeitrad offen'
+    a.pg.keyboard.press('Escape')
+    # Weit gezogen: zurück auf "Heute", angefangener Text kommt mit; danach geht alles normal weiter
+    drag(60, 330); a.wait(100); t('touchEnd'); a.wait(500)
+    assert not a.pg.locator('.sheet').count() and a.pg.locator('#app .book').count() == 1 and a.pg.input_value('#mtext') == 'Angefangen' and seen() == ['Drei', 'Vier', 'Fünf'], seen()
+    assert a.pg.locator('.rate .on').get_attribute('data-mood') == '7'
+    drag(60, 330); t('touchEnd'); a.wait(300); assert not a.pg.locator('.sheet').count() and a.pg.locator('#app .book').count(), 'Wischen auf Heute'
+    # Kurzer schneller Wisch reicht, auch auf einem Schnipsel begonnen
+    a.click('[data-act="moments"]'); a.wait(100); y = a.pg.locator('.day .line').last.bounding_box()['y'] + 30
+    drag(100, 190, y=y, n=5, ms=8); t('touchEnd'); a.wait(500); assert a.pg.locator('#app .book').count() == 1 and not a.pg.locator('.sheet').count()
+    return a
+
+
 def test_backup(b, url, gh):
     """Backup herunterladen und wieder einlesen"""
     a = App(b, url, gh); a.skip_pin()
@@ -807,7 +853,7 @@ def test_backup(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy}
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback}
 
 if __name__ == '__main__':
     url = start_server()

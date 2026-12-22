@@ -1,16 +1,16 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { tier } from '../config.js?v=20261222-5';
-import { renderPower } from './power.js?v=20261222-5';
-import { S, notesOf } from '../store.js?v=20261222-5';
-import { ui } from '../draft.js?v=20261222-5';
-import { asksWho, chipText } from './people.js?v=20261222-5';
-import { moodColor } from '../scale.js?v=20261222-5';
-import { renderRuler } from './ruler.js?v=20261222-5';
-import { paper, snippet } from './torn.js?v=20261222-5';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261222-5';
+import { tier } from '../config.js?v=20261222-7';
+import { renderPower } from './power.js?v=20261222-7';
+import { S, notesOf } from '../store.js?v=20261222-7';
+import { ui } from '../draft.js?v=20261222-7';
+import { asksWho, chipText } from './people.js?v=20261222-7';
+import { moodColor } from '../scale.js?v=20261222-7';
+import { renderRuler } from './ruler.js?v=20261222-7';
+import { paper, snippet } from './torn.js?v=20261222-7';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261222-7';
 
-const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
+export const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
 // Momente als Papierschnipsel an der Zeitleiste; ein Tipp auf einen zeigt "Löschen"
@@ -18,7 +18,7 @@ export const renderMoments = (date) => notesOf(date).map((n, i, all) => `<button
 
 // spellcheck="false" in den Feldern: keine roten Punkte unter Wörtern, die Autokorrektur bleibt an.
 // Textfeld, das mit dem Text wächst: data-v füllt einen unsichtbaren Zwilling (.grow in css/app.css)
-const grow = (field, value) => `<div class="grow" data-v="${esc(value)}">${field}</div>`;
+export const grow = (field, value) => `<div class="grow" data-v="${esc(value)}">${field}</div>`;
 
 const ICON_PREV = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_NEXT = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';

@@ -1,11 +1,11 @@
 // PIN-Sperre: 4-stellige PIN, nur als Hash auf dem Gerät gespeichert.
 // Modi: unlock (entsperren) · set1/set2 (neue PIN, zweimal) · verify (vor Ändern/Ausschalten)
 
-import { KEYS, VERSION } from './config.js?v=20261222-5';
-import { hashPin, randomB64 } from './crypto.js?v=20261222-5';
-import { flush } from './draft.js?v=20261222-5';
-import { hooks } from './hooks.js?v=20261222-5';
-import { $, local } from './util.js?v=20261222-5';
+import { KEYS, VERSION } from './config.js?v=20261222-7';
+import { hashPin, randomB64 } from './crypto.js?v=20261222-7';
+import { flush } from './draft.js?v=20261222-7';
+import { hooks } from './hooks.js?v=20261222-7';
+import { $, local } from './util.js?v=20261222-7';
 
 export const lock = { rec: null, mode: null };
 try { lock.rec = JSON.parse(local(KEYS.pin) || 'null'); } catch (e) { lock.rec = null; }

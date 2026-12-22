@@ -1,10 +1,10 @@
 // Ansicht "Statistik": Kennzahlen, Verlauf und Zusammenhänge.
 
-import { ALONE, BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261222-11';
-import { S, sortedKeys } from '../store.js?v=20261222-11';
-import { ui } from '../draft.js?v=20261222-11';
-import { moodColor } from '../scale.js?v=20261222-11';
-import { $, addDays, daysBetween, esc, num, parse, splitNames, today } from '../util.js?v=20261222-11';
+import { ALONE, BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261222-13';
+import { S, sortedKeys } from '../store.js?v=20261222-13';
+import { ui } from '../draft.js?v=20261222-13';
+import { moodColor } from '../scale.js?v=20261222-13';
+import { $, addDays, daysBetween, esc, num, parse, splitNames, today } from '../util.js?v=20261222-13';
 
 // Einträge im gewählten Zeitraum (ui.range Tage bis heute, 0 = alle)
 function inRange() {

@@ -1,13 +1,13 @@
 // Ansicht "Einstellungen": Übersicht und Unterseiten (Konto, Kategorien und Listen, PIN, Backup).
 
-import { BAD, GOOD, VERSION } from '../config.js?v=20261222-11';
-import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261222-11';
-import { loadDraft, ui } from '../draft.js?v=20261222-11';
-import { hooks } from '../hooks.js?v=20261222-11';
-import { lock, showLock, disablePin } from '../lock.js?v=20261222-11';
-import * as account from '../account.js?v=20261222-11';
-import { showAccount } from './account.js?v=20261222-11';
-import { $, download, esc, keepScroll } from '../util.js?v=20261222-11';
+import { BAD, GOOD, VERSION } from '../config.js?v=20261222-13';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261222-13';
+import { loadDraft, ui } from '../draft.js?v=20261222-13';
+import { hooks } from '../hooks.js?v=20261222-13';
+import { lock, showLock, disablePin } from '../lock.js?v=20261222-13';
+import * as account from '../account.js?v=20261222-13';
+import { showAccount } from './account.js?v=20261222-13';
+import { $, download, esc, keepScroll } from '../util.js?v=20261222-13';
 
 // Zustand nur für die Einstellungen
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false, catArm: false };
@@ -44,15 +44,17 @@ const ICON_GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const goRow = (page, label, info = '') => `<button class="srow" data-page="${page}"><span>${esc(label)}</span><em>${esc(info)}</em>${ICON_GO}</button>`;
 const group = (title, rows) => `${title ? `<div class="cat">${title}</div>` : ''}<div class="srows">${rows.join('')}</div>`;
-const listPage = (path, note, ph) => () => `<p class="note">${note}</p><div class="chips">${tagList(listAt(path), path)}</div>${addForm(path, ph)}`;
+const listPage = (path, note, ph) => () => `<p class="note">${note} ${HOLD_HINT}</p><div class="chips" data-sort="${path}">${tagList(listAt(path), path)}</div>${addForm(path, ph)}`;
+
+const HOLD_HINT = 'Halte gedrückt und ziehe, um die Reihenfolge zu ändern.';
 
 const category = () => /^p\d+$/.test(ui.page) ? S.settings.props[+ui.page.slice(1)] : null;
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 const PAGES = {
   konto: ['Konto', renderAccount],
-  eigenschaften: ['Eigenschaften', () => `<p class="note">Tippe auf eine Kategorie, um sie umzubenennen oder ihre Eigenschaften zu ändern.</p>
-    <div class="srows">${S.settings.props.map((c, i) => goRow('p' + i, c.name, String(c.items.length))).join('')}</div>
+  eigenschaften: ['Eigenschaften', () => `<p class="note">Tippe auf eine Kategorie, um sie umzubenennen oder ihre Eigenschaften zu ändern. ${HOLD_HINT}</p>
+    <div class="srows" data-sort="props">${S.settings.props.map((c, i) => goRow('p' + i, c.name, String(c.items.length))).join('')}</div>
     <form class="add" data-newcat><input class="fld" maxlength="40" placeholder="Neue Kategorie" aria-label="Neue Kategorie" autocomplete="off"><button class="btn">Erstellen</button></form><p class="msg" id="cmsg" role="status"></p>`],
   mitwem: ['Mit wem?', () => `<p class="note">Bei diesen Eigenschaften kannst du Personen auswählen.</p>${S.settings.props.filter((c) => c.items.length).map((c) => `<div class="cat">${esc(c.name)}</div><div class="chips">${c.items.map((x) => { const on = (S.settings.who || []).includes(x); return `<button class="chip${on ? ' on' : ''}" data-whoset="${esc(x)}" aria-pressed="${on}">${esc(x)}</button>`; }).join('')}</div>`).join('')}`],
   personen: ['Personen', () => `<p class="note">Entfernte Personen werden nicht mehr vorgeschlagen. Deine bisherigen Tage bleiben, wie sie sind.</p><div class="chips">${allPeople().map((x) => `<span class="chip tagx">${esc(x)}<button data-forget="${esc(x)}" aria-label="${esc(x)} entfernen">×</button></span>`).join('') || '<span class="mut">Noch keine Personen.</span>'}</div>`],
@@ -67,8 +69,8 @@ const PAGES = {
     <div class="blk"><button class="btn dng" data-act="wipe">${st.wipeArm ? 'Wirklich alles löschen?' : 'Alle Einträge löschen'}</button></div>`],
 };
 
-const renderCategory = (c) => `<p class="note">${c.items.length ? 'Entfernte Eigenschaften bleiben in deinen bisherigen Tagen stehen.' : 'Noch leer. Unter „Heute“ erscheint die Kategorie, sobald sie eine Eigenschaft hat.'}</p>
-  <div class="chips">${tagList(c.items, ui.page)}</div>${addForm(ui.page, 'Neue Eigenschaft')}
+const renderCategory = (c) => `<p class="note">${c.items.length ? HOLD_HINT + ' Entfernte Eigenschaften bleiben in deinen bisherigen Tagen stehen.' : 'Noch leer. Unter „Heute“ erscheint die Kategorie, sobald sie eine Eigenschaft hat.'}</p>
+  <div class="chips" data-sort="${ui.page}">${tagList(c.items, ui.page)}</div>${addForm(ui.page, 'Neue Eigenschaft')}
   <div class="blk"><h2>Umbenennen</h2><form class="add" data-rename><input class="fld" maxlength="40" value="${esc(c.name)}" aria-label="Kategorie umbenennen" autocomplete="off"><button class="btn sec">Speichern</button></form><p class="msg" id="cmsg" role="status"></p></div>
   <div class="blk"><button class="btn dng" data-act="catdel">${st.catArm ? 'Wirklich löschen?' : 'Kategorie löschen'}</button></div>`;
 

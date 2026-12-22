@@ -2,14 +2,14 @@
 // Wird unter "Heute" über die Überschrift "Über den Tag" geöffnet und sieht genauso aus wie dort , die Liste
 // füllt aber die ganze Seite und scrollt erst, wenn der Platz voll ist (js/views/momentlist.js). Das Schreibblatt unten hat zusätzlich eine Uhrzeit und dient auch zum Ändern.
 
-import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-11';
-import { loadDraft, ui } from '../draft.js?v=20261222-11';
-import { hooks } from '../hooks.js?v=20261222-11';
-import { mountMoments } from './momentlist.js?v=20261222-11';
-import { ICON_SEND, grow, time } from './today.js?v=20261222-11';
-import { paper, snippet } from './torn.js?v=20261222-11';
-import { timeField } from './timewheel.js?v=20261222-11';
-import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-11';
+import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-13';
+import { loadDraft, ui } from '../draft.js?v=20261222-13';
+import { hooks } from '../hooks.js?v=20261222-13';
+import { mountMoments } from './momentlist.js?v=20261222-13';
+import { ICON_SEND, grow, time } from './today.js?v=20261222-13';
+import { paper, snippet } from './torn.js?v=20261222-13';
+import { timeField } from './timewheel.js?v=20261222-13';
+import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-13';
 
 const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';

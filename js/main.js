@@ -1,26 +1,27 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261222-11';
-import { S, addNote, deleteEntry, deleteNote, draftOf } from './store.js?v=20261222-11';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261222-11';
-import { hooks } from './hooks.js?v=20261222-11';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261222-11';
-import * as account from './account.js?v=20261222-11';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261222-11';
-import { renderMoments, renderToday, renderWhy } from './views/today.js?v=20261222-11';
-import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261222-11';
-import { mountPower, powerBusy, tapEnergy } from './views/power.js?v=20261222-11';
-import { mountMoments } from './views/momentlist.js?v=20261222-11';
-import './views/caret.js?v=20261222-11';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261222-11';
-import { closeMoments, handleMomentsClick, handleMomentsForm, keepNew, leaveMoments, momentsOpen, openMoments, refreshDayMoments, renderDayMoments, showToday } from './views/moments.js?v=20261222-11';
-import { initSwipeBack, swipeBack, swiping } from './views/swipeback.js?v=20261222-11';
-import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261222-11';
-import { renderCalendar } from './views/calendar.js?v=20261222-11';
-import { renderStats, drawChart } from './views/stats.js?v=20261222-11';
-import { renderJournal, renderList } from './views/journal.js?v=20261222-11';
-import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261222-11';
-import { $, addDays, keepScroll, local, today } from './util.js?v=20261222-11';
+import { KEYS, tier } from './config.js?v=20261222-13';
+import { S, addNote, listAt, touchSettings, deleteEntry, deleteNote, draftOf } from './store.js?v=20261222-13';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261222-13';
+import { hooks } from './hooks.js?v=20261222-13';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261222-13';
+import * as account from './account.js?v=20261222-13';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261222-13';
+import { renderMoments, renderToday, renderWhy } from './views/today.js?v=20261222-13';
+import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261222-13';
+import { mountPower, powerBusy, tapEnergy } from './views/power.js?v=20261222-13';
+import { mountMoments } from './views/momentlist.js?v=20261222-13';
+import './views/caret.js?v=20261222-13';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261222-13';
+import { closeMoments, handleMomentsClick, handleMomentsForm, keepNew, leaveMoments, momentsOpen, openMoments, refreshDayMoments, renderDayMoments, showToday } from './views/moments.js?v=20261222-13';
+import { initSort, mountSort, sorting } from './views/sort.js?v=20261222-13';
+import { initSwipeBack, swipeBack, swiping } from './views/swipeback.js?v=20261222-13';
+import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261222-13';
+import { renderCalendar } from './views/calendar.js?v=20261222-13';
+import { renderStats, drawChart } from './views/stats.js?v=20261222-13';
+import { renderJournal, renderList } from './views/journal.js?v=20261222-13';
+import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261222-13';
+import { $, addDays, keepScroll, local, today } from './util.js?v=20261222-13';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings, momente: renderDayMoments };
@@ -33,7 +34,7 @@ function render() {
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === (ui.tab === 'momente' ? 'heute' : ui.tab)));
   app.innerHTML = VIEWS[ui.tab]();
   mountRuler(); mountPower(); mountMoments(true); shown = null;
-  swipeBack(momentsOpen());
+  swipeBack(momentsOpen()); mountSort();
   const c = $('#chart');
   if (c) { chartObserver = new ResizeObserver(drawChart); chartObserver.observe(c); }
 }
@@ -41,7 +42,7 @@ function render() {
 function refresh() {
   const typing = app.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
   if (isOpen()) { if (!typing) reSettings(); return; }
-  if (swiping()) return; // zeichnet gleich selbst neu
+  if (swiping() || sorting()) return; // zeichnet gleich selbst neu
   if (momentsOpen()) { refreshDayMoments(); return; }
   if (ui.tab === 'heute') {
     if (ui.dirty || typing || peopleOpen() || rulerBusy() || powerBusy()) { paintMoments(); return; }
@@ -74,6 +75,9 @@ initRuler((m) => {
   d.mood = m; changed();
   const w = $('#why'); if (w) w.innerHTML = renderWhy();
 });
+
+// ---------- Reihenfolge in den Einstellungen ----------
+initSort({ list: listAt, save: (path, l) => { listAt(path).splice(0, Infinity, ...l); touchSettings(); }, redraw: () => { if (isOpen()) reSettings(); } });
 
 // ---------- "Über den Tag" nach rechts wegwischen ----------
 initSwipeBack({

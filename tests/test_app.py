@@ -857,6 +857,47 @@ def test_swipeback(b, url, gh):
     return a
 
 
+def test_sort(b, url, gh):
+    """Reihenfolge in den Einstellungen: nur nach langem Drücken, Kategorien und Eigenschaften"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate; m = a.pg.mouse
+    props = lambda: ev("(JSON.parse(localStorage.getItem('mood10.v1')||'{}').settings||{props:null}).props")
+    cats = lambda: ev("[...document.querySelectorAll('.srows .srow span')].map(e=>e.textContent)")
+    tags = lambda: ev("[...document.querySelectorAll('[data-sort] .tagx')].map(e=>e.firstChild.data)")
+    mid = lambda sel, n: ev("([s,n])=>{const r=document.querySelectorAll(s)[n].getBoundingClientRect();return [r.left+r.width*.3,r.top+r.height/2]}", [sel, n])
+    a.settings('eigenschaften'); c0 = cats(); assert c0[:3] == ['Schule und Arbeit', 'Leute', 'Sport und Körper'], c0
+    # Kurz gezogen: nichts. Kurz getippt: öffnet wie immer
+    p, q = mid('.srow', 2), mid('.srow', 0)
+    m.move(*p); m.down(); m.move(*q, steps=5); a.wait(500); assert not a.pg.locator('.lift').count(); m.up(); a.wait(100); assert cats() == c0 or a.text('.shead h1') != 'Eigenschaften'
+    if a.text('.shead h1') != 'Eigenschaften': a.click('[data-act="back"]')
+    assert cats() == c0
+    # Lange gedrückt und gleich losgelassen: weder verschoben noch geöffnet
+    m.move(*p); m.down(); a.wait(500); assert a.pg.locator('.lift').count() == 1; m.up(); a.wait(300)
+    assert a.text('.shead h1') == 'Eigenschaften' and cats() == c0 and not a.pg.locator('.lift').count()
+    # Dritte Kategorie nach ganz oben, danach ans Ende
+    m.move(*p); m.down(); a.wait(500); m.move(q[0], q[1] - 15, steps=8); m.up(); a.wait(300)
+    want = [c0[2], c0[0], c0[1], *c0[3:]]; assert cats() == want and [x['name'] for x in props()] == want and a.text('.shead h1') == 'Eigenschaften', cats()
+    m.move(*mid('.srow', 0)); m.down(); a.wait(500); e = mid('.srow', len(c0) - 1); m.move(e[0], e[1] + 15, steps=12); m.up(); a.wait(300)
+    want = [c0[0], c0[1], *c0[3:], c0[2]]; assert cats() == want, cats()
+    a.click(f'[data-page="p{len(c0) - 1}"]'); assert a.text('.shead h1') == 'Sport und Körper'
+    # Eigenschaften mit dem Finger: die letzte (andere Zeile) nach vorn, die Seite scrollt nicht mit
+    t0 = tags(); assert t0[0] == 'Gym' and mid('.tagx', 0)[1] != mid('.tagx', len(t0) - 1)[1]
+    cdp = a.pg.context.new_cdp_session(a.pg)
+    t = lambda k, x=0, y=0: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k in ('touchEnd', 'touchCancel') else [{'x': x, 'y': y}]})
+    def drag(i, j, end='touchEnd', off=-8):
+        x, y = mid('.tagx', i); X, Y = mid('.tagx', j); t('touchStart', x, y); a.wait(500)
+        for k in range(1, 11): t('touchMove', x + (X + off - x) * k / 10, y + (Y - y) * k / 10); a.wait(16)
+        t(end); a.wait(300)
+    drag(len(t0) - 1, 0); assert tags() == [t0[-1], *t0[:-1]] and props()[-1]['items'] == tags() and ev("scrollY") == 0, tags()
+    now = tags(); drag(0, 2, off=60); assert tags() == [now[1], now[2], now[0], *now[3:]], (now, tags())
+    now = tags(); drag(0, 3, 'touchCancel'); assert tags() == now, 'Abbruch muss alles lassen'
+    # Entfernen trifft danach das Richtige, "Heute" zeigt die neue Reihenfolge
+    a.click('.tagx:nth-child(2) [data-rm]'); now.pop(1); assert tags() == now, tags()
+    a.click('nav [data-tab="heute"]'); assert ev("[...document.querySelectorAll('#app .cat')].map(e=>e.textContent)") == want
+    assert ev("[...document.querySelectorAll('[data-prop]')].map(e=>e.dataset.prop)")[-len(now):] == now
+    a.pg.reload(); a.wait(400); a.settings('gefuehle'); f = tags(); drag(1, 0); assert tags() == [f[1], f[0], *f[2:]], tags()
+    return a
+
+
 def test_backup(b, url, gh):
     """Backup herunterladen und wieder einlesen"""
     a = App(b, url, gh); a.skip_pin()
@@ -873,7 +914,7 @@ def test_backup(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback}
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort}
 
 if __name__ == '__main__':
     url = start_server()

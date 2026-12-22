@@ -7,11 +7,12 @@
 // (häufigste zuerst). "Alleine" ist ein Name wie jeder andere und rückt genauso nach oben.
 // Gespeichert wird ein Text pro Eigenschaft: who['Gym'] = 'Lena, Max' oder 'Alleine'.
 
-import { ALONE, NEVER_ALONE } from '../config.js?v=20261222-14';
-import { S, knownNames, rememberPerson } from '../store.js?v=20261222-14';
-import { changed, ui } from '../draft.js?v=20261222-14';
-import { moodColor } from '../scale.js?v=20261222-14';
-import { $, esc, splitNames } from '../util.js?v=20261222-14';
+import { ALONE, NEVER_ALONE } from '../config.js?v=20261222-15';
+import { S, knownNames, rememberPerson } from '../store.js?v=20261222-15';
+import { changed, ui } from '../draft.js?v=20261222-15';
+import { moodColor } from '../scale.js?v=20261222-15';
+import { glideOr } from '../gesture.js?v=20261222-15';
+import { $, esc, setOn, splitNames } from '../util.js?v=20261222-15';
 
 const MAX = 5; // so viele Namen ohne "weitere"
 const HOLD = 450; // so lange drücken (ms) zählt als langes Drücken
@@ -47,7 +48,7 @@ function draw() {
 // Auswahl in Karte und Chip anzeigen, ohne die Liste neu aufzubauen
 function sync() {
   const sel = chosen(prop);
-  document.querySelectorAll('#who [data-pers]').forEach((b) => { const on = sel.includes(b.dataset.pers); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('#who [data-pers]').forEach((b) => setOn(b, sel.includes(b.dataset.pers)));
   const c = chip(); if (c) c.innerHTML = chipText(prop, ui.draft);
   place();
 }
@@ -81,7 +82,7 @@ function takeNames() {
   if (typing) $('#pnew').focus({ preventScroll: true });
 }
 
-export function openPeople(p) {
+function openPeople(p) {
   prop = p; all = false;
   Object.values(ui.draft.who).flatMap(splitNames).forEach((x) => rememberPerson(x)); // ältere Einträge
   const w = $('#who');
@@ -94,7 +95,7 @@ export function openPeople(p) {
   sync();
   document.body.classList.add('picking');
   const over = w.getBoundingClientRect().bottom + 12 - (innerHeight - NAV);
-  if (!above && over > 0) scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  if (!above && over > 0) scrollBy({ top: over, behavior: glideOr() });
   // Tastatur nur öffnen, wenn es noch nichts zum Antippen gibt
   if (!w.querySelector('[data-pers]')) $('#pnew').focus({ preventScroll: true });
 }
@@ -116,7 +117,7 @@ function setProp(p, on) {
   d.props = d.props.filter((x) => x !== p);
   if (on) { d.props.push(p); if (ui.whoMemo[p]) d.who[p] = ui.whoMemo[p]; }
   else { if (d.who[p]) ui.whoMemo[p] = d.who[p]; else delete ui.whoMemo[p]; delete d.who[p]; }
-  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = chipText(p, d);
+  setOn(b, on); b.innerHTML = chipText(p, d);
   changed();
 }
 // Tipp auf den Chip; edit = auf die Namen bzw. das "+"

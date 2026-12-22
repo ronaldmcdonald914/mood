@@ -8,7 +8,7 @@
 //   deleted  true = Tag wurde gelöscht
 //   srv      Zeitstempel des Servers, damit Geräte nur Neues abholen
 
-import { FIREBASE } from './config.js?v=20261222-14';
+import { FIREBASE } from './config.js?v=20261222-15';
 
 export const configured = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
 const AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';
@@ -33,7 +33,7 @@ const MESSAGES = {
   USER_NOT_FOUND: 'Dieses Konto gibt es nicht mehr.',
   OPERATION_NOT_ALLOWED: 'Anmelden mit E-Mail ist in Firebase noch nicht eingeschaltet.',
 };
-export class FirebaseError extends Error {
+class FirebaseError extends Error {
   constructor(code, status) { super(MESSAGES[String(code).split(' ')[0]] || 'Das hat nicht geklappt (' + code + ').'); this.code = code; this.status = status; }
 }
 

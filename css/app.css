@@ -43,17 +43,16 @@
 /* ---------- Grundlagen ---------- */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{background:var(--bg)}
+html{background:var(--bg);overscroll-behavior-x:none} /* Chrome (Android): quer wischen soll die App nicht verlassen */
 body{margin:0;min-height:100vh;min-height:100svh;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 /* Text nicht markierbar, sonst markiert das iPhone beim langen Drücken die ganze Seite. Eingabefelder und Momente schon. */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button,input,textarea{font:inherit;color:inherit}
-html{overscroll-behavior-x:none} /* Chrome (Android): quer wischen soll die App nicht verlassen */
 button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* Licht oben auf der Seite: Fenster mit Blätterschatten, abends eine Lampe (data-mode setzt js/theme.js) */
-[data-mode=light] body{background:url(licht.webp) top center/100% min(107.7vw,85vh) no-repeat var(--bg)}
+[data-mode=light] body,[data-mode=light] .sheet{background:url(licht.webp) top center/100% min(107.7vw,85vh) no-repeat var(--bg)}
 [data-mode=dark] body{background:radial-gradient(max(420px,75vw) max(460px,60vh) at 82% 30px,#ffb76536,#ffb76500) no-repeat var(--bg)}
 h1,h2,h3{margin:0;font-weight:700;line-height:1.1}
 h1{font-family:Newsreader,Georgia,serif;font-weight:500}
@@ -72,13 +71,15 @@ textarea.fld{min-height:110px}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
 .ib:hover{background:var(--soft)}
 .ib:disabled{opacity:.25;cursor:default;background:none}
-.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Strichsymbole; Größe, Farbe und Strichstärke stehen beim jeweiligen Teil */
+.ib svg,nav svg,.send svg,.mhead svg,.srow svg,.lock svg.lf{stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib svg{width:22px;height:22px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:color-mix(in srgb,var(--card) 55%,transparent);min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-size:15px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .blk{border-top:1px solid var(--line);padding:18px 0}
-.blk h2{display:flex;justify-content:space-between;gap:10px}
-.blk h2 span{font-weight:400;color:var(--mut)}
+.blk h2,.rate h2{display:flex;justify-content:space-between;gap:10px}
+.blk h2 span,.rate h2 span{font-weight:400;color:var(--mut)}
 .cat{font-size:13px;color:var(--mut);margin:14px 0 8px}
 .cat:first-of-type{margin-top:0}
 .empty{text-align:center;color:var(--mut);padding:60px 20px}
@@ -99,7 +100,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border
 nav div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;font-size:12px;color:var(--mut)}
 nav button.on{color:var(--ink);font-weight:600}
-nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav svg{width:24px;height:24px}
 
 /* ---------- Heute ---------- */
 .dnav{display:flex;align-items:center;gap:8px;margin:8px 0 4px}
@@ -158,18 +159,16 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 .line.arm .torn i+i{background-color:color-mix(in srgb,var(--c9) 18%,var(--scrap))}
 .send{position:relative;flex:none;width:32px;height:32px;margin:0 16px 0 8px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
 .send::after{content:"";position:absolute;inset:-6px} /* größere Tippfläche */
-.send svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.send svg{width:16px;height:16px;stroke-width:2}
 
 /* Lineal zum Bewerten (js/views/ruler.js) */
 .rate{margin:26px 0 24px}
-.rate h2{display:flex;justify-content:space-between;gap:10px}
-.rate h2 span{font-weight:400;color:var(--mut)}
 .ruler{--step:62px;position:relative}
 .ruler::after{content:"";position:absolute;left:50%;top:35px;width:3px;height:30px;margin-left:-1.5px;border-radius:2px;background:var(--c);pointer-events:none;transition:background .2s}
 .rscroll{display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 calc(50% - var(--step)/2);-webkit-mask-image:linear-gradient(90deg,#0000,#000 28%,#000 72%,#0000);mask-image:linear-gradient(90deg,#0000,#000 28%,#000 72%,#0000)}
 .rscroll::-webkit-scrollbar{display:none}
 .num{flex:none;width:var(--step);height:68px;scroll-snap-align:center;touch-action:auto}
-.num b{display:block;height:38px;line-height:38px;font:400 17px/38px "Courier Prime",monospace;color:var(--mut);transition:transform .15s,color .15s}
+.num b{display:block;height:38px;font:400 17px/38px "Courier Prime",monospace;color:var(--mut);transition:transform .15s,color .15s}
 .num.on b{color:var(--ink);transform:scale(1.5)}
 .num svg{display:block;width:100%;height:20px;stroke:var(--ink);stroke-width:1.5}
 .num svg .s{stroke:var(--mut);stroke-width:1;opacity:.65}
@@ -181,9 +180,10 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;st
 /* Namen im Chip: eigene Tippfläche bis zum Rand */
 .chip .whos{display:inline-block;margin:-7px -14px -7px 0;padding:7px 14px 7px 8px;color:color-mix(in srgb,currentColor 65%,transparent)}
 /* Mit wem? Karte mit Namensliste, Punkt = ausgewählt in der Farbe des Tages */
+#who,.twcard{border-radius:16px;border:1px solid var(--line);background:var(--card);box-shadow:0 12px 40px #0000002e}
 #whoback{position:fixed;inset:0;z-index:7;display:none}
 .picking #whoback{display:block}
-#who{position:absolute;top:0;left:0;z-index:8;width:220px;border-radius:16px;border:1px solid var(--line);background:var(--card);box-shadow:0 12px 40px #0000002e;font-size:15px;visibility:hidden;opacity:0;transform:translateY(-6px) scale(.97);transition:opacity .18s,transform .25s cubic-bezier(.2,.8,.2,1),visibility .25s}
+#who{position:absolute;top:0;left:0;z-index:8;width:220px;font-size:15px;visibility:hidden;opacity:0;transform:translateY(-6px) scale(.97);transition:opacity .18s,transform .25s cubic-bezier(.2,.8,.2,1),visibility .25s}
 .picking #who{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .25s cubic-bezier(.2,.8,.2,1)}
 body.locked #who,body.locked #whoback{display:none}
 .plist{max-height:306px;overflow:auto;overscroll-behavior:contain;padding:6px 0 0}
@@ -194,8 +194,7 @@ body.locked #who,body.locked #whoback{display:none}
 .pers.on{color:var(--ink)}
 .pers.on i{background:var(--c);transform:scale(1.35)}
 .pers.more i,form.pers i{visibility:hidden}
-.pers input{flex:1;height:42px;padding:0;border:0;background:none;color:var(--ink);font-size:16px;caret-color:var(--c)}
-.pers input{-webkit-appearance:none;appearance:none;border-radius:0}
+.pers input{flex:1;height:42px;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font-size:16px;caret-color:var(--c);-webkit-appearance:none;appearance:none}
 .pers input::-webkit-search-cancel-button,.pers input::-webkit-search-decoration{display:none}
 .pers input:focus{outline:0}
 .pers input::placeholder{color:var(--mut);font-size:15px;opacity:1}
@@ -216,7 +215,7 @@ body.locked #who,body.locked #whoback{display:none}
 
 /* Über den Tag, Detailansicht: Zeitleiste mit Nachtragen */
 .mhead button{display:flex;align-items:center;gap:4px;font-weight:600;min-height:32px;margin:-6px 0}
-.mhead svg{width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mhead svg{width:16px;height:16px;stroke:var(--mut);stroke-width:2}
 /* Seite "Über den Tag" (js/views/moments.js): Schreibblatt mit Uhrzeit links */
 /* Die Seite ist genau so hoch wie der Bildschirm: Nur die Liste gibt nach und scrollt, Schreibblatt und Knöpfe bleiben stehen */
 body:has(>#app .day){height:100vh;height:100dvh;display:flex;flex-direction:column}
@@ -225,24 +224,19 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 .snips.day{margin-top:4px;min-height:0;display:flex;flex-direction:column}
 .day #moments{flex:0 1 auto;min-height:0}
 .day #moments:has(.line+.line){min-height:110px}
-.timed .mtime{display:block}
-.timed .mtime>span{display:none}
-.timed .twbtn{width:calc(var(--dot) - 4px);min-width:0;min-height:0;height:44px;margin:-6px 0 -10px;padding:0;border:0;background:none;font:18px/44px Caveat,cursive;color:var(--ink);text-align:start;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
-.timed .twcard{left:4px;right:auto;font:16px/1.5 Figtree,sans-serif}
+.twbtn{width:calc(var(--dot) - 4px);border-radius:12px;height:44px;margin:-6px 0 -10px;padding:0;border:0;background:none;font:18px/44px Caveat,cursive;color:var(--ink);text-align:start;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
 .medit{margin-top:14px}
 .mhint{margin:14px 0 0}
 .snips:has(#moments:empty)+.mhint{display:none}
 /* Seite, die nach rechts weggewischt wird (js/views/swipeback.js) */
 .back{touch-action:pan-y pinch-zoom}
 .sheet{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);box-shadow:-6px 0 28px #3a2e2538;will-change:transform}
-[data-mode=light] .sheet{background:url(licht.webp) top center/100% min(107.7vw,85vh) no-repeat var(--bg)}
 .sheet.go{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 
-.mtime{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.twbtn{width:auto;min-width:84px;min-height:46px;text-align:center;font-variant-numeric:tabular-nums}
+.mtime{position:relative}
 /* Zeitrad: Karte wie bei "Mit wem?", die Zeile in der Mitte ist gewählt */
 .twback{position:fixed;inset:0;z-index:7}
-.twcard{--row:40px;position:absolute;right:0;top:calc(100% + 8px);z-index:8;display:flex;align-items:center;padding:8px 16px 8px 34px;border-radius:16px;border:1px solid var(--line);background:var(--card);box-shadow:0 12px 40px #0000002e;font-variant-numeric:tabular-nums;animation:tw .2s cubic-bezier(.2,.8,.2,1)}
+.twcard{--row:40px;position:absolute;left:4px;top:calc(100% + 8px);z-index:8;display:flex;align-items:center;padding:8px 16px 8px 34px;font:16px/1.5 Figtree,sans-serif;animation:tw .2s cubic-bezier(.2,.8,.2,1)}
 .twcard.up{top:auto;bottom:calc(100% + 8px)}
 @keyframes tw{from{opacity:0;transform:translateY(-6px) scale(.97)}}
 .twcard>i{position:absolute;left:18px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c9)}
@@ -321,13 +315,12 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 .srow+.srow{border-top:1px solid var(--line)}
 .srow span{flex:0 1 auto;overflow-wrap:anywhere}
 .srow em{flex:1 1 0;font-style:normal;font-size:14px;color:var(--mut);text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.srow svg{flex:none;width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.srow svg{flex:none;width:16px;height:16px;stroke:var(--mut);stroke-width:2}
 .sver{text-align:center;margin:26px 0 0;font-size:12px}
 .tagx{display:inline-flex;align-items:center;gap:4px;padding-inline-end:6px}
 .tagx button{width:26px;height:26px;border-radius:50%;color:var(--mut);font-size:16px}
 .add{display:flex;gap:8px;margin-top:14px}
 .add .btn{flex:none}
-.rcode{font:600 20px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.04em;background:var(--soft);border-radius:12px;padding:14px;text-align:center;overflow-wrap:anywhere}
 .lk{font-size:14px;color:var(--mut);min-height:44px;padding:0 10px}
 .form .lk{justify-self:start;padding:0}
 
@@ -338,7 +331,7 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 body.locked header,body.locked main,body.locked nav,body.locked #acct{display:none}
 #lock{position:absolute;inset:0 0 auto;min-height:100%;overflow:visible}
 .lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
-.lock svg.lf{flex:none;width:52px;height:52px;stroke:var(--c10);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.lock svg.lf{flex:none;width:52px;height:52px;stroke:var(--c10);stroke-width:1.5}
 .lock h1{font-size:22px;letter-spacing:-.01em;text-align:center}
 .lock .msg{text-align:center}
 .lock .note{text-align:center;max-width:320px;margin:0}

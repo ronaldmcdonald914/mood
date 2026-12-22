@@ -17,6 +17,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - Detailseite „Über den Tag“: gleiches Schreibblatt plus Uhrzeit, Liste füllt die Seite und nur sie scrollt, nach rechts wegwischen geht zurück.
 - Eigener Schreibstrich in der Handschrift, er muss immer zu sehen sein.
 - „Mit wem?“ als eigenes kleines Fenster mit Namen. Tippen daneben schließt nur das Fenster.
+- Ein nicht abgeschickter Moment bleibt beim Neuzeichnen und beim Blättern zu einem anderen Tag im Feld stehen.
 
 **Einstellungen und Listen**
 - Reihenfolge nur in den Einstellungen änderbar: Kategorien 0,4 s halten, Eigenschaften 0,15 s. Nicht zwischen Kategorien ziehen.
@@ -24,7 +25,8 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 
 ## Offen
 
-- Code aufräumen: Unbenutztes entfernen, Doppeltes zusammenlegen (Wischgesten in `power.js`, `sort.js`, `swipeback.js`, `timewheel.js`, `ruler.js`; CSS), README prüfen. Aussehen und Daten bleiben gleich.
+- Tagebuch zeigt nur die neuesten 400 Tage (`MAX_SHOWN` in `journal.js`), ältere findet nur die Suche. Ändern?
+- Moment, der auf „Heute“ an einem vergangenen Tag geschrieben wird, bekommt die jetzige Uhrzeit und steht deshalb immer ganz unten. So lassen?
 - Einträge verschlüsseln, damit der Besitzer der Datenbank sie nicht lesen kann. Bräuchte einen Ersatzschlüssel für vergessene Passwörter. Bis dahin Freunden vor dem Teilen Bescheid sagen.
 - In der Firebase-Konsole prüfen, ob die Zugriffsregeln aus der README wirklich eingetragen sind.
 - App Store, später: Capacitor (ein Code für iPhone und Android) oder Swift mit iCloud (nur Apple). Noch nicht entschieden. Zuerst die Web-App mit Freunden testen.

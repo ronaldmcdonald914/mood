@@ -7,28 +7,33 @@
 // Ablauf einer Synchronisierung: neue Dokumente vom Server holen und einarbeiten
 // (neuester Stand pro Tag gewinnt), danach alles hochladen, was in S.dirty steht.
 
-import { KEYS } from './config.js?v=20261222-14';
-import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261222-14';
-import { hooks } from './hooks.js?v=20261222-14';
-import { $, local } from './util.js?v=20261222-14';
-import * as fb from './firebase.js?v=20261222-14';
-import { legacyPull } from './legacy.js?v=20261222-14';
+import { KEYS } from './config.js?v=20261222-15';
+import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261222-15';
+import { hooks } from './hooks.js?v=20261222-15';
+import { $, local } from './util.js?v=20261222-15';
+import * as fb from './firebase.js?v=20261222-15';
+import { legacyPull } from './legacy.js?v=20261222-15';
 
 export const configured = fb.configured;
 export let session = null;
 try { session = JSON.parse(local(KEYS.session) || 'null'); } catch (e) { session = null; }
 
 export const sync = { state: session ? 'busy' : '', last: 0 }; // '' | busy | ok | off | auth
-let running = false, again = false, timer = null;
+let running = null, again = false, timer = null; // running = laufende Synchronisierung (Promise)
+let epoch = 0; // zählt bei jedem An- und Abmelden hoch: Was davor losging, darf danach nichts mehr ändern
 
 function storeSession(s) { session = s; local(KEYS.session, s ? JSON.stringify(s) : null); }
+function switchSession(s) { epoch++; storeSession(s); }
 const pending = () => Object.keys(S.dirty).length;
 
 // Gültiges Token holen; bei 401 einmal erneuern und wiederholen
 async function withAuth(fn) {
-  if (Date.now() > session.exp) storeSession(await fb.refresh(session));
+  const mine = epoch;
+  const check = () => { if (mine !== epoch) throw new Error('Inzwischen ab- oder umgemeldet.'); };
+  const renew = async () => { const s = await fb.refresh(session); check(); storeSession(s); };
+  if (Date.now() > session.exp) await renew();
   try { return await fn(session); }
-  catch (e) { if (e.status !== 401) throw e; storeSession(await fb.refresh(session)); return fn(session); }
+  catch (e) { if (e.status !== 401) throw e; check(); await renew(); return fn(session); }
 }
 
 // ---------- Einarbeiten ----------
@@ -51,12 +56,13 @@ function applyRemote(docs) {
   }
   return changed;
 }
+// Zeitstempel eines Schlüssels; sehr alte Einträge haben keinen und zählen als 1
+const stampOf = (k) => (k === 'settings' ? S.setTs : boxOf(k)[k]?.updated || S.deleted[k]) || 1;
 function outgoing() {
   return Object.keys(S.dirty).map((k) => {
-    if (k === 'settings') return { id: k, json: JSON.stringify(S.settings), updated: S.setTs || 1 };
+    if (k === 'settings') return { id: k, json: JSON.stringify(S.settings), updated: stampOf(k) };
     const x = boxOf(k)[k];
-    if (x) return { id: k, json: JSON.stringify(x), updated: x.updated };
-    return { id: k, json: '', updated: S.deleted[k] || 1, deleted: true };
+    return { id: k, json: x ? JSON.stringify(x) : '', updated: stampOf(k), deleted: !x };
   });
 }
 
@@ -64,39 +70,43 @@ function outgoing() {
 export function schedule(ms = 2000) { if (!session || !configured()) return; clearTimeout(timer); timer = setTimeout(syncNow, ms); }
 export async function syncNow() {
   if (!session || !configured()) return;
-  if (running) { again = true; return; }
-  running = true; sync.state = 'busy'; paint();
+  if (running) again = true;
+  else running = pass().finally(() => { running = null; paint(); if (again) { again = false; schedule(500); } });
+  await running;
+}
+// Ein Durchgang. Wird währenddessen ab- oder umgemeldet, bricht er ab, ohne etwas zu ändern.
+async function pass() {
+  const mine = epoch, stale = () => mine !== epoch && (again = true);
+  sync.state = 'busy'; paint();
   try {
     const docs = await withAuth((s) => fb.pull(s, S.srv));
+    if (stale()) return;
     const changed = applyRemote(docs);
     saveLocal();
     if (changed) hooks.refresh();
     const items = outgoing();
     if (items.length) {
       await withAuth((s) => fb.push(s, items));
-      for (const it of items) { // nur erledigen, was sich währenddessen nicht wieder geändert hat
-        const now = it.id === 'settings' ? (S.setTs || 1) : (boxOf(it.id)[it.id]?.updated || S.deleted[it.id] || 1);
-        if (now === it.updated) delete S.dirty[it.id];
-      }
+      if (stale()) return;
+      for (const it of items) if (stampOf(it.id) === it.updated) delete S.dirty[it.id]; // nur, was sich währenddessen nicht wieder geändert hat
       saveLocal();
     }
     sync.last = Date.now(); sync.state = 'ok';
   } catch (e) {
+    if (stale()) return;
     sync.state = e.offline ? 'off' : (e.status === 400 || e.status === 401) && /TOKEN|REFRESH|USER_|CREDENTIAL/.test(e.code || '') ? 'auth' : 'off';
-  } finally {
-    running = false; paint();
-    if (again) { again = false; schedule(500); }
   }
 }
 
 // ---------- Anmelden, Abmelden ----------
 async function adopt(s) {
+  epoch++;
   if (S.owner && S.owner !== s.uid) clearLocal(); // Reste eines anderen Kontos
   const before = Object.keys(S.entries).length;
-  await legacyPull().catch(() => false);          // Umzug vom alten GitHub-Speicher
+  await legacyPull().catch(() => {});             // Umzug vom alten GitHub-Speicher
   if (!S.owner) { S.owner = s.uid; markAllDirty(); }
   else if (Object.keys(S.entries).length !== before) markAllDirty();
-  storeSession(s);
+  switchSession(s);
   saveLocal();
   local(KEYS.accountAsked, '1');
   await syncNow();
@@ -107,19 +117,22 @@ export async function resetPassword(email) { await fb.sendReset(email.trim()); }
 
 // Abmelden: vorher hochladen. Mit force auch dann, wenn das nicht klappt.
 export async function logout(force = false) {
-  if (!force && pending()) { await syncNow(); if (pending()) throw new Error(`${pending()} Änderung(en) sind noch nicht hochgeladen. Prüfe dein Internet oder melde dich trotzdem ab (dann gehen sie verloren).`); }
-  clearTimeout(timer);
-  storeSession(null); clearLocal(); sync.state = ''; paint();
+  if (!force) {
+    for (let i = 0; i < 2 && pending(); i++) await syncNow(); // zweimal: Der erste lief evtl. schon vor der letzten Änderung
+    if (pending()) throw new Error(`${pending()} Änderung(en) sind noch nicht hochgeladen. Prüfe dein Internet oder melde dich trotzdem ab (dann gehen sie verloren).`);
+  }
+  leave();
 }
+function leave() { clearTimeout(timer); switchSession(null); clearLocal(); sync.state = ''; paint(); }
 export async function changePassword(current, next) {
   const fresh = await fb.signIn(session.email, current); // Firebase verlangt eine frische Anmeldung
-  storeSession(await fb.changePassword(fresh.idToken, next));
+  switchSession(await fb.changePassword(fresh.idToken, next));
 }
 export async function deleteAccount(password) {
   const fresh = await fb.signIn(session.email, password);
   await fb.wipe(fresh);
   await fb.deleteAccount(fresh.idToken);
-  storeSession(null); clearLocal(); sync.state = ''; paint();
+  leave();
 }
 
 // ---------- Anzeige ----------

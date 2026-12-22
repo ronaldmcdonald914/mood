@@ -1,6 +1,6 @@
 // Kleine Hilfsfunktionen.
 
-import { ALONE } from './config.js?v=20261222-14';
+import { ALONE } from './config.js?v=20261222-15';
 
 export const $ = (sel) => document.querySelector(sel);
 
@@ -47,4 +47,8 @@ export function download(name, text, type) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
+// Knopf als an oder aus zeigen
+export function setOn(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+// Wert in einer Liste an- oder ausschalten, samt Knopf
+export function toggleIn(arr, v, b) { const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); setOn(b, i < 0); }
 export const keepScroll = (fn) => { const y = scrollY; fn(); scrollTo(0, y); };

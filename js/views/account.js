@@ -1,9 +1,9 @@
 // Dialog für Anmelden, Konto erstellen und Passwort zurücksetzen.
 
-import { KEYS } from '../config.js?v=20261222-14';
-import * as account from '../account.js?v=20261222-14';
-import { hooks } from '../hooks.js?v=20261222-14';
-import { $, esc, local } from '../util.js?v=20261222-14';
+import { KEYS } from '../config.js?v=20261222-15';
+import * as account from '../account.js?v=20261222-15';
+import { hooks } from '../hooks.js?v=20261222-15';
+import { $, esc, local } from '../util.js?v=20261222-15';
 
 const st = { mode: 'login', email: '', msg: '', done: null };
 const PEN = '<svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/><path d="M14 6.5l3.5 3.5M13 20h7"/></svg>';
@@ -14,6 +14,8 @@ const TEXT = {
   reset: ['Passwort zurücksetzen', 'Du bekommst eine E-Mail mit einem Link, über den du ein neues Passwort festlegst.', 'E-Mail senden'],
 };
 
+export const pwField = (id, ph, ac) => `<input class="fld" id="${id}" type="password" autocomplete="${ac}" placeholder="${ph}" aria-label="${ph}">`;
+
 function render() {
   const m = st.mode;
   if (m === 'sent') {
@@ -22,12 +24,11 @@ function render() {
     <div class="form"><button class="btn" data-act="aclogin">Zur Anmeldung</button></div>`;
   }
   const [title, note, button] = TEXT[m];
-  const pw = (id, ph, ac) => `<input class="fld" id="${id}" type="password" autocomplete="${ac}" placeholder="${ph}" aria-label="${ph}">`;
   return `${PEN}<h1>${title}</h1><p class="note">${note}</p>
   <form id="aform" class="form" data-mode="${m}">
     <input class="fld" id="aemail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="E-Mail" aria-label="E-Mail" value="${esc(st.email)}">
-    ${m === 'login' ? pw('apw', 'Passwort', 'current-password') : ''}
-    ${m === 'register' ? pw('apw', 'Passwort (mind. 8 Zeichen)', 'new-password') + pw('apw2', 'Passwort wiederholen', 'new-password') : ''}
+    ${m === 'login' ? pwField('apw', 'Passwort', 'current-password') : ''}
+    ${m === 'register' ? pwField('apw', 'Passwort (mind. 8 Zeichen)', 'new-password') + pwField('apw2', 'Passwort wiederholen', 'new-password') : ''}
     <button class="btn">${button}</button>
   </form>
   <p class="msg" id="amsg" role="status">${esc(st.msg)}</p>

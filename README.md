@@ -28,8 +28,10 @@ js/
   github.js            Lesen einer Datei über die GitHub-API (nur Umzug)
   scale.js             Farben zur Bewertung
   util.js              Datum, Text, kleine Helfer
+  gesture.js           Gemeinsame Helfer für Wischen und Ziehen
   hooks.js             Verbindungsstellen zwischen Modulen (gegen Kreis-Importe)
   views/
+    icons.js           Symbole, die in mehreren Ansichten vorkommen
     today.js           Ansicht „Heute“: Notizbuch (Tagebucheintrag, Momente), Bewertung, Eigenschaften
     torn.js            Zerrissene Papierschnipsel für die Zeitleiste der Momente
     momentlist.js      Zeigt auf „Heute“ höchstens drei Momente, ältere durch Scrollen
@@ -46,11 +48,11 @@ js/
     journal.js         Ansicht „Tagebuch“
     account.js         Dialog: Anmelden, Konto erstellen, Passwort zurücksetzen
     settings.js        Ansicht „Einstellungen“ mit Unterseiten (Konto, Kategorien, Listen, PIN, Backup)
-tests/test_app.py      Automatische Tests im Browser (GitHub wird simuliert)
+tests/test_app.py      Automatische Tests im Browser (GitHub und Firebase werden simuliert)
 scripts/release.mjs    Neue Versionsnummer in alle Dateiverweise schreiben
 ```
 
-**Datenfluss:** Eine Ansicht (`views/*.js`) baut nur HTML aus den Daten. Klicks landen in `main.js` (bzw. `handle…Click` in `lock.js` und `views/settings.js`), ändern `ui.draft` oder `S` und lassen neu zeichnen. Gespeichert wird über `store.js`, danach startet automatisch die Synchronisierung.
+**Datenfluss:** Eine Ansicht (`views/*.js`) baut nur HTML aus den Daten. Klicks landen in `main.js` (bzw. `handle…Click` in `lock.js` und einigen Ansichten, z. B. `views/settings.js`), ändern `ui.draft` oder `S` und lassen neu zeichnen. Gespeichert wird über `store.js`, danach startet automatisch die Synchronisierung.
 
 ## Datenformat
 
@@ -61,7 +63,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
   entries:  { "2026-12-20": { date, mood, reasons[], props[], who{}, energy, sleep, emotions[], highlight, note, updated } },
   notes:    { "n-…": { id, date, t, text, updated } },  // Momente über den Tag (Schnipsel an der Zeitleiste, Zeitleiste im Tagebuch)
   people:   { "n-p-…": { name, updated } },             // gemerkte Personen für „mit wem?“ (entfernte stehen in deleted)
-  deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage (für die Synchronisierung)
+  deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage, Momente, Personen (für die Synchronisierung)
   settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[] },
   setTs:    1766200000000,                      // letzte Änderung an settings
   owner:    "uid" | null,                       // Konto, zu dem die Daten gehören
@@ -120,7 +122,7 @@ Ein Modul direkt als Datei (`file://`) zu öffnen funktioniert nicht, Browser la
 
 | Was | Wo |
 |---|---|
-| Standard-Eigenschaften, Gründe, Gefühle | `DEFAULTS` in `js/config.js` (für bestehende Geräte zusätzlich `SETTINGS_VERSION` hochzählen) |
+| Standard-Eigenschaften, Gründe, Gefühle | `DEFAULTS` in `js/config.js` (gilt nur für neue Nutzer; `SETTINGS_VERSION` hochzählen **ersetzt** die angepassten Eigenschaften auf allen Geräten) |
 | Ab wann ein Tag als gut/schlecht gilt | `BAD`, `GOOD` in `js/config.js` |
 | Neues Feld pro Tag | `blank()` in `js/store.js`, Anzeige in `views/today.js`, Klick/Eingabe in `main.js`, ggf. `views/journal.js`, `exportCsv()`, Statistik |
 | Neue Statistik | `renderStats()` in `js/views/stats.js` |
@@ -133,4 +135,3 @@ Ein Modul direkt als Datei (`file://`) zu öffnen funktioniert nicht, Browser la
 - Tägliche Erinnerung
 - Wochen- und Monatsrückblick
 - Export als PDF
-- Daten über 1 MB: `data.json` wächst um etwa 150 KB pro Jahr; Lesen großer Dateien ist schon eingebaut, beim Schreiben nach einigen Jahren prüfen

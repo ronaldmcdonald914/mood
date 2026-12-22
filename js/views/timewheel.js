@@ -3,20 +3,20 @@
 // unsichtbar zur selben Zahl in der Mitte zurück.
 // Der Wert steht in einem versteckten Feld ('HH:MM') und wird beim Drehen sofort übernommen.
 
-import { $, pad } from '../util.js?v=20261222-14';
+import { calm, glideOr, speed, trail } from '../gesture.js?v=20261222-15';
+import { $, pad } from '../util.js?v=20261222-15';
 
 const ROW = 40; // Höhe einer Zeile, wie --row in css/app.css
 const ROWS = 960; // Zeilen pro Rad, teilbar durch 24 und 60; die Hälfte davon ist wieder eine 00
 const wheel = (part, n, label) => `<div class="twcol" data-part="${part}" data-n="${n}" role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="${n - 1}" aria-label="${label}"></div>`;
 const fill = (col) => { if (!col.children.length) col.innerHTML = Array.from({ length: ROWS }, (_, k) => `<div data-k="${k}" aria-hidden="true">${pad(k % col.dataset.n)}</div>`).join(''); };
 
-export const timeField = (id, hm) => `<div class="mtime"><span>Uhrzeit</span><input type="hidden" id="${id}" value="${hm}">
+export const timeField = (id, hm) => `<div class="mtime"><input type="hidden" id="${id}" value="${hm}">
   <button class="fld twbtn" type="button" data-tw="${id}" aria-haspopup="dialog" aria-expanded="false" aria-label="Uhrzeit ${hm}">${hm}</button>
   <div class="twback" hidden></div><div class="twcard" role="dialog" aria-label="Uhrzeit wählen" hidden><i></i>${wheel('h', 24, 'Stunde')}<b>:</b>${wheel('m', 60, 'Minute')}</div></div>`;
 
 const card = () => $('.twcard:not([hidden])');
 export const timeOpen = () => !!card();
-const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 function mark(col, i) {
   col.querySelector('.on')?.classList.remove('on');
@@ -32,7 +32,7 @@ const recenter = () => {
   card()?.querySelectorAll('.twcol').forEach((col) => {
     if (Math.abs(col.scrollTop - Math.round(col.scrollTop / ROW) * ROW) >= 1) { glide(col, 0); return; } // z. B. nach dem Mausrad einrasten
     const i = Math.round(col.scrollTop / ROW), mid = ROWS / 2 + i % col.dataset.n;
-    if (Math.abs(i - mid) >= ROWS / 8 ) put(col, mid);
+    if (Math.abs(i - mid) >= ROWS / 8) put(col, mid);
   });
 };
 // ---------- Eigener Schwung ----------
@@ -66,12 +66,12 @@ document.addEventListener('pointermove', (e) => {
   if (Math.abs(dy) > 6) moved = true;
   if (!moved) return;
   drag.col.scrollTop = drag.top - dy;
-  drag.pts = [...drag.pts.filter(([t]) => e.timeStamp - t < 90), [e.timeStamp, e.clientY]];
+  drag.pts = trail(drag.pts, e.timeStamp, e.clientY);
 });
 for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, (e) => {
   if (!drag || !e.isPrimary) return;
-  const { col, pts } = drag, [t0, y0] = pts[0], [t1, y1] = pts.at(-1); drag = null;
-  if (moved) glide(col, e.timeStamp - t1 < 60 && t1 - t0 > 5 ? (y0 - y1) / (t1 - t0) * BOOST : 0);
+  const { col, pts } = drag; drag = null;
+  if (moved) glide(col, -speed(pts, e.timeStamp) * BOOST);
 });
 const waitRest = () => { clearTimeout(rest); rest = setTimeout(recenter, 200); };
 function openTime(btn) {
@@ -106,7 +106,7 @@ export function handleTimeClick(target) {
   if (!timeOpen()) { if (btn) openTime(btn); return !!btn; }
   if (moved) { moved = false; return true; } // Ende einer Drehung, kein Tipp
   const row = target.closest('.twcol [data-k]');
-  if (row) row.parentElement.scrollTo({ top: row.dataset.k * ROW, behavior: calm() ? 'auto' : 'smooth' });
+  if (row) row.parentElement.scrollTo({ top: row.dataset.k * ROW, behavior: glideOr() });
   else if (!target.closest('.twcard')) closeTime();
   return true;
 }

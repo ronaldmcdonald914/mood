@@ -25,8 +25,7 @@ const files = [];
 (function walk(dir) { for (const f of readdirSync(dir)) { const p = join(dir, f); statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') && files.push(p); } })(join(root, 'js'));
 for (const f of files) {
   const src = readFileSync(f, 'utf8');
-  const out = src.replace(/(from\s+'\.{1,2}\/[^'?]+\.js)(\?v=[\w-]+)?'/g, `$1?v=${version}'`)
-                 .replace(/(import\s+'\.{1,2}\/[^'?]+\.js)(\?v=[\w-]+)?'/g, `$1?v=${version}'`);
+  const out = src.replace(/((?:from|import)\s+'\.{1,2}\/[^'?]+\.js)(\?v=[\w-]+)?'/g, `$1?v=${version}'`);
   if (out !== src) writeFileSync(f, out);
 }
 console.log('Version', version, '–', files.length, 'JS-Dateien');

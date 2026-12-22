@@ -1,21 +1,23 @@
 // Ansicht "Einstellungen": Übersicht und Unterseiten (Konto, Kategorien und Listen, PIN, Backup).
 
-import { BAD, GOOD, VERSION } from '../config.js?v=20261222-14';
-import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261222-14';
-import { loadDraft, ui } from '../draft.js?v=20261222-14';
-import { hooks } from '../hooks.js?v=20261222-14';
-import { lock, showLock, disablePin } from '../lock.js?v=20261222-14';
-import * as account from '../account.js?v=20261222-14';
-import { showAccount } from './account.js?v=20261222-14';
-import { $, download, esc, keepScroll } from '../util.js?v=20261222-14';
+import { BAD, GOOD, VERSION } from '../config.js?v=20261222-15';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261222-15';
+import { loadDraft, ui } from '../draft.js?v=20261222-15';
+import { hooks } from '../hooks.js?v=20261222-15';
+import { lock, showLock, disablePin } from '../lock.js?v=20261222-15';
+import * as account from '../account.js?v=20261222-15';
+import { pwField, showAccount } from './account.js?v=20261222-15';
+import { ICON_PREV } from './icons.js?v=20261222-15';
+import { chips } from './today.js?v=20261222-15';
+import { $, download, esc, keepScroll, toggleIn } from '../util.js?v=20261222-15';
 
 // Zustand nur für die Einstellungen
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false, catArm: false };
 
 const msgLine = '<p class="msg" id="kmsg" role="status"></p>';
-const pwField = (id, ph, ac) => `<input class="fld" id="${id}" type="password" autocomplete="${ac}" placeholder="${ph}" aria-label="${ph}">`;
 const formButtons = (main, cls = 'btn') => `<div class="row"><button class="${cls}">${main}</button><button class="btn sec" type="button" data-act="kcancel">Abbrechen</button></div>`;
-const tagList = (list, path) => list.map((x, i) => `<span class="chip tagx">${esc(x)}<button data-rm="${path}" data-i="${i}" aria-label="${esc(x)} entfernen">×</button></span>`).join('');
+const tag = (x, attr) => `<span class="chip tagx">${esc(x)}<button ${attr} aria-label="${esc(x)} entfernen">×</button></span>`;
+const tagList = (list, path) => list.map((x, i) => tag(x, `data-rm="${path}" data-i="${i}"`)).join('');
 const addForm = (path, ph) => `<form class="add" data-add="${path}"><input class="fld" maxlength="40" placeholder="${ph}" aria-label="${ph}" autocomplete="off"><button class="btn">Hinzufügen</button></form>`;
 
 // ---------- Abschnitt Konto ----------
@@ -39,7 +41,6 @@ function renderAccount() {
 
 // ---------- Seiten ----------
 // ui.page: '' = Übersicht, sonst ein Schlüssel aus PAGES oder 'p0', 'p1' … = eine Kategorie der Eigenschaften
-const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const goRow = (page, label, info = '') => `<button class="srow" data-page="${page}"><span>${esc(label)}</span><em>${esc(info)}</em>${ICON_GO}</button>`;
@@ -56,8 +57,8 @@ const PAGES = {
   eigenschaften: ['Eigenschaften', () => `<p class="note">Tippe auf eine Kategorie, um sie umzubenennen oder ihre Eigenschaften zu ändern. ${HOLD_HINT}</p>
     <div class="srows" data-sort="props">${S.settings.props.map((c, i) => goRow('p' + i, c.name, String(c.items.length))).join('')}</div>
     <form class="add" data-newcat><input class="fld" maxlength="40" placeholder="Neue Kategorie" aria-label="Neue Kategorie" autocomplete="off"><button class="btn">Erstellen</button></form><p class="msg" id="cmsg" role="status"></p>`],
-  mitwem: ['Mit wem?', () => `<p class="note">Bei diesen Eigenschaften kannst du Personen auswählen.</p>${S.settings.props.filter((c) => c.items.length).map((c) => `<div class="cat">${esc(c.name)}</div><div class="chips">${c.items.map((x) => { const on = (S.settings.who || []).includes(x); return `<button class="chip${on ? ' on' : ''}" data-whoset="${esc(x)}" aria-pressed="${on}">${esc(x)}</button>`; }).join('')}</div>`).join('')}`],
-  personen: ['Personen', () => `<p class="note">Entfernte Personen werden nicht mehr vorgeschlagen. Deine bisherigen Tage bleiben, wie sie sind.</p><div class="chips">${allPeople().map((x) => `<span class="chip tagx">${esc(x)}<button data-forget="${esc(x)}" aria-label="${esc(x)} entfernen">×</button></span>`).join('') || '<span class="mut">Noch keine Personen.</span>'}</div>`],
+  mitwem: ['Mit wem?', () => `<p class="note">Bei diesen Eigenschaften kannst du Personen auswählen.</p>${S.settings.props.filter((c) => c.items.length).map((c) => `<div class="cat">${esc(c.name)}</div><div class="chips">${chips(c.items, S.settings.who || [], 'whoset')}</div>`).join('')}`],
+  personen: ['Personen', () => `<p class="note">Entfernte Personen werden nicht mehr vorgeschlagen. Deine bisherigen Tage bleiben, wie sie sind.</p><div class="chips">${allPeople().map((x) => tag(x, `data-forget="${esc(x)}"`)).join('') || '<span class="mut">Noch keine Personen.</span>'}</div>`],
   gefuehle: ['Gefühle', listPage('emotions', 'Diese Gefühle kannst du jeden Tag auswählen.', 'Neues Gefühl')],
   gut: ['Gründe für gute Tage', listPage('good', `Zur Auswahl bei einer Bewertung von ${GOOD} bis 10.`, 'Neuer Grund')],
   schlecht: ['Gründe für schlechte Tage', listPage('bad', `Zur Auswahl bei einer Bewertung von 1 bis ${BAD}.`, 'Neuer Grund')],
@@ -88,7 +89,7 @@ export function renderSettings() {
   if (ui.page && !PAGES[ui.page] && !category()) ui.page = 'eigenschaften';
   const c = category();
   const title = c ? c.name : ui.page ? PAGES[ui.page][0] : 'Einstellungen';
-  return `<div class="shead"><button class="ib" data-act="back" aria-label="Zurück">${ICON_BACK}</button><h1>${esc(title)}</h1></div>
+  return `<div class="shead"><button class="ib" data-act="back" aria-label="Zurück">${ICON_PREV}</button><h1>${esc(title)}</h1></div>
     <div class="spage">${c ? renderCategory(c) : ui.page ? PAGES[ui.page][1]() : renderOverview()}</div>`;
 }
 
@@ -122,7 +123,7 @@ const say = (t, busy) => { const m = $('#kmsg'); if (m) { m.textContent = t; m.c
 export function handleSettingsClick(b) {
   const a = b.dataset.act, ds = b.dataset;
   if (ds.page != null) { goPage(ds.page); return true; }
-  if (ds.whoset != null) { S.settings.who = S.settings.who || []; const l = S.settings.who, i = l.indexOf(ds.whoset); i < 0 ? l.push(ds.whoset) : l.splice(i, 1); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); touchSettings(); return true; }
+  if (ds.whoset != null) { toggleIn(S.settings.who ||= [], ds.whoset, b); touchSettings(); return true; }
   if (ds.forget != null) { forgetPerson(ds.forget); reSettings(); return true; }
   if (ds.rm) { listAt(ds.rm).splice(+ds.i, 1); touchSettings(); reSettings(); return true; }
   switch (a) {

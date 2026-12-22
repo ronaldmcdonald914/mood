@@ -2,10 +2,11 @@
 // Schwung und Einrasten macht der Browser selbst. Antippen einer Zahl geht auch.
 // Gespeichert wird erst, wenn das Lineal ruht, sonst gingen unterwegs die ausgewählten Gründe verloren.
 
-import { MOOD_LABELS } from '../config.js?v=20261222-14';
-import { ui } from '../draft.js?v=20261222-14';
-import { moodColor } from '../scale.js?v=20261222-14';
-import { $ } from '../util.js?v=20261222-14';
+import { MOOD_LABELS } from '../config.js?v=20261222-15';
+import { ui } from '../draft.js?v=20261222-15';
+import { moodColor } from '../scale.js?v=20261222-15';
+import { glideOr } from '../gesture.js?v=20261222-15';
+import { $, setOn } from '../util.js?v=20261222-15';
 
 const STEP = 62;   // Abstand zweier Zahlen, wie --step in css/app.css
 const START = 5;   // hier steht das Lineal, solange nichts bewertet ist
@@ -20,7 +21,7 @@ const ticks = (m) => {
 
 export function renderRuler() {
   const v = ui.draft.mood;
-  return `<div class="rate${v ? '' : ' open'}" style="--c:${v ? moodColor(v) : 'var(--mut)'}"><h2 id="rh">Wie war dein Tag? <span id="ml">${label(v)}</span></h2>
+  return `<div class="rate" style="--c:${v ? moodColor(v) : 'var(--mut)'}"><h2 id="rh">Wie war dein Tag? <span id="ml">${label(v)}</span></h2>
   <div class="ruler"><div class="rscroll" role="group" aria-labelledby="rh">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((m) => `<button class="num${v === m ? ' on' : ''}" data-mood="${m}" aria-pressed="${v === m}" aria-label="${m} von 10: ${MOOD_LABELS[m]}"><b>${m}</b>${ticks(m)}</button>`).join('')}</div></div></div>`;
 }
 
@@ -30,10 +31,9 @@ export const rulerBusy = () => byHand;
 
 function paint(m) {
   const r = $('.rate'); if (!r) return;
-  r.classList.toggle('open', !m);
   r.style.setProperty('--c', m ? moodColor(m) : 'var(--mut)');
   if ($('#ml').textContent !== label(m)) $('#ml').textContent = label(m);
-  r.querySelectorAll('.num').forEach((b) => { const on = +b.dataset.mood === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  r.querySelectorAll('.num').forEach((b) => setOn(b, +b.dataset.mood === m));
 }
 const place = () => { const b = box(); if (b && !byHand) b.scrollLeft = ((ui.draft.mood || START) - 1) * STEP; };
 // Nach jedem Zeichnen aufrufen. Der Beobachter stellt das Lineal auch nach Sperre und Drehen des Handys richtig hin.
@@ -55,7 +55,7 @@ const wait = () => { clearTimeout(rest); rest = setTimeout(() => { if (!touching
 export function chooseMood(m) {
   clearTimeout(rest); byHand = false; live = 0;
   paint(m); onSet(m);
-  box()?.scrollTo({ left: (m - 1) * STEP, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  box()?.scrollTo({ left: (m - 1) * STEP, behavior: glideOr() });
 }
 
 export function initRuler(set) {

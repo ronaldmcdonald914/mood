@@ -1,12 +1,14 @@
 // Von links nach rechts wischen geht zurück, wie bei Apple: Die Seite folgt dem Finger, darunter liegt schon "Heute".
 // Die echte Seite wandert dafür in ein Blatt über der App. Beim Abbrechen kommt sie unverändert zurück.
 
+import { calm, speed, trail } from '../gesture.js?v=20261222-15';
+import { $ } from '../util.js?v=20261222-15';
+
 const START = 10; // ab so viel Weg nach rechts (px) geht es los
 const EDGE = 24;  // Rand, an dem Safari sonst selbst zur vorherigen Webseite wischt
 let cfg = null, g = null, on = false;
 export const swiping = () => !!g?.sheet;
-const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-const app = () => document.querySelector('#app');
+const app = () => $('#app');
 
 function begin() {
   document.activeElement?.blur();
@@ -57,14 +59,14 @@ function move(e) {
   }
   if (e.cancelable) e.preventDefault();
   g.dx = Math.max(0, t.clientX - g.x);
-  g.pts = [...g.pts.filter(([at]) => e.timeStamp - at < 90), [e.timeStamp, g.dx]];
+  g.pts = trail(g.pts, e.timeStamp, g.dx);
   g.sheet.style.transform = `translateX(${g.dx}px)`;
 }
 function stop(e) {
   if (!g || g.done) return;
   if (!g.sheet) { g = null; return; }
   if ([...e.touches].some((x) => x.identifier === g.id)) return;
-  const [t0, x0] = g.pts[0], [t1, x1] = g.pts.at(-1), v = t1 - t0 > 5 && e.timeStamp - t1 < 60 ? (x1 - x0) / (t1 - t0) : 0; // px pro ms
+  const v = speed(g.pts, e.timeStamp);
   finish(e.type === 'touchend' && (v > 0.35 || v > -0.2 && g.dx > innerWidth * 0.35));
 }
 // Zuhörer nur, solange die Seite offen ist: Auf den anderen Seiten bleibt das Scrollen davon unberührt

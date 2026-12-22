@@ -1,7 +1,7 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { S, blank, draftOf, putDraft, putEntry, storage } from './store.js?v=20261222-14';
-import { $, copy, today } from './util.js?v=20261222-14';
+import { S, blank, draftOf, putDraft, putEntry } from './store.js?v=20261222-15';
+import { $, copy, today } from './util.js?v=20261222-15';
 
 export const ui = {
   tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen | momente
@@ -62,4 +62,3 @@ export function flush() {
 }
 
 export function setStatus(t) { ui.status = t; const e = $('#st'); if (e) e.textContent = t; }
-export const storageOk = () => storage.ok;

@@ -1,16 +1,16 @@
 // Ansicht "Tagebuch": alle Einträge, durchsuchbar und filterbar.
 
-import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261222-14';
-import { S, notesOf } from '../store.js?v=20261222-14';
-import { ui } from '../draft.js?v=20261222-14';
-import { moodColor, moodText } from '../scale.js?v=20261222-14';
-import { time } from './today.js?v=20261222-14';
-import { esc, fShort, hours } from '../util.js?v=20261222-14';
+import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261222-15';
+import { S, notesOf, propTexts } from '../store.js?v=20261222-15';
+import { ui } from '../draft.js?v=20261222-15';
+import { moodColor, moodText } from '../scale.js?v=20261222-15';
+import { time } from './today.js?v=20261222-15';
+import { esc, fShort, hours } from '../util.js?v=20261222-15';
 
 const MAX_SHOWN = 400;
 
 // Ein Tag im Tagebuch: Eintrag (falls bewertet) und Momente
-export function journalRows() {
+function journalRows() {
   const q = ui.q.trim().toLowerCase();
   const dates = [...new Set([...Object.keys(S.entries), ...Object.values(S.notes).map((n) => n.date)])].sort().reverse();
   return dates.map((date) => ({ date, e: S.entries[date], notes: notesOf(date) })).filter(({ e, notes }) => {
@@ -25,7 +25,7 @@ const timeline = (notes) => notes.length ? `<ol class="tl">${notes.map((n) => `<
 
 function day({ date, e, notes }) {
   if (!e) return `<button class="ent" data-day="${date}"><span class="sc none" aria-hidden="true"></span><div><div class="d">${fShort(date)} · noch nicht bewertet</div>${timeline(notes)}</div></button>`;
-  const tags = [...(e.props || []).map((p) => (e.who || {})[p] ? `${p} (${e.who[p]})` : p), ...(e.emotions || [])];
+  const tags = [...propTexts(e), ...(e.emotions || [])];
   const reasons = e.reasons || [];
   const meta = `${fShort(date)} · ${MOOD_LABELS[e.mood]}${e.energy ? ' · Energie ' + e.energy : ''}${e.sleep != null ? ' · ' + hours(e.sleep) + ' Schlaf' : ''}`;
   return `<button class="ent" data-day="${date}"><span class="sc" style="background:${moodColor(e.mood)};color:${moodText(e.mood)}">${e.mood}</span><div>

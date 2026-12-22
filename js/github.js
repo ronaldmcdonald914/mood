@@ -1,9 +1,9 @@
 // Lesen einer Datei über die GitHub-API (nur noch für den Umzug vom alten Speicher).
 
-import { b64ToText } from './crypto.js?v=20261222-14';
+import { b64ToText } from './crypto.js?v=20261222-15';
 
 // Besitzer des Repositorys = Teil vor .github.io in der Adresse der App
-export const OWNER = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : 'ronaldmcdonald914';
+const OWNER = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : 'ronaldmcdonald914';
 
 function httpError(status) { const e = new Error('HTTP ' + status); e.status = status; return e; }
 
@@ -13,7 +13,7 @@ function gh(path, token, accept) {
   return fetch('https://api.github.com/repos/' + path, { headers, cache: 'no-store' });
 }
 
-// Liest eine JSON-Datei. Ergebnis: { sha, data } oder null, wenn es sie nicht gibt.
+// Liest eine JSON-Datei. Ergebnis: Inhalt oder null, wenn es sie nicht gibt.
 export async function getJson(repo, name, token) {
   const r = await gh(`${OWNER}/${repo}/contents/${name}?t=${Date.now()}`, token);
   if (r.status === 404) return null;
@@ -26,5 +26,5 @@ export async function getJson(repo, name, token) {
     if (!raw.ok) throw httpError(raw.status);
     text = await raw.text();
   }
-  return { sha: j.sha, data: JSON.parse(text) };
+  return JSON.parse(text);
 }

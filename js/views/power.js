@@ -1,9 +1,10 @@
 // Energie als Balken von leer bis voll: antippen oder mit dem Finger darüberziehen.
 // Beim Ziehen wird nur umgefärbt, gespeichert wird beim Loslassen. Hoch und runter scrollt weiter die Seite.
 
-import { ENERGY_LABELS } from '../config.js?v=20261222-14';
-import { changed, ui } from '../draft.js?v=20261222-14';
-import { $ } from '../util.js?v=20261222-14';
+import { ENERGY_LABELS } from '../config.js?v=20261222-15';
+import { changed, ui } from '../draft.js?v=20261222-15';
+import { holdScroll } from '../gesture.js?v=20261222-15';
+import { $ } from '../util.js?v=20261222-15';
 
 const MIN = 6; // ab so viel Weg (px) ist es Ziehen statt Tippen
 let drag = null, swallow = false;
@@ -48,10 +49,8 @@ document.addEventListener('pointermove', (e) => {
   if (v !== drag.v) { drag.v = v; paint(v); }
 });
 // Safari fängt sonst mitten im Ziehen an zu scrollen, sobald der Finger etwas nach oben oder unten rutscht,
-// und bricht das Ziehen ab. touch-action allein reicht dort nicht. Nach jedem Zeichnen aufrufen.
-export function mountPower() {
-  $('.power')?.addEventListener('touchmove', (e) => { if (drag?.lock && e.cancelable) e.preventDefault(); }, { passive: false });
-}
+// und bricht das Ziehen ab. Nach jedem Zeichnen aufrufen.
+export function mountPower() { holdScroll($('.power'), () => drag?.lock); }
 document.addEventListener('pointerup', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   const { v, touch, lock } = drag, tap = stage(e.clientX); drag = null;

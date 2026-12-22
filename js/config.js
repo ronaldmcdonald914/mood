@@ -15,9 +15,6 @@ export const tier = (m) => !m ? '' : m <= BAD ? 'bad' : m >= GOOD ? 'good' : 'mi
 // (stehen bei jeder Firebase-Web-App im Code); geschützt wird über die Firestore-Regeln.
 export const FIREBASE = { apiKey: 'AIzaSyBnvzBt0n3xTPNQMtK1-nRY4OCjDl3TaCs', projectId: 'mood-e10b1' };
 
-// Früherer Online-Speicher auf GitHub. Wird nur noch einmalig beim Umzug gelesen.
-export const LEGACY_REPO = 'mood-daten';
-
 // Version der Standardlisten. Nur hochzählen, wenn bestehende Geräte die neuen Eigenschaften übernehmen sollen:
 // Das ersetzt ihre selbst angepassten Listen! Ohne Hochzählen gelten geänderte DEFAULTS nur für neue Nutzer.
 export const SETTINGS_VERSION = 3;

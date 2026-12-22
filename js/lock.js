@@ -1,11 +1,11 @@
 // PIN-Sperre: 4-stellige PIN, nur als Hash auf dem Gerät gespeichert.
 // Modi: unlock (entsperren) · set1/set2 (neue PIN, zweimal) · verify (vor Ändern/Ausschalten)
 
-import { KEYS, VERSION } from './config.js?v=20261222-14';
-import { hashPin, randomB64 } from './crypto.js?v=20261222-14';
-import { flush } from './draft.js?v=20261222-14';
-import { hooks } from './hooks.js?v=20261222-14';
-import { $, local } from './util.js?v=20261222-14';
+import { KEYS, VERSION } from './config.js?v=20261222-15';
+import { hashPin, randomB64 } from './crypto.js?v=20261222-15';
+import { flush } from './draft.js?v=20261222-15';
+import { hooks } from './hooks.js?v=20261222-15';
+import { $, local } from './util.js?v=20261222-15';
 
 export const lock = { rec: null, mode: null };
 try { lock.rec = JSON.parse(local(KEYS.pin) || 'null'); } catch (e) { lock.rec = null; }
@@ -24,7 +24,7 @@ export function showLock(mode, then) {
   scrollTo(0, 0);
   paint();
 }
-export function hideLock() {
+function hideLock() {
   $('#lock').hidden = true; lock.mode = null; buf = '';
   document.body.classList.remove('locked');
   if (scroll != null) { scrollTo(0, scroll); scroll = null; }

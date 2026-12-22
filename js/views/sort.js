@@ -2,22 +2,22 @@
 // dann verschieben. Gilt für alle Behälter mit data-sort (Kategorien untereinander, Eigenschaften als Chips).
 // Das gezogene Stück selbst bleibt immer im Dokument, umgehängt werden nur die anderen. Sonst reißt die Berührung ab.
 
-import { $ } from '../util.js?v=20261222-14';
+import { calm, holdScroll } from '../gesture.js?v=20261222-15';
+import { $ } from '../util.js?v=20261222-15';
 
 const HOLD = 400;  // so lange drücken (ms): Kategorien, ein kurzer Tipp öffnet sie
 const QUICK = 150; // Chips: Tippen tut dort nichts, nur Scrollen muss noch gehen
 const SLIP = 8;    // so weit darf der Finger dabei verrutschen (px), sonst ist es Scrollen
 let cfg = null, d = null, swallow = false;
 export const sorting = () => !!d?.on;
-const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // cfg.list(pfad) = aktuelle Liste, cfg.save(pfad, neueListe), cfg.redraw()
 export function initSort(c) { cfg = c; }
-// Nach jedem Zeichnen: Sobald etwas angehoben ist, darf die Seite nicht mehr mitscrollen (nur so geht es in Safari)
+// Nach jedem Zeichnen: Sobald etwas angehoben ist, darf die Seite nicht mehr mitscrollen
 export function mountSort() {
   document.querySelectorAll('[data-sort]').forEach((box) => {
     [...box.children].forEach((x, i) => { x.dataset.n = i; });
-    box.addEventListener('touchmove', (e) => { if (d?.on && e.cancelable) e.preventDefault(); }, { passive: false });
+    holdScroll(box, sorting);
   });
 }
 const names = (path) => JSON.stringify(cfg.list(path));

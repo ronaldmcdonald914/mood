@@ -917,9 +917,80 @@ def test_backup(b, url, gh):
     return a
 
 
+def test_unsent(b, url, gh):
+    """Nicht abgeschickter Moment bleibt beim Neuzeichnen, beim Zurückwischen und über Mitternacht stehen"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate
+    a.click('[data-mood="7"]'); a.wait(600)  # ohne Bewertung bliebe die App über Mitternacht beim Entwurf von gestern
+    a.fill('#mtext', 'Noch nicht fertig'); a.click('[data-act="sl+"]'); a.wait(100)
+    assert a.pg.input_value('#mtext') == 'Noch nicht fertig', 'Text weg nach Tippen auf Schlaf'
+    ev(HOOKS + ".then(h=>h.refresh())"); a.wait(100)
+    assert a.pg.input_value('#mtext') == 'Noch nicht fertig', 'Text weg nach Synchronisierung'
+    # Seite "Über den Tag" ist über Mitternacht offen: Text und Datum müssen zusammenpassen
+    a.click('[data-act="moments"]'); assert a.pg.input_value('#mdtext') == 'Noch nicht fertig'
+    a.background()
+    ev("(()=>{const D=Date,plus=864e5;window.Date=class extends D{constructor(...x){x.length?super(...x):super(D.now()+plus)}static now(){return D.now()+plus}}})()")
+    a.resume()
+    head = a.text('#app h1') if a.pg.locator('#app .dnav').count() else a.text('.shead .mut')
+    assert head == ev("new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})"), head
+    box = '#mdtext' if a.pg.locator('#mdtext').count() else '#mtext'
+    assert a.pg.input_value(box) == 'Noch nicht fertig'
+    return a
+
+
+# Hält die Antwort auf Abfragen fest, bis go() aufgerufen wird
+SLOW_PULL = "(()=>{const f=window.fetch,w=new Promise(r=>{window.go=r});window.fetch=async(u,o)=>{const r=await f(u,o);if(String(u).includes(':runQuery'))await w;return r}})()"
+# Dieselbe Modul-Instanz, die auch die App benutzt
+HOOKS = "import(performance.getEntriesByType('resource').find(r=>r.name.includes('/hooks.js')).name).then(m=>m.hooks)"
+
+
+def test_logout_during_sync(b, url, gh):
+    """Abmelden während einer Synchronisierung: nichts kommt zurück, nichts geht verloren"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.skip_pin(); a.click('[data-mood="7"]'); a.wait(700)
+    a.account('register', 'aaron@example.com', 'passwort123'); a.skip_pin(); a.wait(500)
+    if not a.pg.locator('.shead').count(): a.settings('konto')
+    a.pg.evaluate(SLOW_PULL); a.click('[data-act="ksync"]'); a.wait(200)
+    a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(300)
+    a.pg.evaluate("go()"); a.wait(500)
+    assert a.entries() == [], 'Einträge sind nach dem Abmelden wieder auf dem Gerät'
+    assert a.pg.evaluate("localStorage.getItem('mood10.session')") is None
+    # Ungespeichertes während einer laufenden Synchronisierung: wird vor dem Abmelden noch hochgeladen
+    c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin()
+    c.pg.evaluate(SLOW_PULL); c.settings('konto'); c.click('[data-act="ksync"]'); c.wait(100)
+    c.click('[data-act="back"]'); c.click('[data-page="gefuehle"]'); c.fill('[data-add] input', 'Neugierig'); c.click('[data-add] .btn')
+    c.click('[data-act="back"]'); c.click('[data-page="konto"]'); c.click('[data-act="klogout"]'); c.click('[data-act="klogout"]'); c.wait(200)
+    c.pg.evaluate("go()"); c.wait(1000)
+    assert 'Nicht angemeldet' in c.text('.spage'), c.text('.spage')
+    assert any('Neugierig' in d['json'] for d in fb.docs['u1'].values()), 'Änderung ging beim Abmelden verloren'
+    return a, c
+
+
+def test_sync_old_entry(b, url, gh):
+    """Sehr alte Einträge ohne Zeitstempel werden einmal hochgeladen und gelten dann als erledigt"""
+    fb = FakeFirebase()
+    a = App(b, url, gh, fb=fb); a.skip_pin()
+    a.pg.evaluate("localStorage.setItem('mood10.v1',JSON.stringify({entries:{'2026-01-05':{date:'2026-01-05',mood:6}}}))"); a.pg.reload(); a.wait(500)
+    a.account('register', 'aaron@example.com', 'passwort123'); a.wait(500)
+    assert '2026-01-05' in fb.docs['u1'] and a.pg.evaluate("JSON.parse(localStorage.getItem('mood10.v1')).dirty") == {}
+    return a
+
+
+def test_sort_sync(b, url, gh):
+    """Synchronisierung während des Verschiebens bricht das Ziehen nicht ab"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate; m = a.pg.mouse; a.settings('eigenschaften')
+    cats = lambda: ev("[...document.querySelectorAll('.srows .srow span')].map(e=>e.textContent)")
+    box = lambda n: a.pg.locator('.srow').nth(n).bounding_box(); c = cats(); r, q = box(2), box(0)
+    m.move(r['x'] + 40, r['y'] + 20); m.down(); a.wait(500); assert a.pg.locator('.lift').count() == 1
+    ev(HOOKS + ".then(h=>h.refresh())"); a.wait(50); assert a.pg.locator('.lift').count() == 1, 'Ziehen abgebrochen'
+    m.move(q['x'] + 40, q['y'] + 5, steps=8); m.up(); a.wait(300)
+    assert cats() == [c[2], c[0], c[1], *c[3:]], cats()
+    return a
+
+
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort}
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'backup': test_backup, 'notebook': test_notebook, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
+         'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync}
 
 if __name__ == '__main__':
     url = start_server()

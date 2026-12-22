@@ -20,11 +20,12 @@
 //          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-14';
-import { copy, local, splitNames, stable, today } from './util.js?v=20261222-14';
-import { hooks } from './hooks.js?v=20261222-14';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-15';
+import { copy, local, splitNames, stable, today } from './util.js?v=20261222-15';
+import { hooks } from './hooks.js?v=20261222-15';
 
-export const S = { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null };
+const empty = () => ({ entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null });
+export const S = empty();
 export const storage = { ok: true };
 
 // Einmalig: "mit wem?" auch bei Gym, Joggen, Spazieren fragen. Eigene Listen bleiben unverändert.
@@ -75,6 +76,8 @@ export const boxOf = (k) => k.startsWith('n-p-') ? S.people : k.startsWith('n-')
 
 // ---------- Einträge ----------
 export const blank = (date) => ({ date, mood: 0, reasons: [], props: [], who: {}, energy: 0, sleep: null, emotions: [], highlight: '', note: '' });
+// Eigenschaften eines Tages als Text, mit Namen: 'Gym (Lena)'
+export const propTexts = (e) => (e.props || []).map((p) => (e.who || {})[p] ? `${p} (${e.who[p]})` : p);
 export const sortedKeys = () => Object.keys(S.entries).sort();
 
 export function putEntry(e) { S.entries[e.date] = { ...copy(e), updated: Date.now() }; delete S.deleted[e.date]; S.dirty[e.date] = true; return save(); }
@@ -108,9 +111,9 @@ export function updateNote(id, change) { S.notes[id] = { ...S.notes[id], ...chan
 export function deleteNote(id) { S.deleted[id] = Date.now(); delete S.notes[id]; S.dirty[id] = true; save(); }
 export const notesOf = (date) => Object.values(S.notes).filter((n) => n.date === date).sort((a, b) => a.t - b.t);
 // Alles vom Gerät entfernen (beim Abmelden). Einstellungen zurück auf Standard.
-export function clearLocal() { Object.assign(S, { entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null }); local(KEYS.drafts, null); saveLocal(); }
+export function clearLocal() { Object.assign(S, empty()); local(KEYS.drafts, null); saveLocal(); }
 // Alle Daten auf diesem Gerät als "noch hochzuladen" markieren
-export function markAllDirty() { for (const k in S.entries) S.dirty[k] = true; for (const k in S.notes) S.dirty[k] = true; for (const k in S.people) S.dirty[k] = true; for (const k in S.deleted) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
+export function markAllDirty() { for (const box of [S.entries, S.notes, S.people, S.deleted]) for (const k in box) S.dirty[k] = true; S.dirty.settings = true; saveLocal(); }
 
 // ---------- Personen ----------
 // Schlüssel aus dem Namen, damit derselbe Name auf zwei Geräten nicht doppelt entsteht
@@ -162,8 +165,7 @@ export function exportCsv() {
   const q = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
   const rows = sortedKeys().map((k) => {
     const e = S.entries[k];
-    const props = (e.props || []).map((p) => (e.who || {})[p] ? `${p} (${e.who[p]})` : p);
-    return [e.date, e.mood, (e.reasons || []).join(', '), props.join(', '), e.energy || '', e.sleep ?? '', (e.emotions || []).join(', '), e.note].map(q).join(';');
+    return [e.date, e.mood, (e.reasons || []).join(', '), propTexts(e).join(', '), e.energy || '', e.sleep ?? '', (e.emotions || []).join(', '), e.note].map(q).join(';');
   });
   return '\ufeff' + ['Datum;Bewertung;Gründe;Eigenschaften;Energie;Schlaf;Gefühle;Notiz', ...rows].join('\n');
 }

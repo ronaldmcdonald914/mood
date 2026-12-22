@@ -1,13 +1,12 @@
 // Ansicht "Kalender": Monatsübersicht und Jahr in Pixeln.
 
-import { BAD, GOOD } from '../config.js?v=20261222-14';
-import { S } from '../store.js?v=20261222-14';
-import { ui } from '../draft.js?v=20261222-14';
-import { moodColor, moodText } from '../scale.js?v=20261222-14';
-import { fLong, num, pad, today } from '../util.js?v=20261222-14';
+import { BAD, GOOD } from '../config.js?v=20261222-15';
+import { S } from '../store.js?v=20261222-15';
+import { ui } from '../draft.js?v=20261222-15';
+import { moodColor, moodText } from '../scale.js?v=20261222-15';
+import { ICON_NEXT, ICON_PREV } from './icons.js?v=20261222-15';
+import { fLong, num, pad, today } from '../util.js?v=20261222-15';
 
-const ICON_PREV = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
-const ICON_NEXT = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
 const dayKey = (y, m, d) => y + '-' + pad(m + 1) + '-' + pad(d);
 
 function monthGrid(y, m) {

@@ -13,7 +13,7 @@ index.html             Gerüst: Kopf, Navigation, Sperrbildschirm, Dialoge
 manifest.webmanifest   Name und Symbol für den Home-Bildschirm
 css/app.css            Alle Styles, nach Bereichen gegliedert
 fonts/                 Schriften Figtree, Caveat, Newsreader, Courier Prime (OFL-Lizenz), lokal statt von Google
-icons/                 App-Symbole
+icons/                 App-Symbole (icon-…) und das kleine Symbol im Browser-Tab (favicon…)
 js/
   theme.js             Hell/dunkel und Farbe der iPhone-Statusleiste (läuft vor allem anderen)
   main.js              Einstieg: Zeichnen, Klicks/Eingaben verteilen, Start

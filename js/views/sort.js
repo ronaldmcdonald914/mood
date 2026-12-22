@@ -2,8 +2,8 @@
 // dann verschieben. Gilt für alle Behälter mit data-sort (Kategorien untereinander, Eigenschaften als Chips).
 // Das gezogene Stück selbst bleibt immer im Dokument, umgehängt werden nur die anderen. Sonst reißt die Berührung ab.
 
-import { calm, holdScroll } from '../gesture.js?v=20261222-16';
-import { $ } from '../util.js?v=20261222-16';
+import { calm, holdScroll } from '../gesture.js?v=20261222-17';
+import { $ } from '../util.js?v=20261222-17';
 
 const HOLD = 400;  // so lange drücken (ms): Kategorien, ein kurzer Tipp öffnet sie
 const QUICK = 150; // Chips: Tippen tut dort nichts, nur Scrollen muss noch gehen

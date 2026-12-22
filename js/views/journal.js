@@ -1,11 +1,11 @@
 // Ansicht "Tagebuch": alle Tage als Blätter an einer Zeitleiste, durchsuchbar und filterbar.
 
-import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261222-24';
-import { S, notesOf, propTexts } from '../store.js?v=20261222-24';
-import { ui } from '../draft.js?v=20261222-24';
-import { moodColor } from '../scale.js?v=20261222-24';
-import { time } from './today.js?v=20261222-24';
-import { $, esc, fLong, hours, today } from '../util.js?v=20261222-24';
+import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261222-25';
+import { S, notesOf, propTexts } from '../store.js?v=20261222-25';
+import { ui } from '../draft.js?v=20261222-25';
+import { moodColor } from '../scale.js?v=20261222-25';
+import { time } from './today.js?v=20261222-25';
+import { $, esc, fLong, hours, today } from '../util.js?v=20261222-25';
 
 const MAX_SHOWN = 400;
 

@@ -1,13 +1,13 @@
-// Tagebucheintrag auf "Heute": Das Blatt füllt genau den Bildschirm bis zur Navigation. Längerer Text ist
-// zugeklappt durch Scrollen zu sehen, wie bei der Zeitleiste. Antippen klappt ganz auf (.open), nach dem Schreiben wieder zu.
+// Tagebucheintrag auf "Heute": Das Blatt füllt genau den Bildschirm bis zur Navigation. Es bleibt immer
+// gleich groß, längerer Text scrollt darin wie bei der Zeitleiste. Beim Schreiben bleibt die Zeile im Blatt zu sehen.
 
-import { edges } from './momentlist.js?v=20261222-24';
-import { $ } from '../util.js?v=20261222-24';
+import { caretY } from './caret.js?v=20261222-25';
+import { edges } from './momentlist.js?v=20261222-25';
+import { $ } from '../util.js?v=20261222-25';
 
 const LINE = 34, GAP = 28; // GAP: Rand des Blatts unten und etwas Luft bis zur Navigation
-let watcher = null, timer = null, pressed = false;
+let watcher = null;
 const box = () => $('#nt')?.parentElement;
-const isDiary = (t) => t.id === 'nt';
 
 // Höhe des Bildschirms. Kleine Änderungen zählen nicht: In Safari kommt und geht beim Scrollen die Adressleiste
 let seen = [0, 0];
@@ -17,18 +17,18 @@ function screenHeight() {
   return seen[1];
 }
 function fit(m) {
-  if (m.classList.contains('open') || !m.clientHeight) return; // clientHeight 0: verdeckt (PIN-Sperre)
+  if (!m.clientHeight) return; // verdeckt (PIN-Sperre)
   const rest = m.getBoundingClientRect().top + scrollY + $('nav').offsetHeight + GAP; // braucht alles andere auf dem Bildschirm
   m.style.setProperty('--blatt', Math.max(5, Math.floor((screenHeight() - rest) / LINE)) * LINE + 'px'); // ganze Zeilen
   const was = m.classList.contains('many'), many = m.scrollHeight > m.clientHeight + 1;
   m.classList.toggle('many', many);
   if (!many) { m.classList.remove('up', 'down'); return; }
-  if (!was) m.scrollTop = m.scrollHeight; // zuletzt Geschriebenes zeigen
+  if (!was && !m.contains(document.activeElement)) m.scrollTop = m.scrollHeight; // zuletzt Geschriebenes zeigen
   edges(m);
 }
 // Nach jedem Zeichnen von "Heute" aufrufen
 export function mountDiary() {
-  clearTimeout(timer); watcher?.disconnect();
+  watcher?.disconnect();
   const m = box(); if (!m) return;
   m.onscroll = () => { if (m.classList.contains('many')) edges(m); };
   fit(m);
@@ -38,27 +38,13 @@ export function mountDiary() {
 
 addEventListener('resize', () => { const m = box(); if (m) fit(m); });
 
-// Aufklappen: Die angetippte Zeile bleibt unter dem Finger
-function open(m) {
-  clearTimeout(timer);
-  if (m.classList.contains('open')) return;
-  const top = m.getBoundingClientRect().top - m.scrollTop;
-  m.classList.remove('many', 'up', 'down'); m.classList.add('open');
-  scrollBy(0, m.getBoundingClientRect().top - top);
-}
-// Zuklappen: Was darunter steht, bleibt an seinem Platz. Ist das Ende nicht zu sehen, rückt es ins Bild.
-function close() {
-  clearTimeout(timer);
-  const m = box();
-  if (!m?.classList.contains('open') || document.activeElement === m.firstElementChild) return;
-  const end = Math.min(m.getBoundingClientRect().bottom, innerHeight - $('nav').offsetHeight - LINE);
-  m.classList.remove('open'); fit(m);
-  scrollBy(0, m.getBoundingClientRect().bottom - end);
-}
-// Erst zuklappen, wenn der Tipp angekommen ist. Sonst rutscht der angetippte Knopf unter dem Finger weg.
-const later = () => { clearTimeout(timer); timer = setTimeout(() => { if (!pressed) close(); }, 350); };
-document.addEventListener('pointerdown', () => { pressed = true; }, true);
-for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { pressed = false; if (box()?.classList.contains('open')) later(); }, true);
-document.addEventListener('click', close, true);
-document.addEventListener('focusout', (e) => { if (isDiary(e.target)) later(); });
-document.addEventListener('focusin', (e) => { if (isDiary(e.target)) open(box()); });
+// Beim Schreiben: nur das Blatt scrollt, nicht die Seite
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'nt') return;
+  requestAnimationFrame(() => { // erst, wenn das Feld mitgewachsen ist
+    const m = box(), y = caretY(); if (!m || y == null) return;
+    const at = y - m.getBoundingClientRect().top, room = LINE * 1.5;
+    if (at > m.clientHeight - room) m.scrollTop += at - m.clientHeight + room;
+    else if (at < room) m.scrollTop += at - room;
+  });
+});

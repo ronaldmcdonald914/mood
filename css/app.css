@@ -125,12 +125,12 @@ nav svg{width:24px;height:24px}
 .grow>textarea{display:block;width:100%;height:100%;margin:0;border:0;border-radius:0;background:none;resize:none;overflow:hidden;-webkit-appearance:none;appearance:none;caret-color:var(--c10);outline:0!important}
 .grow>textarea::placeholder{color:var(--mut);opacity:.85}
 .grow:has(#nt){--blatt:calc(var(--ln)*15);min-height:var(--blatt)} /* die genaue Höhe misst js/views/diary.js */
-/* Tagebucheintrag (js/views/diary.js): zu so hoch wie der Bildschirm, offen ganz. Die Linien gehören zum Feld und scrollen mit dem Text */
+/* Tagebucheintrag (js/views/diary.js): immer so hoch wie der Bildschirm. Die Linien gehören zum Feld und scrollen mit dem Text */
 .book:has(#nt){background:linear-gradient(90deg,transparent calc(var(--rand) - 1px),var(--margin) 0 var(--rand),transparent 0) padding-box,linear-gradient(transparent calc(var(--ln) - 1px),var(--line) 0) 0 0/100% var(--ln) no-repeat content-box,var(--sheet)}
 #nt{background:repeating-linear-gradient(transparent 0 calc(var(--ln) - 1px),var(--line) 0 var(--ln))}
-.grow:has(#nt):not(.open){max-height:var(--blatt);overflow:hidden auto;scrollbar-width:none}
-.grow:has(#nt):not(.open)::-webkit-scrollbar{display:none}
-.grow:has(#nt):not(.open)::after{content:attr(data-v) "\200b"}
+.grow:has(#nt){max-height:var(--blatt);overflow:hidden auto;scrollbar-width:none}
+.grow:has(#nt)::-webkit-scrollbar{display:none}
+.grow:has(#nt):not(:focus-within)::after{content:attr(data-v) "\200b"}
 
 /* Über den Tag: Zeitleiste aus zerrissenen Schnipseln (js/views/torn.js) */
 .snips{--ln:34px;--dot:47px;margin:24px -8px 0;font:25px/var(--ln) Caveat,cursive}

@@ -36,7 +36,7 @@ js/
     today.js           Ansicht „Heute“: Notizbuch (Tagebucheintrag, Momente), Bewertung, Eigenschaften
     torn.js            Zerrissene Papierschnipsel für die Zeitleiste der Momente
     momentlist.js      Zeigt auf „Heute“ höchstens drei Momente, ältere durch Scrollen
-    diary.js           Tagebucheintrag auf „Heute“: füllt zugeklappt den Bildschirm, offen ganz
+    diary.js           Tagebucheintrag auf „Heute“: füllt den Bildschirm, langer Text scrollt darin
     power.js           Energie-Balken, antippen oder darüberziehen
     sort.js            Reihenfolge ändern: gedrückt halten und ziehen (Einstellungen)
     swipeback.js       „Über den Tag“ nach rechts wegwischen

@@ -249,6 +249,16 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 .scrap:has(.feel){flex-wrap:wrap}
 .scrap .feel{flex:0 0 100%;box-sizing:border-box;padding:0 14px}
 .jt .feel{display:block}
+/* Moment ohne Text: Schildchen statt Zettel (js/views/tags.js) */
+.pin1{flex:1;display:flex;align-items:flex-start;gap:8px;padding:16px 0 10px 8px;transform-origin:left}
+.tags{flex:1;display:flex;flex-wrap:wrap;gap:8px}
+.tg{padding:0 13px;border-radius:9px;background:color-mix(in srgb,var(--c) 42%,var(--scrap));color:var(--ink);line-height:34px;box-shadow:0 1px 2px #3a2e2526}
+.num1{min-width:34px;box-sizing:border-box;padding:0 8px;font-weight:600;text-align:center}
+.pin1 b{flex:none;font:600 14px/34px Figtree,sans-serif;color:var(--neg);padding-right:16px}
+.line.arm .tg{outline:2px solid var(--c10);outline-offset:2px}
+.jt .tags{display:inline-flex;gap:6px;vertical-align:top;max-width:calc(100% - 50px)}
+.jt .tg{margin:2px 0;line-height:26px;padding:0 10px;font-size:20px;box-shadow:none}
+.jt .num1{min-width:26px;padding:0 6px}
 .mhint{margin:14px 0 0}
 .snips:has(#moments:empty,.fnums)+.mhint{display:none}
 /* Seite, die nach rechts weggewischt wird (js/views/swipeback.js) */

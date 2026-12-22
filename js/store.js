@@ -18,11 +18,11 @@
 // Eintrag: { date, mood 1–10, reasons[], props[], who{Eigenschaft: 'Namen'},
 //            energy 0–5, sleep Stunden|null, emotions[], highlight, note, updated }
 //          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
-// Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }, freiwillig dazu mood 1–10 und emotions[]
+// Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }, freiwillig dazu mood 1–10 und emotions[] (dann darf text leer sein)
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-26';
-import { copy, local, splitNames, stable, today } from './util.js?v=20261222-26';
-import { hooks } from './hooks.js?v=20261222-26';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-27';
+import { copy, local, splitNames, stable, today } from './util.js?v=20261222-27';
+import { hooks } from './hooks.js?v=20261222-27';
 
 const empty = () => ({ entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null });
 export const S = empty();
@@ -186,10 +186,11 @@ export function importBackup(text) {
     n++;
   }
   for (const x of Array.isArray(j.notes) ? j.notes : []) {
-    if (!x || !/^n-[\w]+$/.test(x.id) || !/^\d{4}-\d\d-\d\d$/.test(x.date) || !x.text) continue;
-    S.notes[x.id] = { id: x.id, date: x.date, t: +x.t || now, text: String(x.text), updated: now };
-    const m = Math.round(+x.mood), emo = arr(x.emotions);
-    if (m >= 1 && m <= 10) S.notes[x.id].mood = m;
+    if (!x || !/^n-[\w]+$/.test(x.id) || !/^\d{4}-\d\d-\d\d$/.test(x.date) ) continue;
+    const m = Math.round(+x.mood), rated = m >= 1 && m <= 10, emo = arr(x.emotions);
+    if (!x.text && !rated && !emo.length) continue;
+    S.notes[x.id] = { id: x.id, date: x.date, t: +x.t || now, text: String(x.text || ''), updated: now };
+    if (rated) S.notes[x.id].mood = m;
     if (emo.length) S.notes[x.id].emotions = emo;
     delete S.deleted[x.id]; S.dirty[x.id] = true;
   }

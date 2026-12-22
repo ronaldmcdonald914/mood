@@ -1,12 +1,13 @@
 // Ansicht "Tagebuch": alle Tage als Blätter an einer Zeitleiste, durchsuchbar und filterbar.
 
-import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261222-26';
-import { S, notesOf, propTexts } from '../store.js?v=20261222-26';
-import { ui } from '../draft.js?v=20261222-26';
-import { moodColor } from '../scale.js?v=20261222-26';
-import { feelLine } from './feel.js?v=20261222-26';
-import { time } from './today.js?v=20261222-26';
-import { $, esc, fLong, hours, today } from '../util.js?v=20261222-26';
+import { BAD, MOOD_LABELS, tier } from '../config.js?v=20261222-27';
+import { S, notesOf, propTexts } from '../store.js?v=20261222-27';
+import { ui } from '../draft.js?v=20261222-27';
+import { moodColor } from '../scale.js?v=20261222-27';
+import { feelLine } from './feel.js?v=20261222-27';
+import { tags } from './tags.js?v=20261222-27';
+import { time } from './today.js?v=20261222-27';
+import { $, esc, fLong, hours, today } from '../util.js?v=20261222-27';
 
 const MAX_SHOWN = 400;
 
@@ -26,7 +27,7 @@ const isOpen = ({ date, hit }) => ui.jopen[date] ?? hit;
 
 const dateLabel = (k) => fLong(k) + (k.slice(0, 4) === today().slice(0, 4) ? '' : ' ' + k.slice(0, 4));
 // Momente im offenen Blatt: Die Punkte sitzen auf der Randlinie
-const timeline = (notes) => `<span class="jt">${notes.map((n) => `<span><time>${time(n.t)}</time>${esc(n.text)}${feelLine(n)}</span>`).join('')}</span>`;
+const timeline = (notes) => `<span class="jt">${notes.map((n) => `<span><time>${time(n.t)}</time>${n.text ? esc(n.text) + feelLine(n) : tags(n)}</span>`).join('')}</span>`;
 
 // Blatt an der Zeitleiste. Zu: nur der Tagebucheintrag und klein ein paar Angaben. Offen: alles, auch die Momente.
 function day(row) {

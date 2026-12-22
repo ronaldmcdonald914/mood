@@ -43,6 +43,7 @@ js/
     ruler.js           Lineal zum Bewerten
     caret.js           Eigener Schreibstrich, der nicht in die Handschrift schneidet
     feel.js            Bewertung und Gefühle zu einem Moment (freiwillig)
+    tags.js            Bewertung und Gefühle als Schildchen (Momente ohne Text)
     moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern
     timewheel.js       Eigenes Zeitrad (Stunde, Minute) als Karte
     people.js          Karte „Mit wem?“ mit der Namensliste

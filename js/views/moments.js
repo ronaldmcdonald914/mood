@@ -3,29 +3,30 @@
 // füllt aber die ganze Seite und scrollt erst, wenn der Platz voll ist (js/views/momentlist.js).
 // Das Schreibblatt unten hat zusätzlich eine Uhrzeit, Bewertung und Gefühle (js/views/feel.js) und dient auch zum Ändern.
 
-import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-26';
-import { loadDraft, ui } from '../draft.js?v=20261222-26';
-import { hooks } from '../hooks.js?v=20261222-26';
-import { feel, feelFields, feelLine, feelOf, feelText, handleFeelClick, paintFeel, renderFeel, setFeel } from './feel.js?v=20261222-26';
-import { ICON_PREV, ICON_SEND } from './icons.js?v=20261222-26';
-import { atEnd, mountMoments } from './momentlist.js?v=20261222-26';
-import { grow, setGrow, time } from './today.js?v=20261222-26';
-import { paper, snippet } from './torn.js?v=20261222-26';
-import { timeField } from './timewheel.js?v=20261222-26';
-import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-26';
+import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261222-27';
+import { loadDraft, ui } from '../draft.js?v=20261222-27';
+import { hooks } from '../hooks.js?v=20261222-27';
+import { feel, feelFields, feelLine, feelOf, handleFeelClick, paintFeel, renderFeel, setFeel } from './feel.js?v=20261222-27';
+import { ICON_PREV, ICON_SEND } from './icons.js?v=20261222-27';
+import { atEnd, mountMoments } from './momentlist.js?v=20261222-27';
+import { grow, setGrow, time } from './today.js?v=20261222-27';
+import { feelText } from './tags.js?v=20261222-27';
+import { paper, snippet } from './torn.js?v=20261222-27';
+import { timeField } from './timewheel.js?v=20261222-27';
+import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261222-27';
 
 const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 let edit = null;       // id des Moments, der gerade geändert wird
 let text = '', hm = ''; // neuer Moment: Vorbelegung für Text und Uhrzeit
 let auto = '';         // vorgeschlagene Uhrzeit; bleibt sie stehen, gilt heute der Zeitpunkt des Abschickens
-let fresh = feelOf(), freshDay = ''; // Bewertung und Gefühle des neuen Moments, solange ein anderer geändert wird
+let fresh = feelOf(), freshDay = '', freshText = ''; // Bewertung und Gefühle des neuen Moments, solange ein anderer geändert wird
 let delArm = false, shown = '';
 
 // Uhrzeit 'HH:MM' am bearbeiteten Tag als Zeitstempel
 function stamp(v) { const d = parse(ui.date), [h, m] = v.split(':').map(Number); d.setHours(h, m); return d.getTime(); }
 const suggest = () => { auto = ui.date === today() ? time(Date.now()) : '12:00'; return auto; };
 
-const rows = () => { const list = notesOf(ui.date); return list.map((n, i) => `<button class="line${edit === n.id ? ' arm' : ''}" data-mom="${n.id}" aria-label="${time(n.t)}, ${esc([n.text, feelText(n)].filter(Boolean).join(', '))}, ändern">${snippet(list, i, time(n.t), feelLine(n))}</button>`).join(''); };
+const rows = () => { const list = notesOf(ui.date); return list.map((n, i) => `<button class="line${edit === n.id ? ' arm' : ''}" data-mom="${n.id}" aria-label="${time(n.t)}, ${esc([n.text, feelText(n)].filter(Boolean).join(', '))}, ändern">${snippet(list, i, time(n.t), '', feelLine(n))}</button>`).join(''); };
 
 export function renderDayMoments() {
   if (edit && !S.notes[edit]) stopEdit();
@@ -63,11 +64,11 @@ export function refreshDayMoments(id) {
   reveal(id);
 }
 // Angefangenen neuen Moment merken, bevor das Blatt zum Ändern gebraucht wird
-export function keepNew() { if (!edit) { fresh = feel(); freshDay = ui.date; text = $('#mdtext').value; const v = $('#mdtime').value; hm = v === auto ? '' : v; } }
+export function keepNew() { if (!edit) { fresh = feel(); freshDay = ui.date; text = $('#mdtext').value; freshText = text.trim(); const v = $('#mdtime').value; hm = v === auto ? '' : v; } }
 
 // unsent = noch nicht abgeschickter Text aus der Eingabezeile, geht so nicht verloren
 export function openMoments(unsent) {
-  if (!unsent || freshDay !== ui.date) fresh = feelOf(); // gehört zum angefangenen Text
+  if (freshDay !== ui.date || !unsent && freshText) fresh = feelOf(); // der Text dazu ist inzwischen abgeschickt
   setFeel(fresh);
   ui.tab = 'momente'; ui.noteArm = null; text = unsent; hm = ''; edit = null; delArm = false;
   hooks.render(); scrollTo(0, 0);
@@ -107,7 +108,8 @@ export function handleMomentsClick(b) {
 }
 export function handleMomentsForm() {
   const box = $('#mdtext'), value = box.value.trim(), v = $('#mdtime').value;
-  if (!value) { box.focus(); return; }
+  if (!value && !feelText(feel())) { // Bewertung oder Gefühl reichen auch ohne Text
+    box.focus(); return; }
   if (edit) {
     const id = edit, n = S.notes[id];
     if (n) updateNote(id, { text: value, t: v === time(n.t) ? n.t : stamp(v), ...feelFields(feel()) });
@@ -119,6 +121,6 @@ export function handleMomentsForm() {
   setTime(suggest());
   fresh = feelOf(); setFeel(fresh); paintFeel();
   refreshDayMoments(id);
-  box.focus({ preventScroll: true });
+  if (value) box.focus({ preventScroll: true });
 }
 function setTime(v) { const b = $('#mdform .twbtn'); $('#mdtime').value = b.textContent = v; b.setAttribute('aria-label', 'Uhrzeit ' + v); }

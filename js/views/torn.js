@@ -2,7 +2,8 @@
 // Die Risse werden aus der id des Moments berechnet: Sie sehen bei jedem Zeichnen gleich aus,
 // und die Unterkante eines Schnipsels passt zur Oberkante des nächsten.
 
-import { esc } from '../util.js?v=20261222-26';
+import { tags } from './tags.js?v=20261222-27';
+import { esc } from '../util.js?v=20261222-27';
 
 const INSET = 8; // so weit liegt ein Riss im Mittel innerhalb des Schnipsels (px)
 
@@ -30,8 +31,11 @@ function shape(top, bottom, d) {
 export const paper = (top, bottom) => `<span class="torn" aria-hidden="true"><i style="${shape(top, bottom, 0)}"></i><i style="${shape(top, bottom, 2.2)}"></i></span>`;
 
 // Inhalt einer Zeile der Zeitleiste: Uhrzeit, Punkt (CSS), Schnipsel. Leicht schief, je nach id.
-export function snippet(list, i, hm, extra = '') {
+// Ein Moment ohne Text hat kein Papier, sondern nur seine Schildchen (Bewertung, Gefühle). extra = Zusatz (Löschen),
+// info = Angaben unter dem Text
+export function snippet(list, i, hm, extra = '', info = '') {
   const n = list[i], r = dice(n.id); r(); r();
   const tilt = `transform:translateX(${(r() * 4).toFixed(1)}px) rotate(${((r() - 0.5) * 1.1).toFixed(2)}deg)`;
-  return `<span class="bm">${hm}</span><span class="scrap" style="${tilt}">${paper(i ? list[i - 1].id : null, list[i + 1] ? n.id : 'neu')}<span class="bt">${esc(n.text)}</span>${extra}</span>`;
+  if (!n.text) return `<span class="bm">${hm}</span><span class="pin1" style="${tilt}">${tags(n)}${extra}</span>`;
+  return `<span class="bm">${hm}</span><span class="scrap" style="${tilt}">${paper(i ? list[i - 1].id : null, list[i + 1] ? n.id : 'neu')}<span class="bt">${esc(n.text)}</span>${info}${extra}</span>`;
 }

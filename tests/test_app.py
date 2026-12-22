@@ -439,6 +439,34 @@ def test_feel(b, url, gh):
     return a, c, d
 
 
+def test_feel_only(b, url, gh):
+    """Moment ohne Text: nur Bewertung und Gefühle als Schildchen, ohne Zettel"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate
+    notes = lambda x=a: [[n['text'], n.get('mood'), n.get('emotions')] for n in x.pg.evaluate("Object.values(JSON.parse(localStorage.getItem('mood10.v1')||'{}').notes||{}).sort((a,b)=>a.t-b.t)")]
+    tg = lambda box='#moments': ev("s=>[...document.querySelectorAll(s+' .tg')].map(x=>x.textContent)", box)
+    a.click('[data-act="moments"]'); a.click('#mdform .send'); assert notes() == [], 'Ganz leer darf nichts entstehen'
+    a.click('.ftog'); a.click('[data-mmood="8"]'); a.click('[data-memo="Ruhig"]')
+    a.click('[data-mact="back"]'); a.click('[data-act="moments"]'); assert a.text('.ftog') == '8 · Ruhig', 'Auswahl ohne Text nach Zurück weg'
+    a.click('#mdform .send'); assert notes() == [['', 8, ['Ruhig']]] and tg() == ['8', 'Ruhig'] and not a.pg.locator('#moments .torn').count(), (notes(), tg())
+    assert ev("document.activeElement.id") != 'mdtext', 'Tastatur geht unnötig auf'
+    a.fill('#mdtext', 'Mit Text'); a.click('#mdform .send'); assert a.pg.locator('#moments .torn').count() == 1
+    a.click('.ftog'); a.click('[data-memo="Müde"]'); a.click('#mdform .send'); assert tg() == ['8', 'Ruhig', 'Müde']
+    # Punkte der Zeitleiste sitzen auf der Mitte der Schildchen
+    off = ev("[...document.querySelectorAll('#moments .line:has(.tg)')].map(l=>{const r=l.querySelector('.tg').getBoundingClientRect();return Math.abs(r.top+r.height/2-l.getBoundingClientRect().top-33)})"); assert max(off) < 2, off
+    # Text nachtragen macht einen Zettel daraus und wieder zurück; alles wegnehmen speichert nicht
+    a.click('.day .line:nth-child(3)'); a.fill('#mdtext', 'Text dazu'); a.click('#mdform .send'); assert notes()[2] == ['Text dazu', None, ['Müde']] and a.pg.locator('#moments .torn').count() == 2
+    a.click('.day .line:nth-child(3)'); a.fill('#mdtext', ''); a.click('#mdform .send'); assert notes()[2] == ['', None, ['Müde']]
+    a.click('.day .line:nth-child(3)'); a.click('[data-memo="Müde"]'); a.click('#mdform .send'); assert notes()[2] == ['', None, ['Müde']]; a.click('[data-mact="cancel"]')
+    # "Heute", Tagebuch (auf den Linien), Backup
+    a.click('[data-mact="back"]'); assert tg() == ['8', 'Ruhig', 'Müde']; a.click('#moments .line:first-child'); a.click('[data-ndel]'); a.wait(100); assert tg() == ['Müde']
+    a.click('nav [data-tab="tagebuch"]'); a.click('#jlist .jb'); assert tg('.jt') == ['Müde']
+    h = ev("[...document.querySelectorAll('#jlist .jt>span')].map(x=>x.getBoundingClientRect().height%30)"); assert all(min(x, 30 - x) < .05 for x in h), h
+    a.settings('daten')
+    with a.pg.expect_download() as dl: a.click('[data-act="backup"]')
+    d = App(b, url, gh); d.skip_pin(); d.settings('daten'); d.pg.set_input_files('#file', dl.value.path()); d.wait(500); assert notes(d) == notes(), notes(d)
+    return a, d
+
+
 def test_people_kept(b, url, gh):
     """Personen bleiben nach dem Abwählen, auf anderen Geräten und bis man sie entfernt"""
     fb = FakeFirebase()
@@ -1168,7 +1196,7 @@ def test_encrypt_password(b, url, gh):
 
 TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
-         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'feel': test_feel, 'backup': test_backup, 'notebook': test_notebook, 'diary': test_diary, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
+         'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'feel': test_feel, 'feelonly': test_feel_only, 'backup': test_backup, 'notebook': test_notebook, 'diary': test_diary, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
          'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync,
          'encrypt': test_encrypt_move, 'interrupted': test_encrypt_interrupted, 'encpw': test_encrypt_password}
 

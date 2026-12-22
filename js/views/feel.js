@@ -1,18 +1,17 @@
 // Bewertung und Gefühle zu einem Moment, beides freiwillig. Auswahl nur auf der Seite "Über den Tag" unter dem
 // Schreibblatt, zugeklappt nur ein Knopf. Wert: { mood 0–10 (0 = keine), emotions[] }
 
-import { MOOD_LABELS } from '../config.js?v=20261222-26';
-import { S } from '../store.js?v=20261222-26';
-import { moodColor, moodText } from '../scale.js?v=20261222-26';
-import { chips } from './today.js?v=20261222-26';
-import { $, esc, setOn, toggleIn } from '../util.js?v=20261222-26';
+import { MOOD_LABELS } from '../config.js?v=20261222-27';
+import { S } from '../store.js?v=20261222-27';
+import { moodColor, moodText } from '../scale.js?v=20261222-27';
+import { feelText } from './tags.js?v=20261222-27';
+import { chips } from './today.js?v=20261222-27';
+import { $, esc, setOn, toggleIn } from '../util.js?v=20261222-27';
 
 export const feelOf = (n) => ({ mood: n?.mood || 0, emotions: [...(n?.emotions || [])] });
 // Zum Speichern im Moment: Leeres wird weggelassen
 export const feelFields = (f) => ({ mood: f.mood || undefined, emotions: f.emotions.length ? [...f.emotions] : undefined });
-// '7 · Ruhig, Müde', leer ohne Angaben
-export const feelText = (n) => [n.mood || '', (n.emotions || []).join(', ')].filter(Boolean).join(' · ');
-// Dasselbe mit Farbpunkt, für die Zeitleiste und das Tagebuch
+// Angaben mit Farbpunkt unter dem Text, für die Zeitleiste und das Tagebuch
 export const feelLine = (n) => feelText(n) ? `<span class="feel">${n.mood ? `<i style="background:${moodColor(n.mood)}"></i>` : ''}${esc(feelText(n))}</span>` : '';
 
 let cur = feelOf(), open = false;

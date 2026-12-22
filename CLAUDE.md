@@ -1,6 +1,6 @@
 # Hinweise für Claude
 
-Aarons persönliche Mood-App. Aufbau, Datenformat und Abläufe stehen in `README.md`.
+Aarons persönliche Mood-App. Aufbau, Datenformat und Abläufe stehen in `README.md`. Entscheidungen, offene Punkte und was am Handy zu prüfen ist, stehen in `NOTIZEN.md`.
 
 ## Arbeitsweise
 
@@ -8,6 +8,7 @@ Aarons persönliche Mood-App. Aufbau, Datenformat und Abläufe stehen in `README
 - Aaron hat erlaubt, Änderungen an diesem Repository ohne Rückfrage zu committen und auf `main` zu pushen. GitHub Pages veröffentlicht `main` automatisch.
 - Kein Build-Schritt, keine Frameworks, keine Abhängigkeiten zur Laufzeit. Reine ES-Module.
 - Design: minimalistisch und gemütlich (Beige, Papier), Schrift Figtree, Notizbuch auf „Heute“ in Caveat, Überschriften in Newsreader, Bewertungsfarben `--c1` bis `--c10`. Neue Teile an bestehende Klassen in `css/app.css` anlehnen.
+- Zu Beginn jedes Chats `NOTIZEN.md` lesen. Nach einer Entscheidung, einer neuen Idee oder einer Rückmeldung vom Handy gleich anpassen: kurz halten, Erledigtes löschen.
 
 ## Vor jedem Push
 

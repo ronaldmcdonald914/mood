@@ -1,0 +1,38 @@
+# Notizen
+
+Kurzer Stand für neue Chats: was entschieden ist, was offen ist, was noch am Handy geprüft werden muss.
+Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht in Git. Keine privaten Daten, der Code ist öffentlich.
+
+## Entschieden
+
+**Stil**
+- Gemütlich und minimalistisch: Beige, Papier, Handschrift. Der verspielte Entwurf (Planet, Stadt, Landschaft) wurde verworfen.
+- Keine Emojis, keine Smileys, keine Belohnungen oder Spiel-Elemente. App-Symbol: Stift auf Beige, ohne Block.
+- „Heute“ beginnt mit Tagebuch, dann „Über den Tag“, dann Bewertung. Tagebuch und „Über den Tag“ sind getrennte Blätter.
+
+**Heute**
+- Bewertung als Lineal zum Schieben. Energie als fünf Balken im Verlauf „Abendlicht“, antippen oder darüberziehen.
+- „Über den Tag“: Papierschnipsel an einer Zeitleiste mit Punkten. Auf „Heute“ höchstens drei sichtbar, ältere durch Scrollen.
+  Ohne Momente nur ein Schnipsel ohne Punkt und Uhrzeit.
+- Detailseite „Über den Tag“: gleiches Schreibblatt plus Uhrzeit, Liste füllt die Seite und nur sie scrollt, nach rechts wegwischen geht zurück.
+- Eigener Schreibstrich in der Handschrift, er muss immer zu sehen sein.
+- „Mit wem?“ als eigenes kleines Fenster mit Namen. Tippen daneben schließt nur das Fenster.
+
+**Einstellungen und Listen**
+- Reihenfolge nur in den Einstellungen änderbar: Kategorien 0,4 s halten, Eigenschaften 0,15 s. Nicht zwischen Kategorien ziehen.
+- Standardlisten sind allgemein gehalten, zum Teilen mit Freunden. Sie gelten nur für neue Nutzer, angepasste Listen bleiben.
+
+## Offen
+
+- Code aufräumen: Unbenutztes entfernen, Doppeltes zusammenlegen (Wischgesten in `power.js`, `sort.js`, `swipeback.js`, `timewheel.js`, `ruler.js`; CSS), README prüfen. Aussehen und Daten bleiben gleich.
+- Einträge verschlüsseln, damit der Besitzer der Datenbank sie nicht lesen kann. Bräuchte einen Ersatzschlüssel für vergessene Passwörter. Bis dahin Freunden vor dem Teilen Bescheid sagen.
+- In der Firebase-Konsole prüfen, ob die Zugriffsregeln aus der README wirklich eingetragen sind.
+- App Store, später: Capacitor (ein Code für iPhone und Android) oder Swift mit iCloud (nur Apple). Noch nicht entschieden. Zuerst die Web-App mit Freunden testen.
+
+## Am iPhone oder iPad zu prüfen
+
+Hier gibt es nur Chromium, kein Safari. Rückmeldung steht noch aus zu:
+- Energie-Balken: hängt das Ziehen noch?
+- Seite „Über den Tag“: Wegwischen (in Safari auch ganz vom linken Rand) und Ansicht mit offener Tastatur
+- Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste?
+- Reihenfolge ändern: Haltezeiten angenehm?

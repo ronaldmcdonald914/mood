@@ -316,7 +316,7 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 .jn+.jt{margin-top:var(--ln)}
 .jt>span{position:relative;display:block;padding:0 16px 0 calc(var(--rand) + 9px);white-space:pre-wrap;overflow-wrap:anywhere}
 .jt>span::before{content:"";position:absolute;left:calc(var(--rand) - 5px);top:calc(var(--ln)/2 - 3px);width:8px;height:8px;border-radius:50%;background:var(--c10)}
-.jt time{margin-right:9px;font-size:18px;color:var(--mut)}
+.jt time{margin-right:9px;font-size:18px;line-height:0;color:var(--mut)} /* Zeilenhöhe 0: sonst macht die kleinere Schrift jede Zeile höher als den Linienabstand */
 .jedit{min-height:44px;margin-bottom:-14px;font-size:13px;color:var(--mut);text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- Einstellungen (Übersicht und Unterseiten) ---------- */

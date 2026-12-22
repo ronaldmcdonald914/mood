@@ -1,8 +1,8 @@
 // Tagebucheintrag auf "Heute": Das Blatt füllt genau den Bildschirm bis zur Navigation. Längerer Text ist
 // zugeklappt durch Scrollen zu sehen, wie bei der Zeitleiste. Antippen klappt ganz auf (.open), nach dem Schreiben wieder zu.
 
-import { edges } from './momentlist.js?v=20261222-22';
-import { $ } from '../util.js?v=20261222-22';
+import { edges } from './momentlist.js?v=20261222-23';
+import { $ } from '../util.js?v=20261222-23';
 
 const LINE = 34, GAP = 28; // GAP: Rand des Blatts unten und etwas Luft bis zur Navigation
 let watcher = null, timer = null, pressed = false;

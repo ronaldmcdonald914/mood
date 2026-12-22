@@ -36,7 +36,7 @@ js/
     power.js           Energie-Balken, antippen oder darüberziehen
     swipeback.js       „Über den Tag“ nach rechts wegwischen
     ruler.js           Lineal zum Bewerten
-    caret.js           Blendet den Schreibstrich aus, wo er in die Handschrift schneiden würde
+    caret.js           Eigener Schreibstrich, der nicht in die Handschrift schneidet
     moments.js         Ansicht „Über den Tag“: Zeitleiste, Momente nachtragen und ändern
     timewheel.js       Eigenes Zeitrad (Stunde, Minute) als Karte
     people.js          Karte „Mit wem?“ mit der Namensliste

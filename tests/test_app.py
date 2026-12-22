@@ -647,14 +647,24 @@ def test_notebook(b, url, gh):
     assert ev("[...document.querySelectorAll('textarea')].every(t=>!t.spellcheck)"), 'Rote Punkte unter Wörtern'
     fit = ev("[...document.querySelectorAll('#moments .line')].every(l=>{const r=document.createRange();r.selectNodeContents(l.querySelector('.bm'));return r.getBoundingClientRect().right-l.getBoundingClientRect().left<=parseFloat(getComputedStyle(l,'::after').left)})")
     assert fit, 'Punkt verdeckt die Uhrzeit'
-    # Schreibstrich: nicht in den Buchstaben, aber da, wo man ihn braucht. Immer eine Zeile Vorrat im Feld.
-    car = lambda: ev("getComputedStyle(document.activeElement).caretColor") != 'rgba(0, 0, 0, 0)'
-    a.click('#mtext'); assert car(), 'Strich fehlt im leeren Feld'
-    a.pg.keyboard.type('auf'); assert not car(); a.pg.keyboard.type(' '); assert not car(), 'Strich flackert beim Tippen'
-    a.wait(900); assert car(), 'Strich fehlt nach Leerzeichen'
-    a.pg.keyboard.type('f'); a.pg.keyboard.press('ArrowLeft'); a.wait(50); assert car(), 'Strich fehlt mitten im Text'
-    a.pg.keyboard.press('End'); a.pg.keyboard.press('Shift+Enter'); a.wait(50); assert car(), 'Strich fehlt in neuer Zeile'
+    # Eigener Schreibstrich: immer da, frei neben der Schrift, folgt dem Text. Immer eine Zeile Vorrat im Feld.
+    native = lambda: ev("getComputedStyle(document.activeElement).caretColor") != 'rgba(0, 0, 0, 0)'
+    def pen():  # [x, Mitte] im Feld
+        a.wait(30); assert a.pg.locator('.pen').count() == 1 and not native(), 'Strich fehlt oder doppelt'
+        return ev("(()=>{const p=document.querySelector('.pen'),r=p.getBoundingClientRect(),o=p.parentNode.getBoundingClientRect();return [r.left-o.left,r.top-o.top]})()")
+    a.click('#mtext'); p0 = pen(); assert abs(p0[1] - 17) < 3, p0
+    a.pg.keyboard.type('auf'); p1 = pen()
+    ink = ev("(()=>{const c=document.createElement('canvas').getContext('2d');c.font='25px Caveat';const m=c.measureText('auf');return [m.width,m.actualBoundingBoxRight]})()")
+    assert ink[1] > ink[0] + 1 and p1[0] - p0[0] > ink[1] and p1[0] - p0[0] < ink[1] + 4, ('Strich schneidet in den Buchstaben', p0, p1, ink)
+    a.pg.keyboard.type(' '); p2 = pen(); assert p2[0] > ink[0] + p0[0] + 3, p2
+    a.pg.keyboard.press('ArrowLeft'); a.pg.keyboard.press('ArrowLeft'); assert p0[0] < pen()[0] < p1[0], 'Strich folgt nicht'
+    a.pg.keyboard.press('End'); a.pg.keyboard.press('Shift+Enter'); p3 = pen(); assert abs(p3[0] - p0[0]) < 1 and abs(p3[1] - p0[1] - 34) < 2, (p0, p3)
     assert ev("document.activeElement.clientHeight") == 34 * 3
+    a.pg.keyboard.press('Control+a'); a.wait(200); assert native() and not a.pg.locator('.pen').is_visible(), 'Markieren'
+    a.fill('#mtext', 'viele Wörter ' * 9 + 'Ende'); w = ev("document.activeElement.clientWidth"); p4 = pen(); assert 0 < p4[0] < w and p4[1] > p0[1] + 60, p4
+    ev("document.activeElement.value=''"); a.wait(250); assert abs(pen()[0] - p0[0]) < 1, 'Feld per Code geleert'
+    a.click('#nt'); assert pen() and a.pg.locator('.book .pen').count() == 1
+    ev("document.activeElement.blur()"); assert not a.pg.locator('.pen,.twin').count()
     a.fill('#mtext', ''); ev("document.activeElement.blur()")
     # Ohne Bewertung steht das Lineal da, setzt aber nichts. Schieben mit dem Finger setzt den Wert.
     assert a.text('#ml') == 'Schieben oder tippen' and left() == 5

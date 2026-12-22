@@ -1,14 +1,57 @@
-// Schreibstrich im Notizbuch. Bei der Handschrift ragen Buchstaben wie f, l, d nach rechts über ihre Breite hinaus,
-// der Strich schneidet deshalb in den Buchstaben. Verschieben lässt er sich nicht, also blenden wir ihn am Textende
-// aus: beim Tippen immer, danach nur direkt hinter einem Buchstaben. Mitten im Text bleibt er sichtbar.
-let typing = false, timer = null;
+// Eigener Schreibstrich in den Feldern mit Handschrift (.grow). Buchstaben wie f, l, d ragen nach rechts über ihre
+// Breite hinaus, der Strich des Browsers schneidet deshalb hinein und lässt sich nicht verschieben. Unserer steht mit
+// Abstand daneben. Die Stelle misst ein unsichtbarer Zwilling, der genauso umbricht wie das Feld.
+// Ist Text markiert oder klappt das Messen nicht, übernimmt der Strich des Browsers.
 
+const GAP = 1.5; // Abstand zum Buchstaben (px)
+const pen = document.createElement('canvas').getContext('2d');
+let field = null, twin = null, bar = null, last = '', timer = null;
+
+function off() {
+  clearInterval(timer); timer = null; last = '';
+  field?.classList.remove('own'); twin?.remove(); bar?.remove();
+  field = twin = bar = null;
+}
+function on(t) {
+  off(); field = t;
+  twin = document.createElement('div'); twin.className = 'twin'; twin.setAttribute('aria-hidden', 'true');
+  bar = document.createElement('i'); bar.className = 'pen'; bar.setAttribute('aria-hidden', 'true');
+  t.parentElement.append(twin, bar);
+  // Manches meldet der Browser nicht (Feld per Code geleert, Schrift erst jetzt geladen)
+  timer = setInterval(update, 150);
+}
+// So weit ragt der letzte Buchstabe über seine Breite hinaus
+function overhang(text) {
+  const s = getComputedStyle(field); pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  const m = pen.measureText(text.match(/\S*$/)[0].slice(-12));
+  return Math.max(0, m.actualBoundingBoxRight - m.width) || 0;
+}
+// Stelle n im Text: [x von links, Mitte der Zeile] im Feld
+function spot(v, n) {
+  const a = v[n - 1], b = v[n], o = twin.getBoundingClientRect();
+  const box = (i) => { const r = document.createRange(); r.setStart(twin.firstChild, i); r.setEnd(twin.firstChild, i + 1); return [...r.getClientRects()].at(-1); };
+  twin.textContent = v;
+  let r, x;
+  if (b && b !== '\n' && (!a || /\s/.test(a))) { r = box(n); x = r?.left; }                       // vor einem Wort
+  else if (a && a !== '\n') { r = box(n - 1); x = r && r.right + (!b || /\s/.test(b) ? overhang(v.slice(0, n)) + GAP : 0); }
+  else { // leere Zeile
+    const mark = document.createElement('span'); mark.textContent = '\u200b';
+    twin.replaceChildren(v.slice(0, n), mark, v.slice(n)); r = mark.getBoundingClientRect(); x = r.left;
+  }
+  return r?.height ? [Math.min(x - o.left, o.width - 3), r.top - o.top + r.height / 2] : null; // Leerzeichen am Zeilenende stehen sonst draußen
+}
 function update() {
   const t = document.activeElement;
-  if (t?.tagName !== 'TEXTAREA' || !t.parentElement.classList.contains('grow')) return;
-  const end = t.value.length, last = t.value.slice(-1);
-  const hide = t.selectionStart === end && t.selectionEnd === end && !!last && last !== '\n' && (typing || last !== ' ');
-  t.classList.toggle('nocaret', hide);
+  if (t?.tagName !== 'TEXTAREA' || !t.parentElement.classList.contains('grow')) { if (field) off(); return; }
+  if (t !== field || !bar.isConnected) on(t);
+  const n = t.selectionStart, key = [n, t.selectionEnd, t.clientWidth, document.fonts.status, t.value].join('|');
+  if (key === last) return;
+  last = key;
+  const at = n === t.selectionEnd ? spot(t.value, n) : null;
+  bar.hidden = !at; t.classList.toggle('own', !!at);
+  if (!at) return;
+  bar.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px)`;
+  bar.getAnimations?.({ subtree: true }).forEach((x) => { x.currentTime = 0; }); // beim Schreiben durchgehend zu sehen
 }
-document.addEventListener('input', () => { typing = true; clearTimeout(timer); timer = setTimeout(() => { typing = false; update(); }, 700); update(); });
-for (const e of ['selectionchange', 'focusin']) document.addEventListener(e, update);
+document.addEventListener('focusout', off);
+for (const e of ['input', 'selectionchange', 'focusin', 'keyup', 'pointerup']) document.addEventListener(e, update);

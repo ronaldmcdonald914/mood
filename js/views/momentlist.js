@@ -2,7 +2,7 @@
 // Auf der Seite "Über den Tag" (.day) füllt die Liste dagegen den freien Platz, die Höhe kommt dort aus css/app.css.
 // Schnipsel sind verschieden hoch, darum wird die Höhe gemessen statt fest vorgegeben.
 
-import { $ } from '../util.js?v=20261222-13';
+import { $ } from '../util.js?v=20261222-14';
 
 const MAX = 3, PEEK = 20; // PEEK: so viel lugt vom nächsten älteren hervor (px), damit man sieht, dass da noch was ist
 let watcher = null;

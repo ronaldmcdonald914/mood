@@ -2,9 +2,10 @@
 // dann verschieben. Gilt für alle Behälter mit data-sort (Kategorien untereinander, Eigenschaften als Chips).
 // Das gezogene Stück selbst bleibt immer im Dokument, umgehängt werden nur die anderen. Sonst reißt die Berührung ab.
 
-import { $ } from '../util.js?v=20261222-13';
+import { $ } from '../util.js?v=20261222-14';
 
-const HOLD = 400;  // so lange drücken (ms)
+const HOLD = 400;  // so lange drücken (ms): Kategorien, ein kurzer Tipp öffnet sie
+const QUICK = 150; // Chips: Tippen tut dort nichts, nur Scrollen muss noch gehen
 const SLIP = 8;    // so weit darf der Finger dabei verrutschen (px), sonst ist es Scrollen
 let cfg = null, d = null, swallow = false;
 export const sorting = () => !!d?.on;
@@ -89,7 +90,7 @@ document.addEventListener('pointerdown', (e) => {
   const box = e.target.closest?.('[data-sort]'); if (!box || e.button !== 0 || e.target.closest('[data-rm]')) return;
   const item = [...box.children].find((x) => x.contains(e.target)); if (!item) return;
   d = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, box, item, path: box.dataset.sort };
-  d.timer = setTimeout(lift, HOLD);
+  d.timer = setTimeout(lift, box.classList.contains('srows') ? HOLD : QUICK);
 });
 document.addEventListener('pointermove', (e) => {
   if (!d || e.pointerId !== d.id || d.done) return;

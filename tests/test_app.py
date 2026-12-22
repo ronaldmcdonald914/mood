@@ -870,6 +870,8 @@ def test_sort(b, url, gh):
     m.move(*p); m.down(); m.move(*q, steps=5); a.wait(500); assert not a.pg.locator('.lift').count(); m.up(); a.wait(100); assert cats() == c0 or a.text('.shead h1') != 'Eigenschaften'
     if a.text('.shead h1') != 'Eigenschaften': a.click('[data-act="back"]')
     assert cats() == c0
+    m.move(*p); m.down(); a.wait(230); assert not a.pg.locator('.lift').count(), 'Kategorie hebt zu früh ab'; m.move(p[0], p[1] + 30); m.up(); a.wait(100)
+    if a.text('.shead h1') != 'Eigenschaften': a.click('[data-act="back"]')
     # Lange gedrückt und gleich losgelassen: weder verschoben noch geöffnet
     m.move(*p); m.down(); a.wait(500); assert a.pg.locator('.lift').count() == 1; m.up(); a.wait(300)
     assert a.text('.shead h1') == 'Eigenschaften' and cats() == c0 and not a.pg.locator('.lift').count()
@@ -888,6 +890,9 @@ def test_sort(b, url, gh):
         for k in range(1, 11): t('touchMove', x + (X + off - x) * k / 10, y + (Y - y) * k / 10); a.wait(16)
         t(end); a.wait(300)
     drag(len(t0) - 1, 0); assert tags() == [t0[-1], *t0[:-1]] and props()[-1]['items'] == tags() and ev("scrollY") == 0, tags()
+    # Chips heben schon nach kurzem Drücken ab, sofortiges Wischen scrollt weiter; Kategorien brauchen länger (oben)
+    now = tags(); x, y = mid('.tagx', 0); t('touchStart', x, y); a.wait(230); assert a.pg.locator('.lift').count() == 1; t('touchEnd'); a.wait(300); assert tags() == now
+    t('touchStart', x, y); t('touchMove', x, y + 30); a.wait(300); assert not a.pg.locator('.lift').count(), 'Wischen hebt an'; t('touchEnd'); a.wait(100); assert tags() == now
     now = tags(); drag(0, 2, off=60); assert tags() == [now[1], now[2], now[0], *now[3:]], (now, tags())
     now = tags(); drag(0, 3, 'touchCancel'); assert tags() == now, 'Abbruch muss alles lassen'
     # Entfernen trifft danach das Richtige, "Heute" zeigt die neue Reihenfolge

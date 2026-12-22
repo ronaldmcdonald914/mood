@@ -1,14 +1,14 @@
 // Ansicht "Heute": einen Tag bewerten und beschreiben.
 
-import { tier } from '../config.js?v=20261222-4';
-import { renderPower } from './power.js?v=20261222-4';
-import { S, notesOf } from '../store.js?v=20261222-4';
-import { ui } from '../draft.js?v=20261222-4';
-import { asksWho, chipText } from './people.js?v=20261222-4';
-import { moodColor } from '../scale.js?v=20261222-4';
-import { renderRuler } from './ruler.js?v=20261222-4';
-import { paper, snippet } from './torn.js?v=20261222-4';
-import { addDays, esc, fLong, hours, today } from '../util.js?v=20261222-4';
+import { tier } from '../config.js?v=20261222-5';
+import { renderPower } from './power.js?v=20261222-5';
+import { S, notesOf } from '../store.js?v=20261222-5';
+import { ui } from '../draft.js?v=20261222-5';
+import { asksWho, chipText } from './people.js?v=20261222-5';
+import { moodColor } from '../scale.js?v=20261222-5';
+import { renderRuler } from './ruler.js?v=20261222-5';
+import { paper, snippet } from './torn.js?v=20261222-5';
+import { addDays, esc, fLong, hours, today } from '../util.js?v=20261222-5';
 
 const ICON_SEND = '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>';
 export const time = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });

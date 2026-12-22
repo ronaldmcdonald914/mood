@@ -768,6 +768,23 @@ def test_energy(b, url, gh):
         t('touchEnd'); a.wait(300)
     top = ev("scrollY"); swipe(X(1), y, X(4), y + 12); assert on() == 4 and ev("scrollY") == top, (on(), ev("scrollY"), top)
     swipe(X(2), y, X(2) + 3, y + 150); assert on() == 4 and ev("scrollY") < top - 50, 'Scrollen über den Balken geht nicht'
+    # Lange hin und her, dabei deutlich nach oben und unten rutschen: folgt bis zum Schluss, der Browser darf nicht scrollen
+    ev("document.querySelector('.power').scrollIntoView({block:'center'})"); y = a.pg.locator('.power').bounding_box()['y'] + 22
+    ev("window.tm=[];document.addEventListener('touchmove',e=>tm.push(e.defaultPrevented))")
+    touch = lambda k, x=0, y=0: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k == 'touchEnd' else [{'x': x, 'y': y}]})
+    top = ev("scrollY"); touch('touchStart', X(1), y)
+    for n in range(6):
+        for i in ((2, 3, 4, 5) if n % 2 == 0 else (4, 3, 2, 1)):
+            touch('touchMove', X(i), y + (70 if i % 2 else -70)); a.wait(16); assert on() == i, (n, i, on())
+    touch('touchMove', X(3), y + 40); touch('touchEnd'); a.wait(700)
+    assert on() == 3 and saved() == 3 and ev("scrollY") == top and set(ev("tm")) == {True}, (on(), ev("tm"))
+    ev("tm.length=0"); swipe(X(2), y, X(2) + 3, y + 150); assert True not in ev("tm") and on() == 3, 'Scrollen gesperrt'
+    # Verwackeltes Tippen zählt genau einmal
+    ev("document.querySelector('.power').scrollIntoView({block:'center'})"); y = a.pg.locator('.power').bounding_box()['y'] + 22
+    touch('touchStart', X(4), y); touch('touchMove', X(4) + 3, y + 1); touch('touchEnd'); a.wait(400); assert on() == 4, on()
+    # Bricht das System ab, bleibt die gezeigte Stufe und der nächste Versuch klappt
+    touch('touchStart', X(1), y); touch('touchMove', X(2), y); cdp.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); a.wait(100); assert on() == 2, on()
+    swipe(X(1), y, X(5), y); assert on() == 5
     # Die Balken der Statistik heißen .bars und bleiben untereinander
     a.click('nav [data-tab="statistik"]'); a.wait(200)
     assert set(ev("[...document.querySelectorAll('.bars')].map(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)")) == {1}

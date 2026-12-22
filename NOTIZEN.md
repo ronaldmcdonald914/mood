@@ -47,4 +47,3 @@ Hier gibt es nur Chromium, kein Safari. Rückmeldung steht noch aus zu:
 - Seite „Über den Tag“: Wegwischen (in Safari auch ganz vom linken Rand) und Ansicht mit offener Tastatur
 - Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste?
 - Reihenfolge ändern: Haltezeiten angenehm?
-- Tagebuch: Momente im offenen Blatt sitzen jetzt bis ganz unten auf den Linien?

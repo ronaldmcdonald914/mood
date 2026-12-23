@@ -20,9 +20,9 @@
 //          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }, freiwillig dazu mood 1–10 und emotions[] (dann darf text leer sein)
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261222-27';
-import { copy, local, splitNames, stable, today } from './util.js?v=20261222-27';
-import { hooks } from './hooks.js?v=20261222-27';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261223-1';
+import { copy, local, splitNames, stable, today } from './util.js?v=20261223-1';
+import { hooks } from './hooks.js?v=20261223-1';
 
 const empty = () => ({ entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null });
 export const S = empty();
@@ -96,6 +96,18 @@ export function putDraft(date, e) { // e = null: Entwurf entfernen
   const all = drafts();
   if (e && stable(e) !== stable(blank(date))) all[date] = e; else if (all[date]) delete all[date]; else return;
   local(KEYS.drafts, Object.keys(all).length ? JSON.stringify(all) : null);
+}
+
+// Alle Tage, auf die test(Eintrag) zutrifft, auch noch nicht bewertete (Entwürfe)
+export const tracked = (test) => new Set(Object.entries({ ...drafts(), ...S.entries }).filter(([, e]) => test(e)).map(([k]) => k));
+// Eine Eigenschaft an einem Tag eintragen oder zurücknehmen, ohne ihn zu öffnen. Ohne Bewertung bleibt der Tag ein Entwurf.
+const whoGone = {}; // Namen gerade zurückgenommener Eigenschaften, falls es nur ein Vertipper war
+export function setProp(date, prop, on) {
+  const saved = S.entries[date], e = Object.assign(blank(date), copy(saved || draftOf(date) || {})), id = date + prop;
+  e.props = e.props.filter((x) => x !== prop);
+  if (on) { e.props.push(prop); if (whoGone[id]) e.who[prop] = whoGone[id]; }
+  else { whoGone[id] = e.who[prop]; delete e.who[prop]; }
+  if (saved) putEntry(e); else putDraft(date, e);
 }
 
 // ---------- Momente (Notizen über den Tag) ----------

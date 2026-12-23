@@ -1195,31 +1195,56 @@ def test_encrypt_password(b, url, gh):
 
 
 def test_streaks(b, url, gh):
-    """Streaks: auswählen, zählen, heute offen oder geschafft, drei Entwürfe, bleibt gespeichert"""
-    a = App(b, url, gh); a.skip_pin()
-    a.pg.evaluate("""()=>{const d={entries:{},deleted:{}};const t=new Date();
+    """Streaks: auswählen, zählen, abhaken, Monatsfenster, nachtragen, verschieben, Tagebuch-Flamme"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate; m = a.pg.mouse
+    ev("""()=>{const d={entries:{},deleted:{}};const t=new Date();
       for(let i=1;i<=80;i++){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
-      d.entries[k]={date:k,mood:6,reasons:[],props:['Gelernt',...(i<=3||i===5?['Gelesen']:[]),...(i===2?['Schnee']:[])],who:{},emotions:[],note:'',updated:1}}
+      d.entries[k]={date:k,mood:6,reasons:[],props:['Gelernt',...(i<=3||i===5?['Gym']:[]),...(i===2?['Schnee']:[])],who:i===5?{Gym:'Lena'}:{},emotions:[],note:i<=2?'Text':'',updated:1}}
       localStorage.setItem('mood10.v1',JSON.stringify(d))}""")
     a.pg.reload(); a.wait(500); a.skip_pin()
-    says = lambda: a.pg.evaluate("[...document.querySelectorAll('.streaks [role=img]')].map(e=>e.getAttribute('aria-label'))")
+    says = lambda: ev("[...document.querySelectorAll('.ci')].map(e=>e.getAttribute('aria-label'))")
+    day = lambda n: ev("n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}", n)
+    entry = lambda n: ev("k=>JSON.parse(localStorage.getItem('mood10.v1')).entries[k]", day(n))
+    assert not a.pg.locator('#dstreak').is_visible(), 'Flamme nur in der Statistik'
     a.click('nav [data-tab="statistik"]')
-    assert a.pg.evaluate("document.querySelector('#app').firstElementChild.className") == 'streaks', 'Streaks stehen nicht ganz oben'
+    assert ev("document.querySelector('#app').firstElementChild.className") == 'streaks', 'Streaks stehen nicht ganz oben'
+    assert a.text('#dstreak') == '2' and not a.pg.locator('#dstreak.on').count()
     a.click('.snone [data-act="streaks"]')
-    for p in ('Gelesen', 'Gelernt', 'Schnee'): a.click(f'[data-streak="{p}"]')
+    for p in ('Gym', 'Gelernt', 'Schnee'): a.click(f'[data-streak="{p}"]')
     a.click('.sh [data-act="streaks"]')
-    offen = ['Gelernt: 80 Tage, heute noch offen', 'Gelesen: 3 Tage, heute noch offen', 'Schnee: 0 Tage, noch nicht begonnen']
-    for i in range(3):
-        a.click(f'[data-sdes="{i}"]'); assert says() == offen, (i, says())
-    a.click('nav [data-tab="heute"]'); a.click('[data-prop="Gelesen"]'); a.click('[data-prop="Schnee"]')  # noch ohne Bewertung
-    a.click('nav [data-tab="statistik"]')
-    fertig = [offen[0], 'Gelesen: 4 Tage, heute geschafft', 'Schnee: 1 Tag, heute geschafft']
-    for i in range(3):
-        a.click(f'[data-sdes="{i}"]'); assert says() == fertig, (i, says())
-        assert a.pg.evaluate("document.documentElement.scrollWidth") <= 390, f'Entwurf {i} ist zu breit'
-    a.click('nav [data-tab="heute"]'); a.click('[data-mood="7"]'); a.click('[data-prop="Gelesen"]'); a.wait(700)  # wieder abgewählt
-    a.pg.reload(); a.wait(500); a.click('nav [data-tab="statistik"]')
-    assert says() == [offen[0], offen[1], fertig[2]] and a.pg.locator('.innen').count(), says()
+    offen = ['Gym: 3 Tage, heute noch offen', 'Gelernt: 80 Tage, heute noch offen', 'Schnee: 0 Tage, noch nicht begonnen']
+    assert says() == offen, says()
+    # Antippen: heute eintragen (noch ohne Bewertung) und zurücknehmen
+    a.click('[data-tick="Gym"]'); assert says()[0] == 'Gym: 4 Tage, heute geschafft', says()
+    a.click('nav [data-tab="heute"]'); assert a.pg.locator('[data-prop="Gym"].on').count() == 1, 'Heute zeigt das Abgehakte nicht'
+    a.fill('#nt', 'Hallo'); a.click('[data-mood="7"]'); a.wait(700); a.click('nav [data-tab="statistik"]')
+    assert a.text('#dstreak') == '3' and a.pg.locator('#dstreak.on').count() and entry(0)['props'] == ['Gym'] and entry(0)['mood'] == 7
+    a.click('[data-tick="Gym"]'); assert says() == offen and entry(0)['props'] == [] and entry(0)['note'] == 'Hallo'
+    # Halten öffnet das Monatsfenster, Loslassen ändert nichts
+    def mid(sel): r = a.pg.locator(sel).first.bounding_box(); return r['x'] + r['width'] / 2, r['y'] + min(30, r['height'] / 2)
+    def hold(sel, ms): m.move(*mid(sel)); m.down(); a.wait(ms); m.up(); a.wait(100)
+    hold('[data-tick="Gym"]', 650)
+    assert a.pg.locator('.mcard').is_visible() and says() == offen, 'Halten hakt ab'
+    assert 'Längster Streak: 3 Tage' in a.text('.mcard') and a.pg.locator('.mpane').count() >= 3
+    assert ev("(()=>{const p=document.querySelector('.mpages');return p.scrollLeft>p.clientWidth})()"), 'aktueller Monat steht nicht da'
+    # Nachtragen: kurz tippen nichts, halten füllt den Tag. Auch in einem Monat davor
+    def show(k): ev("k=>{const p=document.querySelector('.mpages'),c=document.querySelector(`[data-mday=\"${k}\"]`).closest('.mpane');p.scrollLeft=c.offsetLeft-p.offsetLeft}", k); a.wait(250)
+    k4 = f'[data-mday="{day(4)}"]'; show(day(4))
+    a.click(k4); assert 'Gym' not in entry(4)['props']
+    m.move(*mid(k4)); m.down(); a.wait(300); assert a.pg.locator(k4 + '.fill').count() and 'Gym' not in entry(4)['props'], 'keine Rückmeldung beim Halten'
+    m.up(); a.wait(600); assert 'Gym' not in entry(4)['props'], 'zu früh losgelassen'
+    hold(k4, 850); assert 'Gym' in entry(4)['props'] and a.pg.locator(k4 + '.on').count() and 'Längster Streak: 5 Tage' in a.text('.mcard')
+    k5 = f'[data-mday="{day(5)}"]'; show(day(5))
+    hold(k5, 850); assert 'Gym' not in entry(5)['props'] and 'Gym' not in entry(5)['who']
+    hold(k5, 850); assert entry(5)['who'].get('Gym') == 'Lena', 'Name nach Vertippen weg'
+    m.click(5, 5); a.wait(100); assert not a.pg.locator('#smon').count() and says()[0] == 'Gym: 5 Tage, heute noch offen', says()
+    a.pg.focus('[data-tick="Schnee"]'); a.pg.keyboard.press('ArrowDown'); assert a.pg.locator('.mcard').is_visible(); a.pg.keyboard.press('Escape'); assert not a.pg.locator('#smon').count()
+    # Halten und ziehen: letzten Kreis nach vorn, ohne Fenster und ohne Abhaken
+    x, y = mid('[data-tick="Schnee"]'); X, Y = mid('[data-tick="Gym"]')
+    m.move(x, y); m.down(); a.wait(320); m.move(X - 15, Y, steps=10); a.wait(400); assert not a.pg.locator('#smon').count(); m.up(); a.wait(300)
+    assert [s.split(':')[0] for s in says()] == ['Schnee', 'Gym', 'Gelernt'] and '0 Tage' in says()[0], says()
+    assert ev("document.documentElement.scrollWidth") <= 390
+    a.pg.reload(); a.wait(500); a.click('nav [data-tab="statistik"]'); assert [s.split(':')[0] for s in says()] == ['Schnee', 'Gym', 'Gelernt']
     return a
 
 

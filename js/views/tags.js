@@ -1,7 +1,7 @@
 // Bewertung und Gefühle eines Moments als Text oder als farbig unterlegte Schildchen.
 
-import { moodColor, moodText } from '../scale.js?v=20261222-27';
-import { esc } from '../util.js?v=20261222-27';
+import { moodColor, moodText } from '../scale.js?v=20261223-1';
+import { esc } from '../util.js?v=20261223-1';
 
 // '7 · Ruhig, Müde', leer ohne Angaben
 export const feelText = (n) => [n.mood || '', (n.emotions || []).join(', ')].filter(Boolean).join(' · ');

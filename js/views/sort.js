@@ -1,17 +1,20 @@
 // Reihenfolge ändern in den Einstellungen, wie auf dem iPhone-Homescreen: gedrückt halten, bis sich das Stück anhebt,
 // dann verschieben. Gilt für alle Behälter mit data-sort (Kategorien untereinander, Eigenschaften als Chips).
+// Mit data-hold (Streaks) hebt es ab, öffnet aber ein Fenster (cfg.hold), wenn man weiter hält, ohne zu ziehen.
 // Das gezogene Stück selbst bleibt immer im Dokument, umgehängt werden nur die anderen. Sonst reißt die Berührung ab.
 
-import { calm, holdScroll } from '../gesture.js?v=20261222-27';
-import { $ } from '../util.js?v=20261222-27';
+import { calm, holdScroll } from '../gesture.js?v=20261223-1';
+import { $ } from '../util.js?v=20261223-1';
 
 const HOLD = 400;  // so lange drücken (ms): Kategorien, ein kurzer Tipp öffnet sie
 const QUICK = 150; // Chips: Tippen tut dort nichts, nur Scrollen muss noch gehen
+const LIFT = 250; // data-hold: ab dann lässt es sich ziehen
+const OPEN = 500; // data-hold: ab dann öffnet sich das Fenster
 const SLIP = 8;    // so weit darf der Finger dabei verrutschen (px), sonst ist es Scrollen
 let cfg = null, d = null, swallow = false;
 export const sorting = () => !!d?.on;
 
-// cfg.list(pfad) = aktuelle Liste, cfg.save(pfad, neueListe), cfg.redraw()
+// cfg.list(pfad) = aktuelle Liste, cfg.save(pfad, neueListe), cfg.redraw(), cfg.hold(stück)
 export function initSort(c) { cfg = c; }
 // Nach jedem Zeichnen: Sobald etwas angehoben ist, darf die Seite nicht mehr mitscrollen
 export function mountSort() {
@@ -29,8 +32,15 @@ function lift() {
   d.bx = box.clientLeft; d.by = box.clientTop;
   document.activeElement?.blur();
   box.classList.add('sorting'); item.classList.add('lift');
+  if (d.still) d.timer = setTimeout(() => { settle(); swallow = true; cfg.hold(item); }, OPEN - LIFT);
   navigator.vibrate?.(10);
   follow(); d.raf = requestAnimationFrame(edge);
+}
+// Angehoben, aber nicht gezogen: einfach wieder hinlegen
+function settle() {
+  clearTimeout(d.timer); cancelAnimationFrame(d.raf);
+  d.box.classList.remove('sorting'); d.item.classList.remove('lift'); d.item.style.transform = '';
+  d = null;
 }
 // Stück unter den Finger schieben
 function follow() {
@@ -65,12 +75,13 @@ function edge() {
   if (!d?.on || d.done) return;
   const top = $('header').getBoundingClientRect().bottom + 30, bottom = $('nav').getBoundingClientRect().top - 30;
   const v = d.y < top ? -5 : d.y > bottom ? 5 : 0, was = scrollY;
-  if (v) { scrollBy(0, v); if (scrollY !== was) { follow(); place(); } }
+  if (v && !d.still) { scrollBy(0, v); if (scrollY !== was) { follow(); place(); } }
   d.raf = requestAnimationFrame(edge);
 }
 function drop(ok) {
   clearTimeout(d.timer);
   if (!d.on) { d = null; return; }
+  if (d.still) { settle(); return; } // zählt als Tipp
   const { item, box, path, before } = d;
   d.done = true; cancelAnimationFrame(d.raf); swallow = true;
   const order = [...box.children].map((e) => +e.dataset.n);
@@ -89,13 +100,16 @@ document.addEventListener('pointerdown', (e) => {
   swallow = false;
   const box = e.target.closest?.('[data-sort]'); if (!box || e.button !== 0 || e.target.closest('[data-rm]')) return;
   const item = [...box.children].find((x) => x.contains(e.target)); if (!item) return;
-  d = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, box, item, path: box.dataset.sort };
-  d.timer = setTimeout(lift, box.classList.contains('srows') ? HOLD : QUICK);
+  d = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, box, item, path: box.dataset.sort, still: box.dataset.hold != null };
+  d.timer = setTimeout(lift, d.still ? LIFT : box.classList.contains('srows') ? HOLD : QUICK);
 });
 document.addEventListener('pointermove', (e) => {
   if (!d || e.pointerId !== d.id || d.done) return;
   d.x = e.clientX; d.y = e.clientY;
-  if (d.on) { follow(); place(); } else if (Math.hypot(d.x - d.x0, d.y - d.y0) > SLIP) drop(false);
+  if (d.on) {
+    if (d.still) { if (Math.hypot(d.x - d.x0, d.y - d.y0) <= SLIP) return; d.still = false; clearTimeout(d.timer); }
+    follow(); place();
+  } else if (Math.hypot(d.x - d.x0, d.y - d.y0) > SLIP) drop(false);
 });
 document.addEventListener('pointerup', (e) => { if (d && e.pointerId === d.id && !d.done) drop(true); });
 document.addEventListener('pointercancel', (e) => { if (d && e.pointerId === d.id && !d.done) drop(false); });

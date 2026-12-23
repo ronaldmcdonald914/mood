@@ -26,8 +26,10 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - Zu: nur der Tagebucheintrag (höchstens sechs Zeilen) und klein ein paar Angaben. Antippen klappt auf: ganzer Text, Momente, Gründe, Eigenschaften, „Bearbeiten“.
 
 **Statistik**
-- Streaks so minimalistisch wie möglich. Verworfen: Strichliste, Abreißkalender, Bänder, Jahresringe (zu verschnörkelt).
-- Ganz oben Streaks für selbst gewählte Eigenschaften (Auswahl direkt dort). Drei Zustände: heute geschafft, heute noch offen, noch nicht begonnen. Ein Tag zählt auch ohne Bewertung.
+- Ganz oben Streaks für selbst gewählte Eigenschaften: schlichte Kreise mit Zahl und kleiner Flamme (Flamme ausdrücklich gewünscht, Ausnahme von „keine Spiel-Elemente“). Verworfen: Strichliste, Abreißkalender, Bänder, Jahresringe.
+- Kreis antippen = heute eintragen, halten (0,5 s) = Monatsfenster, halten und ziehen = Reihenfolge. Im Fenster Tag halten (0,7 s, füllt sich langsam) = nachtragen oder zurücknehmen.
+- Flamme klein in der Kopfzeile, nur in der Statistik: Tage in Folge mit Tagebucheintrag (Momente zählen nicht).
+- Vorgeschlagen, nicht gewählt: Wochenziel, Pausentag, Krank als Pause, umgekehrte Streaks, Zahl auf „Heute“, Tage pro Monat.
 
 **Einstellungen und Listen**
 - Reihenfolge nur in den Einstellungen änderbar: Kategorien 0,4 s halten, Eigenschaften 0,15 s. Nicht zwischen Kategorien ziehen.
@@ -38,7 +40,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 
 ## Offen
 
-- Streaks: drei schlichte Kreis-Entwürfe (nur Kreis, Flamme am Rand, Flamme innen; die Flamme ist ausdrücklich gewünscht), liegen umschaltbar auf dem Branch `claude/streaks-entwuerfe`, noch nicht auf `main`. Aaron wählt einen aus, dann die anderen samt Umschalter und `KEYS.streakDesign` entfernen.
+- Streaks: An Tagen ohne Bewertung bleibt das Eingetragene ein Entwurf, also nur auf diesem Gerät. Reicht das?
 - Tagebuch zeigt nur die neuesten 400 Tage (`MAX_SHOWN` in `journal.js`), ältere findet nur die Suche. Ändern?
 - Moment, der auf „Heute“ an einem vergangenen Tag geschrieben wird, bekommt die jetzige Uhrzeit und steht deshalb immer ganz unten. So lassen?
 - In der Firebase-Konsole prüfen, ob die Zugriffsregeln aus der README wirklich eingetragen sind.
@@ -53,3 +55,4 @@ Getestet wird in Chromium, kein echtes iPhone (Paket `webkit2gtk-driver` hilft: 
 - Seite „Über den Tag“: Wegwischen (in Safari auch ganz vom linken Rand) und Ansicht mit offener Tastatur
 - Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste?
 - Reihenfolge ändern: Haltezeiten angenehm?
+- Streaks: Tippen, Halten und Ziehen gut zu unterscheiden? Im Monatsfenster Halten ohne Textlupe, Wischen flüssig?

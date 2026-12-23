@@ -36,11 +36,10 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - Standardlisten sind allgemein gehalten, zum Teilen mit Freunden. Sie gelten nur für neue Nutzer, angepasste Listen bleiben.
 
 **Konto**
-- Online-Einträge sind verschlüsselt, in der Firebase-Konsole ist nichts zu erkennen. Der Schlüssel liegt im Konto, damit nach „Passwort vergessen“ alles wieder da ist. Verworfen: Ersatzcode und Schlüssel nur mit Passwort. Freunden nicht versprechen, dass Mitlesen unmöglich ist.
+- Online-Einträge sind verschlüsselt, in der Firebase-Konsole ist nichts zu erkennen. Der Schlüssel liegt im Konto, damit nach „Passwort vergessen“ alles wieder da ist. Auch Tage ohne Bewertung werden abgeglichen (sonst zeigen Streaks und Flamme je Gerät andere Zahlen). Nur auf dem Gerät bleiben PIN und ein nicht abgeschickter Moment. Verworfen: Ersatzcode und Schlüssel nur mit Passwort. Freunden nicht versprechen, dass Mitlesen unmöglich ist.
 
 ## Offen
 
-- Streaks: An Tagen ohne Bewertung bleibt das Eingetragene ein Entwurf, also nur auf diesem Gerät. Reicht das?
 - Tagebuch zeigt nur die neuesten 400 Tage (`MAX_SHOWN` in `journal.js`), ältere findet nur die Suche. Ändern?
 - Moment, der auf „Heute“ an einem vergangenen Tag geschrieben wird, bekommt die jetzige Uhrzeit und steht deshalb immer ganz unten. So lassen?
 - In der Firebase-Konsole prüfen, ob die Zugriffsregeln aus der README wirklich eingetragen sind.
@@ -49,6 +48,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 ## Am iPhone oder iPad zu prüfen
 
 Getestet wird in Chromium, kein echtes iPhone (Paket `webkit2gtk-driver` hilft: gleiche Technik wie Safari). Rückmeldung steht noch aus zu:
+- Abgleich: auf iPhone etwas eintragen, App sofort schließen, iPad öffnen: da? Beide offen: kommt es in etwa 30 Sekunden an?
 - Verschlüsselung: App auf jedem Gerät einmal öffnen, dann in der Firebase-Konsole nachsehen: nur noch `e-…` und `schluessel`?
 - Tagebucheintrag: füllt das Blatt genau den Bildschirm? Bleibt die Zeile beim Schreiben mit offener Tastatur zu sehen?
 - Energie-Balken: hängt das Ziehen noch?

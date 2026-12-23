@@ -1,29 +1,29 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261223-2';
-import { S, addNote, listAt, touchSettings, deleteEntry, deleteNote, draftOf } from './store.js?v=20261223-2';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261223-2';
-import { hooks } from './hooks.js?v=20261223-2';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261223-2';
-import * as account from './account.js?v=20261223-2';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261223-2';
-import { renderMoments, renderToday, renderWhy, setGrow } from './views/today.js?v=20261223-2';
-import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261223-2';
-import { mountPower, powerBusy, tapEnergy } from './views/power.js?v=20261223-2';
-import { mountMoments } from './views/momentlist.js?v=20261223-2';
-import { mountDiary } from './views/diary.js?v=20261223-2';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261223-2';
-import { closeMoments, handleMomentsClick, handleMomentsForm, keepNew, leaveMoments, momentsOpen, openMoments, refreshDayMoments, renderDayMoments, showToday } from './views/moments.js?v=20261223-2';
-import { initSort, mountSort, sorting } from './views/sort.js?v=20261223-2';
-import { initSwipeBack, swipeBack, swiping } from './views/swipeback.js?v=20261223-2';
-import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261223-2';
-import { renderCalendar } from './views/calendar.js?v=20261223-2';
-import { renderStats, drawChart } from './views/stats.js?v=20261223-2';
-import { chosen, closeStreakPicker, handleStreakClick, handleStreakKey, orderStreaks, paintDiaryStreak } from './views/streaks.js?v=20261223-2';
-import { closeMonth, handleMonthClick, monthOpen, openMonth, paintMonth } from './views/streakmonth.js?v=20261223-2';
-import { renderJournal, renderList, toggleDay } from './views/journal.js?v=20261223-2';
-import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261223-2';
-import { $, addDays, keepScroll, local, today, toggleIn } from './util.js?v=20261223-2';
+import { KEYS, tier } from './config.js?v=20261223-3';
+import { S, addNote, listAt, touchSettings, deleteEntry, deleteNote, draftOf } from './store.js?v=20261223-3';
+import { changed, flush, loadDraft, rebase, setStatus, ui } from './draft.js?v=20261223-3';
+import { hooks } from './hooks.js?v=20261223-3';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261223-3';
+import * as account from './account.js?v=20261223-3';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261223-3';
+import { renderMoments, renderToday, renderWhy, setGrow } from './views/today.js?v=20261223-3';
+import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261223-3';
+import { mountPower, powerBusy, tapEnergy } from './views/power.js?v=20261223-3';
+import { mountMoments } from './views/momentlist.js?v=20261223-3';
+import { mountDiary } from './views/diary.js?v=20261223-3';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261223-3';
+import { closeMoments, editing, handleMomentsClick, handleMomentsForm, keepNew, leaveMoments, momentsOpen, openMoments, refreshDayMoments, renderDayMoments, showToday } from './views/moments.js?v=20261223-3';
+import { initSort, mountSort, sorting } from './views/sort.js?v=20261223-3';
+import { initSwipeBack, swipeBack, swiping } from './views/swipeback.js?v=20261223-3';
+import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261223-3';
+import { renderCalendar } from './views/calendar.js?v=20261223-3';
+import { renderStats, drawChart } from './views/stats.js?v=20261223-3';
+import { chosen, closeStreakPicker, handleStreakClick, handleStreakKey, orderStreaks, paintDiaryStreak } from './views/streaks.js?v=20261223-3';
+import { closeMonth, handleMonthClick, monthOpen, openMonth, paintMonth } from './views/streakmonth.js?v=20261223-3';
+import { renderJournal, renderList, toggleDay } from './views/journal.js?v=20261223-3';
+import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261223-3';
+import { $, addDays, keepScroll, local, today, toggleIn } from './util.js?v=20261223-3';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings, momente: renderDayMoments };
@@ -34,7 +34,7 @@ let shown = null; // zuletzt gezeichnete Momente
 function render() {
   chartObserver?.disconnect(); chartObserver = null;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === (ui.tab === 'momente' ? 'heute' : ui.tab)));
-  const unsent = $('#mtext')?.value; // noch nicht abgeschickter Moment geht beim Neuzeichnen nicht verloren
+  const unsent = $('#mtext')?.value ?? local(KEYS.moment); // noch nicht abgeschickter Moment geht nicht verloren, auch nicht nach einem Neustart
   app.innerHTML = VIEWS[ui.tab]();
   if (unsent && $('#mtext')) setGrow($('#mtext'), unsent);
   mountRuler(); mountPower(); mountMoments(true); mountDiary(); shown = null;
@@ -42,15 +42,20 @@ function render() {
   const c = $('#chart');
   if (c) { chartObserver = new ResizeObserver(drawChart); chartObserver.observe(c); }
 }
+// Kam beim Bearbeiten etwas von einem anderen Gerät dazu, wird neu gezeichnet, sobald es nicht mehr stört
+let stale = false;
+const later = () => { if (stale) setTimeout(() => { if (stale && ui.tab === 'heute') refresh(); }, 700); };
+for (const t of ['focusout', 'pointerup']) document.addEventListener(t, later);
 // Neu zeichnen nach Änderungen von außen (z. B. Synchronisierung), ohne beim Tippen zu stören
 function refresh() {
   const typing = app.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
   if (swiping() || sorting()) return; // zeichnet gleich selbst neu
+  paintDiaryStreak();
   if (isOpen()) { if (!typing) reSettings(); return; }
   if (momentsOpen()) { refreshDayMoments(); return; }
   if (ui.tab === 'heute') {
-    if (ui.dirty || typing || peopleOpen() || rulerBusy() || powerBusy()) { paintMoments(); return; }
-    loadDraft();
+    if (ui.dirty || typing || peopleOpen() || rulerBusy() || powerBusy()) { if (rebase()) { stale = true; paintDiaryStreak(); } paintMoments(); return; }
+    stale = false; loadDraft();
   }
   if (ui.tab === 'tagebuch' && $('#jlist')) { $('#jlist').innerHTML = renderList(); return; }
   keepScroll(render);
@@ -62,7 +67,7 @@ function sendMoment() {
   const box = $('#mtext'), text = box.value.trim();
   if (!text) return;
   addNote(ui.date, text);
-  setGrow(box, '');
+  setGrow(box, ''); local(KEYS.moment, null);
   ui.noteArm = null; paintMoments(true);
   box.focus({ preventScroll: true });
 }
@@ -175,6 +180,7 @@ document.addEventListener('input', (e) => {
   if (t.parentElement.classList.contains('grow')) t.parentElement.dataset.v = t.value;
   if (t.id === 'pnew') handlePeopleInput(t);
   else if (t.id === 'nt') { ui.draft.note = t.value; changed(); paintDiaryStreak(); }
+  else if (t.id === 'mtext' || (t.id === 'mdtext' && !editing())) local(KEYS.moment, t.value || null);
   else if (t.id === 'q') { ui.q = t.value; ui.jopen = {}; $('#jlist').innerHTML = renderList(); }
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'pnew') handlePeopleChange(e.target); });
@@ -203,9 +209,9 @@ addEventListener('scroll', paintTop, { passive: true });
 
 // App verlassen: speichern und sperren. Zurückkommen: Datum, Synchronisierung.
 let lastDay = today();
-addEventListener('pagehide', () => { closePeople(); closeMonth(); flush(); lockNow(); });
+addEventListener('pagehide', () => { closePeople(); closeMonth(); flush(); lockNow(); account.hurry(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { closePeople(); closeMonth(); flush(); lockNow(); return; }
+  if (document.hidden) { closePeople(); closeMonth(); flush(); lockNow(); account.hurry(); return; }
   account.schedule(300);
   const t = today();
   if (t !== lastDay) { // über Mitternacht offen gewesen: auf den neuen Tag springen
@@ -218,6 +224,17 @@ document.addEventListener('visibilitychange', () => {
     if (ui.tab === 'statistik') keepScroll(render); // Streaks: der neue Tag ist noch offen
   }
 });
+
+addEventListener('online', () => account.schedule(300));
+// Solange die App offen ist: alle 30 Sekunden nachsehen. Um Mitternacht zählen die Streaks ab dem neuen Tag
+let counted = today();
+setInterval(() => {
+  if (document.hidden) return;
+  account.check();
+  if (counted === today() || sorting() || monthOpen()) return;
+  counted = today();
+  if (ui.tab === 'statistik') keepScroll(render); else paintDiaryStreak();
+}, 30000);
 
 // ---------- Start ----------
 loadDraft();

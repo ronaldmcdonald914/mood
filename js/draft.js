@@ -1,13 +1,15 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { S, blank, draftOf, putDraft, putEntry } from './store.js?v=20261223-2';
-import { $, copy, today } from './util.js?v=20261223-2';
+import { mergeEntry } from './merge.js?v=20261223-3';
+import { S, draftOf, full, putDraft, putEntry, sameEntry, saveAll, settleDrafts } from './store.js?v=20261223-3';
+import { $, today } from './util.js?v=20261223-3';
 
 export const ui = {
   tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen | momente
   page: '',            // Unterseite der Einstellungen
   date: today(),       // bearbeiteter Tag
   draft: null,         // Kopie des Eintrags, an der gerade getippt wird
+  base: null,          // gespeicherter Stand, von dem draft ausgeht (siehe rebase)
   dirty: false,        // ungespeicherte Änderungen?
   status: '',          // Text unten auf "Heute" (Gespeichert …)
   delArm: false,       // "Eintrag löschen" einmal angetippt
@@ -23,9 +25,10 @@ export const ui = {
 let timer = null;
 
 export function loadDraft() {
+  if (settleDrafts()) saveAll();
   const saved = S.entries[ui.date], open = draftOf(ui.date);
-  ui.draft = Object.assign(blank(ui.date), copy(saved || open || {}));
-  if (saved && open) mergeDraft(open);
+  ui.draft = full(ui.date, saved || open);
+  ui.base = full(ui.date, ui.draft);
   ui.dirty = false;
   ui.delArm = false;
   ui.noteArm = null;
@@ -33,21 +36,27 @@ export function loadDraft() {
   ui.status = saved ? 'Gespeichert' : open ? OPEN : '';
 }
 const OPEN = 'Gemerkt. Bewerte noch den Tag, dann wird er gespeichert.';
-// Tag wurde inzwischen auf einem anderen Gerät bewertet: Text von hier anhängen, Leeres auffüllen
-function mergeDraft(open) {
-  const d = ui.draft;
-  if (open.note && !d.note.includes(open.note)) d.note = [d.note, open.note].filter(Boolean).join('\n\n');
-  for (const k of ['props', 'emotions']) if (!d[k].length) d[k] = open[k];
-  if (!Object.keys(d.who).length) d.who = open.who;
-  if (!d.energy) d.energy = open.energy;
-  if (d.sleep == null) d.sleep = open.sleep;
-  putDraft(ui.date, null); putEntry(d);
+// Der Tag hat sich durch die Synchronisierung geändert, während er hier bearbeitet wird: beides zusammenführen,
+// sonst überschreibt das nächste Speichern die Änderung vom anderen Gerät. Gibt true zurück, wenn etwas dazukam.
+export function rebase() {
+  const d = ui.draft, k = d.date, now = full(k, S.entries[k] || draftOf(k));
+  if (sameEntry(now, ui.base)) return false;
+  Object.assign(d, mergeEntry(ui.base, full(k, d), now, true));
+  ui.base = now;
+  const t = $('#nt');
+  if (t && t.value !== d.note) { // Schreibstelle behalten
+    const at = t.selectionStart, end = at === t.value.length;
+    t.value = t.parentElement.dataset.v = d.note;
+    if (document.activeElement === t) { const n = end ? d.note.length : at; t.setSelectionRange(n, n); }
+  }
+  return true;
 }
 
-// Nach jeder Änderung: kurz warten, dann speichern. Ohne Bewertung nur als Entwurf auf dem Gerät.
+// Nach jeder Änderung: kurz warten, dann speichern. Ohne Bewertung sofort, als Entwurf.
 export function changed() {
   clearTimeout(timer);
-  if (!ui.draft.mood) { putDraft(ui.date, ui.draft); setStatus(OPEN); return; }
+  rebase();
+  if (!ui.draft.mood) { putDraft(ui.date, ui.draft); ui.base = full(ui.date, ui.draft); setStatus(OPEN); return; }
   ui.dirty = true;
   setStatus('…');
   timer = setTimeout(flush, 500);
@@ -56,8 +65,11 @@ export function changed() {
 export function flush() {
   clearTimeout(timer);
   if (!ui.dirty || !ui.draft.mood) return;
+  rebase();
   ui.dirty = false;
+  if (!ui.draft.mood) { changed(); return; } // auf einem anderen Gerät gelöscht: Neues bleibt als Entwurf
   const ok = putEntry(ui.draft);
+  ui.base = full(ui.draft.date, ui.draft);
   if (ok) putDraft(ui.draft.date, null);
   setStatus(ok ? 'Gespeichert' : 'Speichern im Browser nicht möglich');
 }

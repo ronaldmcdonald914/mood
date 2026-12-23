@@ -3,17 +3,18 @@
 // füllt aber die ganze Seite und scrollt erst, wenn der Platz voll ist (js/views/momentlist.js).
 // Das Schreibblatt unten hat zusätzlich eine Uhrzeit, Bewertung und Gefühle (js/views/feel.js) und dient auch zum Ändern.
 
-import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261223-2';
-import { loadDraft, ui } from '../draft.js?v=20261223-2';
-import { hooks } from '../hooks.js?v=20261223-2';
-import { feel, feelFields, feelLine, feelOf, handleFeelClick, paintFeel, renderFeel, setFeel } from './feel.js?v=20261223-2';
-import { ICON_PREV, ICON_SEND } from './icons.js?v=20261223-2';
-import { atEnd, mountMoments } from './momentlist.js?v=20261223-2';
-import { grow, setGrow, time } from './today.js?v=20261223-2';
-import { feelText } from './tags.js?v=20261223-2';
-import { paper, snippet } from './torn.js?v=20261223-2';
-import { timeField } from './timewheel.js?v=20261223-2';
-import { $, esc, fLong, keepScroll, parse, today } from '../util.js?v=20261223-2';
+import { KEYS } from '../config.js?v=20261223-3';
+import { S, addNote, deleteNote, notesOf, updateNote } from '../store.js?v=20261223-3';
+import { loadDraft, ui } from '../draft.js?v=20261223-3';
+import { hooks } from '../hooks.js?v=20261223-3';
+import { feel, feelFields, feelLine, feelOf, handleFeelClick, paintFeel, renderFeel, setFeel } from './feel.js?v=20261223-3';
+import { ICON_PREV, ICON_SEND } from './icons.js?v=20261223-3';
+import { atEnd, mountMoments } from './momentlist.js?v=20261223-3';
+import { grow, setGrow, time } from './today.js?v=20261223-3';
+import { feelText } from './tags.js?v=20261223-3';
+import { paper, snippet } from './torn.js?v=20261223-3';
+import { timeField } from './timewheel.js?v=20261223-3';
+import { $, esc, fLong, keepScroll, local, parse, today } from '../util.js?v=20261223-3';
 
 const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 let edit = null;       // id des Moments, der gerade geändert wird
@@ -40,6 +41,7 @@ export function renderDayMoments() {
 }
 
 function stopEdit() { edit = null; delArm = false; setFeel(fresh); }
+export const editing = () => !!edit;
 export const momentsOpen = () => ui.tab === 'momente';
 
 // Moment in der scrollenden Liste ganz sichtbar machen
@@ -79,6 +81,7 @@ export function closeMoments() {
 }
 export function leaveMoments() {
   const t = $('#mtext'); if (t) setGrow(t, text);
+  local(KEYS.moment, text || null);
   edit = null; text = hm = ''; delArm = false;
 }
 export function showToday() {
@@ -117,7 +120,7 @@ export function handleMomentsForm() {
   }
   const id = addNote(ui.date, value, ui.date === today() && v === auto ? Date.now() : stamp(v), feelFields(feel()));
   // Wie auf "Heute": Feld leeren, Tastatur bleibt offen
-  setGrow(box, ''); text = hm = '';
+  setGrow(box, ''); text = hm = ''; local(KEYS.moment, null);
   setTime(suggest());
   fresh = feelOf(); setFeel(fresh); paintFeel();
   refreshDayMoments(id);

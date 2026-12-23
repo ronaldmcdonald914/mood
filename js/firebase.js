@@ -9,7 +9,7 @@
 //   srv      Zeitstempel des Servers, damit Geräte nur Neues abholen
 // Was in json steht, ist verschlüsselt (siehe vault.js). Dokumente von früher sind noch lesbar.
 
-import { FIREBASE } from './config.js?v=20261223-2';
+import { FIREBASE } from './config.js?v=20261223-3';
 
 export const configured = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
 const AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';
@@ -38,9 +38,12 @@ class FirebaseError extends Error {
   constructor(code, status) { super(MESSAGES[String(code).split(' ')[0]] || 'Das hat nicht geklappt (' + code + ').'); this.code = code; this.status = status; }
 }
 
+// Hängt eine Anfrage (z. B. vom iPhone beim Verlassen angehalten), bricht sie ab, sonst käme keine Synchronisierung mehr dran
+const limit = () => AbortSignal.timeout?.(30000);
+
 async function post(url, body, headers = {}) {
   let r;
-  try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) }); }
+  try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal: limit() }); }
   catch (e) { const err = new Error('Keine Verbindung. Prüfe dein Internet.'); err.offline = true; throw err; }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new FirebaseError(j.error?.message || 'HTTP ' + r.status, r.status);
@@ -55,7 +58,7 @@ export async function signUp(email, password) { return session(await post(AUTH +
 export async function signIn(email, password) { return session(await post(AUTH + 'signInWithPassword?key=' + FIREBASE.apiKey, { email, password, returnSecureToken: true })); }
 export async function refresh(s) {
   let r;
-  try { r = await fetch(TOKEN + FIREBASE.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.refreshToken) }); }
+  try { r = await fetch(TOKEN + FIREBASE.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.refreshToken), signal: limit() }); }
   catch (e) { const err = new Error('Keine Verbindung.'); err.offline = true; throw err; }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new FirebaseError(j.error?.message || 'HTTP ' + r.status, r.status);
@@ -98,7 +101,7 @@ export async function pull(s, since) {
 // Ein einzelnes Dokument: { json, time } oder null
 export async function get(s, id) {
   let r;
-  try { r = await fetch(`${FS()}/users/${s.uid}/items/${id}`, { headers: auth(s), cache: 'no-store' }); }
+  try { r = await fetch(`${FS()}/users/${s.uid}/items/${id}`, { headers: auth(s), cache: 'no-store', signal: limit() }); }
   catch (e) { const err = new Error('Keine Verbindung. Prüfe dein Internet.'); err.offline = true; throw err; }
   if (r.status === 404) return null;
   const j = await r.json().catch(() => ({}));

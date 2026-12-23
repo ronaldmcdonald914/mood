@@ -48,7 +48,8 @@ export const KEYS = {
   data: 'mood10.v1',        // Einträge und Einstellungen
   pin: 'mood10.pin',        // PIN (nur als Hash)
   pinAsked: 'mood10.pinAsked',
-  drafts: 'mood10.entwuerfe',     // angefangene Tage ohne Bewertung (nur auf diesem Gerät)
+  drafts: 'mood10.entwuerfe',     // angefangene Tage ohne Bewertung { 'JJJJ-MM-TT': Eintrag }
+  moment: 'mood10.moment',        // angefangener, noch nicht abgeschickter Moment (nur auf diesem Gerät)
   session: 'mood10.session',      // Anmeldung (Firebase-Tokens)
   key: 'mood10.key',              // Datenschlüssel des Kontos { uid, kid, raw, v } (siehe vault.js)
   accountAsked: 'mood10.accountAsked', // Konto-Dialog schon einmal gezeigt

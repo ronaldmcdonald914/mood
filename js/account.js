@@ -5,18 +5,20 @@
 // werden sie (nach dem Hochladen) vom Gerät gelöscht, damit das nächste Konto sie nicht sieht.
 //
 // Ablauf einer Synchronisierung: neue Dokumente vom Server holen und einarbeiten
-// (neuester Stand pro Tag gewinnt), danach alles hochladen, was in S.dirty steht.
+// (neuester Stand gewinnt; wurde ein Tag auf zwei Geräten geändert, wird er zusammengeführt, siehe merge.js),
+// danach alles hochladen, was in S.dirty steht.
 //
 // Online liegt alles verschlüsselt (vault.js). Unverschlüsselte Dokumente von früher werden beim
 // Abholen verschlüsselt neu hochgeladen und dann gelöscht.
 
-import { KEYS } from './config.js?v=20261223-2';
-import { S, boxOf, saveLocal, clearLocal, markAllDirty, upgradeWho } from './store.js?v=20261223-2';
-import { hooks } from './hooks.js?v=20261223-2';
-import { $, local } from './util.js?v=20261223-2';
-import * as fb from './firebase.js?v=20261223-2';
-import * as vault from './vault.js?v=20261223-2';
-import { legacyPull } from './legacy.js?v=20261223-2';
+import { KEYS } from './config.js?v=20261223-3';
+import { mergeEntry, mergeSettings } from './merge.js?v=20261223-3';
+import { S, boxOf, clearLocal, draftDate, full, isDraft, markAllDirty, packDraft, sameEntry, saveAll, saveLocal, settleDrafts, takeSettings, unpackDraft, upgradeWho } from './store.js?v=20261223-3';
+import { hooks } from './hooks.js?v=20261223-3';
+import { $, copy, local, stable } from './util.js?v=20261223-3';
+import * as fb from './firebase.js?v=20261223-3';
+import * as vault from './vault.js?v=20261223-3';
+import { legacyPull } from './legacy.js?v=20261223-3';
 
 export const configured = fb.configured;
 export let session = null;
@@ -59,19 +61,53 @@ async function decode(docs) {
   const sealed = await Promise.all(rest.filter((d) => vault.isSealed(d.id)).map((d) => vault.unseal(k, d)));
   return { plain, all: [...plain, ...sealed.filter(Boolean)] };
 }
+const read = (d) => { const x = JSON.parse(d.json); return isDraft(d.id) ? unpackDraft(d.id, x) : x; };
+const clean = (k) => { delete S.dirty[k]; delete S.base[k]; delete S.sent[k]; };
+// Hier und auf einem anderen Gerät geändert: zusammenführen statt überschreiben. Gibt false zurück, wenn das nicht geht
+// (kein gemeinsamer Stand bekannt, auf einer Seite gelöscht). Dann gewinnt wie sonst der neueste Stand.
+function joinRemote(d) {
+  const k = d.id, open = isDraft(k);
+  if (!open && S.base[k] === undefined) return false;
+  let x = null;
+  try { x = d.deleted ? null : read(d); } catch (e) { return false; }
+  if (d.updated === S.sent[k]) { S.base[k] = x; delete S.sent[k]; return true; } // unser eigener Stand, nur die Antwort kam nie an
+  if (k === 'settings') {
+    const m = mergeSettings(S.base[k], S.settings, upgradeWho(x), S.setTs >= d.updated);
+    S.base[k] = copy(x);
+    const mineToo = stable(m) !== stable(x);
+    takeSettings(m, mineToo ? Math.max(Date.now(), S.setTs, d.updated + 1) : d.updated);
+    if (!mineToo) clean(k);
+    return true;
+  }
+  const box = boxOf(k), mine = box[k], date = open ? draftDate(k) : k;
+  if (mine && x) {
+    const m = mergeEntry(full(date, S.base[k]), full(date, mine), full(date, x), mine.updated >= d.updated);
+    if (sameEntry(m, x)) { box[k] = x; clean(k); return true; }
+    box[k] = { ...m, updated: Math.max(Date.now(), mine.updated || 0, d.updated + 1) };
+    S.base[k] = x;
+    return true;
+  }
+  if (!open || (!mine && !x)) return false;
+  // Entwurf, auf einer Seite schon erledigt (meist: Tag bewertet). Was auf der anderen dazukam, bleibt und wandert
+  // danach mit settleDrafts() in den Eintrag. base bleibt dafür stehen.
+  if (mine) mine.updated = Math.max(mine.updated, d.updated + 1);
+  else if (!sameEntry(x, S.base[k])) { box[k] = x; delete S.deleted[k]; }
+  return true;
+}
 function applyRemote(docs) {
   let changed = false;
   for (const d of docs) {
+    if (S.dirty[d.id] && joinRemote(d)) { changed = true; continue; }
     if (d.id === 'settings') {
-      if (d.updated > (S.setTs || 0)) { try { S.settings = upgradeWho(JSON.parse(d.json)); S.setTs = d.updated; delete S.dirty.settings; changed = true; } catch (e) { /* kaputtes Dokument */ } }
+      if (d.updated > (S.setTs || 0)) { try { takeSettings(upgradeWho(JSON.parse(d.json)), d.updated); clean('settings'); changed = true; } catch (e) { /* kaputtes Dokument */ } }
       continue;
     }
-    const k = d.id, box = boxOf(k); // Tag, Moment oder Person
+    const k = d.id, box = boxOf(k); // Tag, Entwurf, Moment oder Person
     const mine = Math.max(box[k]?.updated || 0, S.deleted[k] || 0);
     if (d.updated <= mine) continue;
     if (d.deleted) { delete box[k]; S.deleted[k] = d.updated; }
-    else { try { box[k] = JSON.parse(d.json); delete S.deleted[k]; } catch (e) { continue; } }
-    delete S.dirty[k];
+    else { try { box[k] = read(d); delete S.deleted[k]; } catch (e) { continue; } }
+    clean(k);
     changed = true;
   }
   return changed;
@@ -82,42 +118,52 @@ function outgoing() {
   return Object.keys(S.dirty).map((k) => {
     if (k === 'settings') return { id: k, json: JSON.stringify(S.settings), updated: stampOf(k) };
     const x = boxOf(k)[k];
-    return { id: k, json: x ? JSON.stringify(x) : '', updated: stampOf(k), deleted: !x };
+    return { id: k, json: x ? JSON.stringify(isDraft(k) ? packDraft(x) : x) : '', updated: stampOf(k), deleted: !x };
   });
 }
 
 // ---------- Synchronisieren ----------
 export function schedule(ms = 2000) { if (!session || !configured()) return; clearTimeout(timer); timer = setTimeout(syncNow, ms); }
-export async function syncNow() {
+// Regelmäßig, solange die App offen ist: Neues von anderen Geräten holen und nach einer Funkpause nachholen
+export function check() { if (sync.state !== 'auth' && !running) syncNow(true); }
+// App wird verlassen: nicht erst 2 Sekunden warten, dann ist sie vielleicht schon angehalten
+export function hurry() { if (pending() && session) { clearTimeout(timer); syncNow(); } }
+// quiet: regelmäßige Nachfrage, ohne dass der Punkt oben jedes Mal blinkt
+export async function syncNow(quiet = false) {
   if (!session || !configured()) return;
   if (running) again = true;
-  else running = pass().finally(() => { running = null; paint(); if (again) { again = false; schedule(500); } });
+  else running = pass(quiet === true).finally(() => { running = null; paint(); if (again) { again = false; schedule(500); } });
   await running;
 }
 // Ein Durchgang. Wird währenddessen ab- oder umgemeldet, bricht er ab, ohne etwas zu ändern.
-async function pass() {
+async function pass(quiet) {
   const mine = epoch, stale = () => mine !== epoch && (again = true);
-  sync.state = 'busy'; paint();
+  if (!quiet || pending()) { sync.state = 'busy'; paint(); }
   try {
     if (key?.v !== 2) { const k = await withAuth(ensureKey); if (stale()) return; useKey(k); }
     const docs = await withAuth((s) => fb.pull(s, S.srv));
     if (stale()) return;
     const { plain, all } = await decode(docs);
     if (stale()) return;
-    const changed = applyRemote(all), srv = newest(docs, S.srv);
+    const got = applyRemote(all), changed = settleDrafts() || got, srv = newest(docs, S.srv);
     // Unverschlüsseltes von früher: neu hochladen, dann löschen. Kaputte Dokumente bleiben liegen.
     const old = plain.filter(({ id }) => id === 'settings' ? S.setTs : boxOf(id)[id] || S.deleted[id]);
     for (const d of old) S.dirty[d.id] = true;
     if (!old.length) S.srv = srv; // sonst erst nach dem Löschen, damit ein abgebrochener Durchgang sie wieder findet
-    saveLocal();
+    saveAll();
     if (changed) hooks.refresh();
     const items = outgoing();
     if (items.length) {
       const k = opened, sealed = await Promise.all(items.map((it) => vault.seal(k, it)));
       if (stale()) return;
+      for (const it of items) S.sent[it.id] = it.updated;
+      saveLocal();
       await withAuth((s) => fb.push(s, sealed));
       if (stale()) return;
-      for (const it of items) if (stampOf(it.id) === it.updated) delete S.dirty[it.id]; // nur, was sich währenddessen nicht wieder geändert hat
+      for (const it of items) {
+        if (stampOf(it.id) === it.updated) clean(it.id); // nur, was sich währenddessen nicht wieder geändert hat
+        else { delete S.sent[it.id]; if (S.base[it.id] !== undefined) S.base[it.id] = it.deleted ? null : read(it); }
+      }
       saveLocal();
     }
     if (old.length) {

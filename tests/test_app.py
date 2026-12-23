@@ -485,7 +485,8 @@ def test_people_kept(b, url, gh):
     a.click('[data-pers="Tom"]')
     a.pg.keyboard.press('Escape'); a.wait(3000)
     c = App(b, url, gh, fb=fb); c.account('login', 'aaron@example.com', 'passwort123'); c.skip_pin()
-    c.click(who); c.wait(300); assert sorted(names(c)) == ['Alex', 'Lukas', 'Tom'], names(c)
+    assert c.pg.locator(who + '.on').count() == 1, 'Tag ohne Bewertung kommt nicht an'
+    c.click(who + ' .whos'); c.wait(300); assert sorted(names(c)) == ['Alex', 'Lukas', 'Tom'], names(c)
     c.pg.keyboard.press('Escape'); c.wait(300)
     c.settings('personen'); c.click('[data-forget="Tom"]'); c.close_settings(); c.wait(3000)
     a.resume(); a.click(who + ' .whos'); a.wait(300)
@@ -1256,7 +1257,107 @@ def test_streaks(b, url, gh):
     return a
 
 
-TESTS = {'streaks': test_streaks, 'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
+def two_devices(b, url, gh):
+    """Zwei Geräte im selben Konto, beide auf der Ansicht Heute"""
+    fb = FakeFirebase(); out = []
+    for mode in ('register', 'login'):
+        a = App(b, url, gh, fb=fb); a.skip_pin(); a.account(mode, 'aaron@example.com', 'passwort123'); a.skip_pin(); a.close_settings(); a.wait(700); out.append(a)
+    return fb, *out
+
+
+def pull(a, ms=900):  # wie das regelmäßige Nachsehen, ohne darauf zu warten
+    a.pg.evaluate("import(performance.getEntriesByType('resource').find(r=>/\\/js\\/account\\.js/.test(r.name)).name).then(m=>m.syncNow())"); a.wait(ms)
+
+
+def offline(a, on):
+    if on: a.ctx.route('https://firestore.googleapis.com/**', OFF)
+    else: a.ctx.unroute('https://firestore.googleapis.com/**', OFF)
+
+
+OFF = lambda route: route.abort()
+ENTRY = "Object.values(JSON.parse(localStorage.getItem('mood10.v1')).entries)[0]"
+
+
+def test_sync_draft(b, url, gh):
+    """Tage ohne Bewertung und Streaks sind auf allen Geräten gleich, auch wenn beide offline weiterschreiben"""
+    fb, a, c = two_devices(b, url, gh)
+    a.click('nav [data-tab="statistik"]'); a.click('.snone [data-act="streaks"]'); a.click('[data-streak="Gelernt"]'); a.click('.sh [data-act="streaks"]')
+    a.click('[data-tick="Gelernt"]'); a.click('nav [data-tab="heute"]'); a.fill('#nt', 'Hallo'); pull(a); pull(c)
+    assert c.pg.input_value('#nt') == 'Hallo' and c.text('#dstreak') == '1' == a.text('#dstreak'), 'Entwurf kommt nicht an'
+    c.click('nav [data-tab="statistik"]'); assert c.pg.get_attribute('.ci', 'aria-label') == 'Gelernt: 1 Tag, heute geschafft' and c.entries() == []
+    # A schreibt offline weiter, C nimmt eine Eigenschaft zurück und bewertet den Tag
+    offline(a, True); a.fill('#nt', 'Hallo Welt'); a.click('[data-prop="Prüfung"]'); a.pg.evaluate('document.activeElement.blur()'); a.wait(200)
+    c.click('nav [data-tab="heute"]'); c.click('[data-prop="Gelernt"]'); c.click('[data-mood="7"]'); c.wait(600); pull(c)
+    offline(a, False); pull(a, 1200); pull(c)
+    for x in (a, c):
+        e = x.pg.evaluate(ENTRY); assert (e['mood'], e['note'], e['props']) == (7, 'Hallo Welt', ['Prüfung']), e
+        assert x.pg.input_value('#nt') == 'Hallo Welt' and x.pg.evaluate("localStorage.getItem('mood10.entwuerfe')") is None
+        assert x.pg.evaluate(DATA + '.dirty') == {} == x.pg.evaluate(DATA + '.base') == x.pg.evaluate(DATA + '.sent')
+    # Entwurf von früher ohne Zeitstempel wird nachträglich hochgeladen; geleert verschwindet er überall
+    a.pg.evaluate("localStorage.setItem('mood10.entwuerfe',JSON.stringify({'2026-01-03':{date:'2026-01-03',mood:0,reasons:[],props:['Gelernt'],who:{},energy:0,sleep:null,emotions:[],highlight:'',note:''}}))")
+    a.pg.reload(); a.wait(1200); a.skip_pin(); pull(c)
+    assert 'Gelernt' in c.pg.evaluate("localStorage.getItem('mood10.entwuerfe')")
+    # Eine alte App-Version hat einen Entwurf bei den Personen abgelegt
+    c.pg.evaluate("()=>{const j=JSON.parse(localStorage['mood10.v1']),d=JSON.parse(localStorage['mood10.entwuerfe'])['2026-01-03'];delete d.date;j.people['n-p-d-2026-01-03']={...d,name:'Alleine'};localStorage['mood10.v1']=JSON.stringify(j);localStorage.removeItem('mood10.entwuerfe')}")
+    c.pg.reload(); c.wait(800); c.skip_pin()
+    c.click('[data-mood="6"]'); c.wait(600)  # speichert den umgestellten Stand
+    assert c.pg.evaluate(DATA + '.people') == {} and 'Gelernt' in c.pg.evaluate("localStorage.getItem('mood10.entwuerfe')")
+    return a, c
+
+
+def test_sync_merge(b, url, gh):
+    """Zwei Geräte ändern denselben Tag oder die Einstellungen: nichts wird überschrieben"""
+    fb, a, c = two_devices(b, url, gh)
+    a.click('[data-mood="7"]'); a.fill('#nt', 'Morgens'); a.wait(600); pull(a); pull(c)
+    # C tippt gerade, während die Änderung von A ankommt
+    c.pg.focus('#nt'); c.pg.keyboard.press('End')
+    a.click('[data-prop="Gelernt"]'); a.wait(600); pull(a); pull(c); c.pg.keyboard.type(' und mehr'); c.wait(600); pull(c); pull(a)
+    for x in (a, c): e = x.pg.evaluate(ENTRY); assert (e['props'], e['note']) == (['Gelernt'], 'Morgens und mehr'), e
+    c.pg.evaluate('document.activeElement.blur()'); c.wait(900); assert c.pg.locator('[data-prop="Gelernt"].on').count() == 1, 'Anzeige veraltet'
+    # Beide offline: Texte und Listen vereinen
+    for x in (a, c): offline(x, True)
+    for x, t, p in ((a, ' A', 'Schule'), (c, ' C', 'Regen')):
+        x.fill('#nt', 'Morgens und mehr' + t); x.click(f'[data-prop="{p}"]'); x.pg.evaluate('document.activeElement.blur()'); x.wait(600)
+        x.settings('gefuehle'); x.fill('[data-add] input', 'Neu' + t[1]); x.click('[data-add] .btn'); x.close_settings()
+    for x in (a, c): offline(x, False)
+    pull(a); pull(c); pull(a)
+    es = [x.pg.evaluate(ENTRY) for x in (a, c)]; assert es[0] == es[1], es
+    assert es[0]['note'] in ('Morgens und mehr A C', 'Morgens und mehr C A') and set(es[0]['props']) == {'Gelernt', 'Schule', 'Regen'}, es[0]
+    for x in (a, c): assert {'NeuA', 'NeuC'} <= set(x.pg.evaluate(DATA + '.settings.emotions')), 'Einstellungen überschrieben'
+    # Die Uhr von A geht vor: Spätere Änderungen von C müssen trotzdem ankommen
+    a.pg.evaluate("(()=>{const n=Date.now;Date.now=()=>n()+36e5})()"); a.click('[data-energy="2"]'); a.wait(600); pull(a); pull(c)
+    c.click('[data-energy="5"]'); c.wait(600); pull(c); pull(a); assert a.pg.evaluate(ENTRY)['energy'] == 5, 'Falsche Uhr verschluckt Änderungen'
+    # Hochgeladen, aber die Antwort kam nie an (App angehalten): Gelöschter Text kommt nicht zurück
+    lost = lambda route: (fb.handle(FakeRoute, route.request), route.abort()) if route.request.url.endswith(':commit') else fb.handle(route, route.request)
+    a.fill('#nt', 'Zu viel Text'); a.wait(600); a.ctx.route('https://firestore.googleapis.com/**', lost); pull(a)
+    a.ctx.unroute('https://firestore.googleapis.com/**', lost); a.fill('#nt', 'Zu'); a.wait(600); pull(a); pull(c)
+    assert a.pg.evaluate(ENTRY)['note'] == c.pg.evaluate(ENTRY)['note'] == 'Zu', a.pg.evaluate(ENTRY)
+    # Auf C gelöscht, während A gerade schreibt: Das Neue bleibt als Entwurf
+    c.pg.evaluate('document.activeElement.blur()'); c.click('[data-act="del"]'); c.click('[data-act="del"]'); pull(c)
+    a.pg.focus('#nt'); pull(a); a.pg.keyboard.press('End'); a.pg.keyboard.type(' spät'); a.wait(700)
+    assert a.entries() == [] and 'spät' in a.pg.evaluate("localStorage.getItem('mood10.entwuerfe')")
+    return a, c
+
+
+class FakeRoute:
+    fulfill = staticmethod(lambda **k: None)
+
+
+def test_sync_when(b, url, gh):
+    """Hochladen beim Verlassen und nach einer Funkpause, Neues holen, solange die App offen ist, angefangener Moment übersteht Neustart"""
+    fb, a, c = two_devices(b, url, gh); n = len(sealed(fb))
+    a.click('[data-mood="7"]'); a.background(); a.wait(500); assert len(sealed(fb)) == n + 1, 'Beim Verlassen nicht hochgeladen'
+    a.resume(); offline(a, True); a.click('[data-energy="3"]'); a.wait(3000); assert a.pg.evaluate(DATA + '.dirty') != {}
+    offline(a, False); a.pg.evaluate("dispatchEvent(new Event('online'))"); a.wait(1000); assert a.pg.evaluate(DATA + '.dirty') == {}, 'Nach der Funkpause nicht hochgeladen'
+    c.wait(31000); assert c.entries() == a.entries() and c.pg.evaluate(ENTRY)['energy'] == 3, 'Offene App holt nichts Neues'
+    a.pg.locator('#mtext').press_sequentially('Halb'); a.pg.reload(); a.wait(700); assert a.pg.input_value('#mtext') == 'Halb', 'Angefangener Moment weg'
+    a.click('#mform .send'); a.pg.reload(); a.wait(700); assert a.pg.input_value('#mtext') == ''
+    a.fill('#mtext', 'Privat'); a.settings('konto'); a.click('[data-act="klogout"]'); a.click('[data-act="klogout"]'); a.wait(1200); a.close_settings()
+    assert a.pg.input_value('#mtext') == '', 'Angefangener Moment bleibt nach dem Abmelden'
+    return a, c
+
+
+TESTS = {'syncdraft': test_sync_draft, 'syncmerge': test_sync_merge, 'syncwhen': test_sync_when, 'streaks': test_streaks, 'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'feel': test_feel, 'feelonly': test_feel_only, 'backup': test_backup, 'notebook': test_notebook, 'diary': test_diary, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
          'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync,

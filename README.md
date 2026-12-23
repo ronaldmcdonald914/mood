@@ -18,6 +18,7 @@ js/
   theme.js             Hell/dunkel und Farbe der iPhone-Statusleiste (läuft vor allem anderen)
   main.js              Einstieg: Zeichnen, Klicks/Eingaben verteilen, Start
   config.js            Skala, Schwellen, Standardlisten, Speicher-Schlüssel
+  merge.js             Zwei Stände desselben Tages zusammenführen (auf zwei Geräten geändert)
   store.js             Einträge und Einstellungen im Browser, Backup, CSV
   draft.js             Oberflächen-Zustand und gerade bearbeiteter Tag
   lock.js              PIN-Sperre
@@ -74,6 +75,8 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
   setTs:    1766200000000,                      // letzte Änderung an settings
   owner:    "uid" | null,                       // Konto, zu dem die Daten gehören
   dirty:    { "2026-12-20": true, "settings": true }, // noch hochzuladen
+  base:     { "2026-12-20": {…} | null },       // Stand vor der ersten nicht hochgeladenen Änderung, zum Zusammenführen
+  sent:     { "2026-12-20": 1766200000000 },    // hochgeladen, Antwort steht noch aus
   srv:      "2026-12-21T13:00:00.123456Z"       // zuletzt abgeholter Serverstand
 }
 ```
@@ -83,19 +86,19 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
   oder `{ "Gym": "Alleine" }`. Alle Eigenschaften teilen sich die Namen, sortiert wird pro Eigenschaft nach Häufigkeit (`knownNames()`)
 - `streaks` sind die Eigenschaften, die in der Statistik als Streak gezählt werden, in der Reihenfolge der Kreise (fehlt bei älteren Ständen)
 - `highlight` stammt von der entfernten Funktion „Highlight des Tages“: wird nicht mehr angezeigt, alte Texte bleiben gespeichert (auch im Backup)
-- `updated` ist der Zeitstempel der letzten Änderung. Bei der Synchronisierung gewinnt pro Tag der neueste Stand.
+- `updated` ist der Zeitstempel der letzten Änderung. Bei der Synchronisierung gewinnt der neueste Stand. Wurde derselbe Tag (oder die Einstellungen) auf zwei Geräten geändert, führt `merge.js` beides zusammen.
 
-Ein Tag wird erst mit Bewertung zum Eintrag. Bis dahin liegt Geschriebenes als Entwurf nur auf dem Gerät (`mood10.entwuerfe`), beim Abmelden wird es gelöscht.
+Ein Tag wird erst mit Bewertung zum Eintrag. Bis dahin liegt Geschriebenes als Entwurf in `mood10.entwuerfe` und wird genauso synchronisiert (Schlüssel `n-p-d-2026-12-20`). Online heißt es zusätzlich `name: "Alleine"`, damit ältere App-Versionen es unsichtbar bei den Personen ablegen.
 
-Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.key` (Datenschlüssel), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.code`, `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
+Weitere Schlüssel: `mood10.pin` (PIN-Hash), `mood10.session` (Anmeldung), `mood10.key` (Datenschlüssel), `mood10.moment` (nicht abgeschickter Moment, nur auf dem Gerät), `mood10.pinAsked`, `mood10.accountAsked`; alt: `mood10.code`, `mood10.sync`, `mood10.joinAsked`, `mood10.mail`. Siehe `KEYS` in `js/config.js`. **Diese Namen nicht ändern**, sonst finden die Geräte ihre Daten nicht mehr.
 
 ## Konten und Online-Speicher (Firebase)
 
 Projekt-Zugangsdaten stehen in `FIREBASE` in `js/config.js` (nicht geheim). Genutzt wird nur der kostenlose Spark-Tarif:
 
 - **Authentication** mit E-Mail und Passwort. Passwort vergessen: Firebase schickt eine E-Mail mit Link (`sendOobCode`), dort legt man ein neues Passwort fest.
-- **Firestore**: pro Konto `users/{uid}/items/{id}`, ein Dokument pro Tag, Moment, Person und für die Einstellungen (Schlüssel `2026-12-20`, `n-…`, `n-p-…`, `settings`). Jeder Moment ist ein eigenes Dokument, damit sich Geräte nicht gegenseitig Momente überschreiben. Online heißen sie `e-…`, siehe unten. Felder `json`, `updated`, `deleted`, `srv` (Serverzeit).
-- Synchronisieren: Dokumente mit `srv` nach dem letzten Abruf holen, pro Tag gewinnt das höhere `updated`, dann alles aus `S.dirty` hochladen.
+- **Firestore**: pro Konto `users/{uid}/items/{id}`, ein Dokument pro Tag, Entwurf, Moment, Person und für die Einstellungen (Schlüssel `2026-12-20`, `n-…`, `n-p-…`, `n-p-d-…` für Entwürfe, `settings`). Jeder Moment ist ein eigenes Dokument, damit sich Geräte nicht gegenseitig Momente überschreiben. Online heißen sie `e-…`, siehe unten. Felder `json`, `updated`, `deleted`, `srv` (Serverzeit).
+- Synchronisieren: Dokumente mit `srv` nach dem letzten Abruf holen, das höhere `updated` gewinnt bzw. es wird zusammengeführt, dann alles aus `S.dirty` hochladen. Das passiert beim Öffnen, 2 Sekunden nach jeder Änderung, beim Verlassen, sobald wieder Internet da ist und alle 30 Sekunden, solange die App offen ist.
 - Beim Anmelden kommen die Einträge des Geräts ins Konto. Beim Abmelden werden sie (nach dem Hochladen) vom Gerät gelöscht.
 
 Firestore-Regeln (in der Firebase-Konsole):

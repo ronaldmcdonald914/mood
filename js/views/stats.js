@@ -4,6 +4,7 @@ import { ALONE, BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261222-27';
 import { S, sortedKeys } from '../store.js?v=20261222-27';
 import { ui } from '../draft.js?v=20261222-27';
 import { moodColor } from '../scale.js?v=20261222-27';
+import { renderStreaks } from './streaks.js?v=20261222-27';
 import { $, addDays, daysBetween, esc, num, parse, splitNames, today } from '../util.js?v=20261222-27';
 
 // Einträge im gewählten Zeitraum (ui.range Tage bis heute, 0 = alle)
@@ -58,7 +59,7 @@ function people(list) {
 
 export function renderStats() {
   const { list } = inRange(), st = streaks();
-  const ranges = `<div class="rng">${[[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [0, 'Alle']].map(([v, l]) => `<button class="${ui.range === v ? 'on' : ''}" data-range="${v}">${l}</button>`).join('')}</div>`;
+  const ranges = renderStreaks() + `<div class="rng">${[[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [0, 'Alle']].map(([v, l]) => `<button class="${ui.range === v ? 'on' : ''}" data-range="${v}">${l}</button>`).join('')}</div>`;
   if (!list.length) return ranges + '<div class="empty">Für diesen Zeitraum gibt es noch keine Einträge.<br>Bewerte deinen ersten Tag unter „Heute“.</div>';
 
   const av = avg(list), withEnergy = list.filter((e) => e.energy), withSleep = list.filter((e) => e.sleep != null);

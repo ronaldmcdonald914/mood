@@ -49,6 +49,7 @@ js/
     people.js          Karte „Mit wem?“ mit der Namensliste
     calendar.js        Ansicht „Kalender“
     stats.js           Ansicht „Statistik“ mit Verlaufskurve
+    streaks.js         Streaks oben in der Statistik: Zählen, Auswahl, vier Entwürfe zum Vergleichen
     journal.js         Ansicht „Tagebuch“: Blätter an einer Zeitleiste, zum Aufklappen
     account.js         Dialog: Anmelden, Konto erstellen, Passwort zurücksetzen
     settings.js        Ansicht „Einstellungen“ mit Unterseiten (Konto, Kategorien, Listen, PIN, Backup)
@@ -68,7 +69,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
   notes:    { "n-…": { id, date, t, text, updated, mood?, emotions[]? } },  // Momente über den Tag (Schnipsel an der Zeitleiste, im Tagebuch im aufgeklappten Blatt)
   people:   { "n-p-…": { name, updated } },             // gemerkte Personen für „mit wem?“ (entfernte stehen in deleted)
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage, Momente, Personen (für die Synchronisierung)
-  settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[] },
+  settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[], streaks[] },
   setTs:    1766200000000,                      // letzte Änderung an settings
   owner:    "uid" | null,                       // Konto, zu dem die Daten gehören
   dirty:    { "2026-12-20": true, "settings": true }, // noch hochzuladen
@@ -79,6 +80,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 - `mood` 1–10, `energy` 0–5 (0 = nicht eingetragen), `sleep` Stunden oder `null`
 - `who` ordnet einer Eigenschaft Namen zu, z. B. `{ "Telefoniert": "Lena, Max" }`
   oder `{ "Gym": "Alleine" }`. Alle Eigenschaften teilen sich die Namen, sortiert wird pro Eigenschaft nach Häufigkeit (`knownNames()`)
+- `streaks` sind die Eigenschaften, die in der Statistik als Streak gezählt werden (fehlt bei älteren Ständen)
 - `highlight` stammt von der entfernten Funktion „Highlight des Tages“: wird nicht mehr angezeigt, alte Texte bleiben gespeichert (auch im Backup)
 - `updated` ist der Zeitstempel der letzten Änderung. Bei der Synchronisierung gewinnt pro Tag der neueste Stand.
 

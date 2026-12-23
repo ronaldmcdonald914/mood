@@ -35,6 +35,7 @@ export const DEFAULTS = {
   bad: ['Stress', 'Streit', 'Zu wenig Schlaf', 'Krank', 'Einsam gefühlt', 'Langeweile', 'Überfordert', 'Sorgen gemacht'],
   good: ['Zeit mit Freunden', 'Zeit mit Familie', 'Etwas geschafft', 'Sport gemacht', 'Ausgeschlafen', 'Entspannt', 'Gelacht', 'Gutes Essen'],
   emotions: ['Glücklich', 'Ruhig', 'Dankbar', 'Motiviert', 'Stolz', 'Gestresst', 'Müde', 'Genervt', 'Traurig', 'Einsam'],
+  streaks: [], // Eigenschaften, die in der Statistik als Streak gezählt werden
 };
 
 // Auswahl "mit wem?": Eintrag für "ohne andere" und Eigenschaften, bei denen er nicht angeboten wird
@@ -47,6 +48,7 @@ export const KEYS = {
   data: 'mood10.v1',        // Einträge und Einstellungen
   pin: 'mood10.pin',        // PIN (nur als Hash)
   pinAsked: 'mood10.pinAsked',
+  streakDesign: 'mood10.streakDesign', // gewählter Entwurf der Streaks (nur zum Ausprobieren)
   drafts: 'mood10.entwuerfe',     // angefangene Tage ohne Bewertung (nur auf diesem Gerät)
   session: 'mood10.session',      // Anmeldung (Firebase-Tokens)
   key: 'mood10.key',              // Datenschlüssel des Kontos { uid, kid, raw, v } (siehe vault.js)

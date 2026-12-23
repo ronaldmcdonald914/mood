@@ -19,6 +19,7 @@ import { initSwipeBack, swipeBack, swiping } from './views/swipeback.js?v=202612
 import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261222-27';
 import { renderCalendar } from './views/calendar.js?v=20261222-27';
 import { renderStats, drawChart } from './views/stats.js?v=20261222-27';
+import { closeStreakPicker, handleStreakClick, mountStreaks } from './views/streaks.js?v=20261222-27';
 import { renderJournal, renderList, toggleDay } from './views/journal.js?v=20261222-27';
 import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261222-27';
 import { $, addDays, keepScroll, local, today, toggleIn } from './util.js?v=20261222-27';
@@ -35,7 +36,7 @@ function render() {
   const unsent = $('#mtext')?.value; // noch nicht abgeschickter Moment geht beim Neuzeichnen nicht verloren
   app.innerHTML = VIEWS[ui.tab]();
   if (unsent && $('#mtext')) setGrow($('#mtext'), unsent);
-  mountRuler(); mountPower(); mountMoments(true); mountDiary(); shown = null;
+  mountRuler(); mountPower(); mountMoments(true); mountDiary(); mountStreaks(); shown = null;
   swipeBack(momentsOpen()); mountSort();
   const c = $('#chart');
   if (c) { chartObserver = new ResizeObserver(drawChart); chartObserver.observe(c); }
@@ -93,7 +94,8 @@ initSwipeBack({
 function handleAppClick(b, onNames) {
   const d = ui.draft, ds = b.dataset, a = ds.act;
   if (ds.tab === 'heute' && momentsOpen()) { closeMoments(); return; }
-  if (ds.tab) { flush(); if (ds.tab === 'heute' && ui.tab !== 'heute') loadDraft(); ui.tab = ds.tab; render(); scrollTo(0, 0); return; }
+  if (handleStreakClick(b)) return;
+  if (ds.tab) { flush(); closeStreakPicker(); if (ds.tab === 'heute' && ui.tab !== 'heute') loadDraft(); ui.tab = ds.tab; render(); scrollTo(0, 0); return; }
   if (ds.jopen) { toggleDay(ds.jopen); return; }
   if (ds.day) { goDay(ds.day); return; }
   if (ds.note) { ui.noteArm = ui.noteArm === ds.note ? null : ds.note; paintMoments(); return; }
@@ -204,6 +206,7 @@ document.addEventListener('visibilitychange', () => {
       else if (momentsOpen()) closeMoments(); // zeigt "Heute" am neuen Tag, Angefangenes kommt mit
     }
     lastDay = t;
+    if (ui.tab === 'statistik') keepScroll(render); // Streaks: der neue Tag ist noch offen
   }
 });
 

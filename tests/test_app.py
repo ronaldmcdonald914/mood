@@ -1194,7 +1194,36 @@ def test_encrypt_password(b, url, gh):
     return a, c, d, f, g
 
 
-TESTS = {'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
+def test_streaks(b, url, gh):
+    """Streaks: auswählen, zählen, heute offen oder geschafft, vier Entwürfe, bleibt gespeichert"""
+    a = App(b, url, gh); a.skip_pin()
+    a.pg.evaluate("""()=>{const d={entries:{},deleted:{}};const t=new Date();
+      for(let i=1;i<=80;i++){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+      d.entries[k]={date:k,mood:6,reasons:[],props:['Gelernt',...(i<=3||i===5?['Gelesen']:[]),...(i===2?['Schnee']:[])],who:{},emotions:[],note:'',updated:1}}
+      localStorage.setItem('mood10.v1',JSON.stringify(d))}""")
+    a.pg.reload(); a.wait(500); a.skip_pin()
+    says = lambda: a.pg.evaluate("[...document.querySelectorAll('.streaks [role=img]')].map(e=>e.getAttribute('aria-label'))")
+    a.click('nav [data-tab="statistik"]')
+    assert a.pg.evaluate("document.querySelector('#app').firstElementChild.className") == 'streaks', 'Streaks stehen nicht ganz oben'
+    a.click('.snone [data-act="streaks"]')
+    for p in ('Gelesen', 'Gelernt', 'Schnee'): a.click(f'[data-streak="{p}"]')
+    a.click('.sh [data-act="streaks"]')
+    offen = ['Gelernt: 80 Tage, heute noch offen', 'Gelesen: 3 Tage, heute noch offen', 'Schnee: 0 Tage, noch nicht begonnen']
+    for i in range(4):
+        a.click(f'[data-sdes="{i}"]'); assert says() == offen, (i, says())
+    a.click('nav [data-tab="heute"]'); a.click('[data-prop="Gelesen"]'); a.click('[data-prop="Schnee"]')  # noch ohne Bewertung
+    a.click('nav [data-tab="statistik"]')
+    fertig = [offen[0], 'Gelesen: 4 Tage, heute geschafft', 'Schnee: 1 Tag, heute geschafft']
+    for i in range(4):
+        a.click(f'[data-sdes="{i}"]'); assert says() == fertig, (i, says())
+        assert a.pg.evaluate("document.documentElement.scrollWidth") <= 390, f'Entwurf {i} ist zu breit'
+    a.click('nav [data-tab="heute"]'); a.click('[data-mood="7"]'); a.click('[data-prop="Gelesen"]'); a.wait(700)  # wieder abgewählt
+    a.pg.reload(); a.wait(500); a.click('nav [data-tab="statistik"]')
+    assert says() == [offen[0], offen[1], fertig[2]] and a.pg.locator('.rings').count(), says()
+    return a
+
+
+TESTS = {'streaks': test_streaks, 'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'feel': test_feel, 'feelonly': test_feel_only, 'backup': test_backup, 'notebook': test_notebook, 'diary': test_diary, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
          'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync,

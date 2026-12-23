@@ -316,6 +316,90 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 .imp div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px}
 .imp b{font-variant-numeric:tabular-nums}
 
+/* Streaks (js/views/streaks.js). Zustände: done = heute geschafft, open = heute noch offen, none = noch kein Tag */
+.streaks{margin:8px 0 26px}
+.sh{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.sh h2{font:500 24px/1.1 Newsreader,Georgia,serif;margin:0}
+.sh .lk{margin-right:-10px}
+.snone .note{margin:0 0 12px}
+.spick .note{margin:0 0 14px}
+.sdes{margin:18px 0 0}
+.streaks em{font-style:normal}
+/* 1 Strichliste */
+.tally{margin-top:6px}
+.tl{padding:0 16px 0 calc(var(--rand) + 9px)}
+.tl+.tl{margin-top:var(--ln)}
+.tn{display:flex;justify-content:space-between;gap:16px}
+.tn>span{overflow-wrap:anywhere}
+.tn b{position:relative;flex:none;align-self:flex-start;height:var(--ln);min-width:44px;text-align:center;font-size:34px;font-weight:600}
+.tn b svg{position:absolute;left:-2px;top:-5px;width:calc(100% + 10px);height:42px;fill:none;stroke:var(--c10);stroke-width:2;stroke-linecap:round}
+.tn b path{vector-effect:non-scaling-stroke}
+.tm{display:flex;flex-wrap:wrap;gap:0 9px;min-height:var(--ln);color:var(--mut)}
+.tm svg{width:34px;height:34px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.tm .new{stroke:var(--c10);stroke-width:3}
+.tm .next{stroke:var(--mut);stroke-width:1.6;stroke-dasharray:1 5}
+.tl.done .tn b{color:var(--c10)}
+.tl.none .tn{color:var(--mut)}
+/* 2 Abreißkalender */
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:22px 16px;padding:6px 6px 8px 0}
+.pad1{--blatt:var(--card);--kante:light-dark(#d3c3aa,#4b3e33);position:relative;display:flex;flex-direction:column;align-items:center;min-height:190px;padding:34px 12px 14px;border-radius:4px;background:var(--blatt);text-align:center;box-shadow:calc(min(var(--lagen),1)*3px) calc(min(var(--lagen),1)*3px) 0 -1px var(--card),calc(min(var(--lagen),1)*3px) calc(min(var(--lagen),1)*3px) 0 0 var(--kante),calc(min(var(--lagen),2)*3px) calc(min(var(--lagen),2)*3px) 0 -1px var(--card),calc(min(var(--lagen),2)*3px) calc(min(var(--lagen),2)*3px) 0 0 var(--kante),calc(var(--lagen)*3px) calc(var(--lagen)*3px) 0 -1px var(--card),calc(var(--lagen)*3px) calc(var(--lagen)*3px) 0 0 var(--kante),0 8px 20px light-dark(#3a2e2520,#0006)}
+.pad1>i{position:absolute;inset:0 0 auto;height:20px;border-radius:4px 4px 0 0;background:radial-gradient(circle at 25% 50%,var(--bg) 4px,#0000 4.5px),radial-gradient(circle at 75% 50%,var(--bg) 4px,#0000 4.5px),var(--kante)}
+.pad1 b{font:500 72px/1 Newsreader,Georgia,serif;letter-spacing:-.03em}
+.pad1 span{margin-top:auto;padding-top:8px;font-weight:600;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.pad1 em{font-size:13px;color:var(--mut)}
+.pad1.done{--blatt:light-dark(#a95433,#a85a39);color:#fff}
+.pad1.done em{color:#fff}
+.pad1.done>i{background-color:light-dark(#813c22,#7c3e25)}
+.pad1.none{background:none;box-shadow:none;border:1.5px dashed var(--kante);color:var(--mut)}
+.pad1.none>i{display:none}
+/* 3 Bänder */
+.bands{position:relative;padding-top:4px}
+.bh,.bc{display:grid;grid-template-columns:repeat(14,minmax(0,1fr))}
+.bh{font-size:12px;color:var(--mut);text-align:center;white-space:nowrap}
+.bh :nth-last-child(2){visibility:hidden} /* Platz für "Heute" */
+.bh .td{color:var(--ink);font-weight:600;direction:rtl}
+.bd{margin-top:14px}
+.bn{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--mut)}
+.bn>span:first-child{color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+.bn>span+span{flex:none}
+.bn b{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.bc{margin-top:3px;height:26px;align-items:center}
+.bc i{height:26px;background:light-dark(#dccbb0,#43372d)}
+.bc .gap{height:6px;width:6px;justify-self:center;border-radius:50%;background:var(--line)}
+.bc .gap.td{box-sizing:border-box;width:100%;height:26px;border-radius:13px;background:none;border:1.5px dashed var(--mut)}
+.bc .live{background:color-mix(in srgb,var(--c8) 55%,var(--bg))}
+.bd.done .live{background:var(--c9)}
+.bc .a{border-top-left-radius:13px;border-bottom-left-radius:13px;margin-left:1px}
+.bc .z{border-top-right-radius:13px;border-bottom-right-radius:13px;margin-right:1px}
+.bd.done .live.z{background:var(--c10)}
+.bc .more{-webkit-mask-image:linear-gradient(90deg,#0000,#000);mask-image:linear-gradient(90deg,#0000,#000)}
+.bd.done .bn b{color:var(--c10)}
+.bd.none .bn b{color:var(--mut)}
+/* 4 Jahresringe */
+.rings{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 12%}
+.rings::-webkit-scrollbar{display:none}
+.rg{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;text-align:center}
+.rings:not(.one) .rg{flex-basis:88%}
+.rings:not(.one) .rg:first-child{margin-left:6%}
+.rings:not(.one) .rg:last-child{margin-right:6%}
+.rg>div{position:relative;width:min(100%,270px)}
+.rg svg{display:block;width:100%;fill:none;stroke-linejoin:round}
+.rg b{position:absolute;inset:0;display:grid;place-items:center;font:500 52px/1 Newsreader,Georgia,serif;letter-spacing:-.03em;padding-bottom:4px}
+.rg b.big{font-size:40px}
+.rg .disc{fill:color-mix(in srgb,var(--mut) 9%,var(--card))}
+.rg .r{stroke:var(--mut);stroke-width:1.3}
+.rg .next{stroke:var(--mut);stroke-width:1.6;stroke-dasharray:2 6;stroke-linecap:round}
+.rg.done .disc{fill:color-mix(in srgb,var(--c8) 34%,var(--card))}
+.rg.done .r{stroke:var(--c10)}
+.rg .new{stroke:var(--c10);stroke-width:5}
+.rg.none b{color:var(--mut)}
+.rg strong{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.rg em{font-size:14px;color:var(--mut)}
+.rg.done em{color:light-dark(#9c4c2c,#dd8c67);font-weight:600}
+.rdots{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.rdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.rdots .on{background:var(--ink)}
+
 /* ---------- Tagebuch ---------- */
 .search{margin:8px 0 12px}
 .fm{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}

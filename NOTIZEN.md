@@ -25,6 +25,9 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - Zeitleiste mit Punkten in der Farbe des Tages, daran linierte Blätter in Handschrift. Tage ohne Text haben kein Blatt.
 - Zu: nur der Tagebucheintrag (höchstens sechs Zeilen) und klein ein paar Angaben. Antippen klappt auf: ganzer Text, Momente, Gründe, Eigenschaften, „Bearbeiten“.
 
+**Statistik**
+- Ganz oben Streaks für selbst gewählte Eigenschaften (Auswahl direkt dort). Drei Zustände: heute geschafft, heute noch offen, noch nicht begonnen. Ein Tag zählt auch ohne Bewertung.
+
 **Einstellungen und Listen**
 - Reihenfolge nur in den Einstellungen änderbar: Kategorien 0,4 s halten, Eigenschaften 0,15 s. Nicht zwischen Kategorien ziehen.
 - Standardlisten sind allgemein gehalten, zum Teilen mit Freunden. Sie gelten nur für neue Nutzer, angepasste Listen bleiben.
@@ -34,6 +37,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 
 ## Offen
 
+- Streaks: vier Entwürfe zum Vergleichen (Striche, Kalender, Bänder, Ringe), liegen umschaltbar auf dem Branch `claude/streaks-entwuerfe`, noch nicht auf `main`. Aaron wählt einen aus, dann die anderen samt Umschalter und `KEYS.streakDesign` entfernen.
 - Tagebuch zeigt nur die neuesten 400 Tage (`MAX_SHOWN` in `journal.js`), ältere findet nur die Suche. Ändern?
 - Moment, der auf „Heute“ an einem vergangenen Tag geschrieben wird, bekommt die jetzige Uhrzeit und steht deshalb immer ganz unten. So lassen?
 - In der Firebase-Konsole prüfen, ob die Zugriffsregeln aus der README wirklich eingetragen sind.

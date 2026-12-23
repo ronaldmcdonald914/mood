@@ -5,10 +5,10 @@
 
 const GAP = 1.5; // Abstand zum Buchstaben (px)
 const pen = document.createElement('canvas').getContext('2d');
-let field = null, twin = null, bar = null, last = '', timer = null, pos = null; // pos: Stelle im Feld [x, y]
+let field = null, twin = null, bar = null, last = '', text = null, timer = null, pos = null; // pos: Stelle im Feld [x, y]
 
 function off() {
-  clearInterval(timer); timer = null; last = '';
+  clearInterval(timer); timer = null; last = ''; text = null;
   field?.classList.remove('own'); twin?.remove(); bar?.remove();
   field = twin = bar = pos = null;
 }
@@ -40,6 +40,12 @@ function spot(v, n) {
   }
   return r?.height ? [Math.min(x - o.left, o.width - 3), r.top - o.top + r.height / 2] : null; // Leerzeichen am Zeilenende stehen sonst draußen
 }
+// Safari bricht beim Löschen nur die bearbeitete Zeile neu um: Ein Wort, das wieder in die Zeile darüber passt, bleibt
+// unten stehen, der Strich ist aber schon oben. Kurz eine andere Breite erzwingt den ganzen Umbruch, zu sehen ist davon nichts.
+function rewrap(t) {
+  t.style.width = 'calc(100% - 1px)'; void t.offsetWidth;
+  t.style.width = ''; void t.offsetWidth;
+}
 function update() {
   const t = document.activeElement;
   if (t?.tagName !== 'TEXTAREA' || !t.parentElement.classList.contains('grow')) { if (field) off(); return; }
@@ -47,6 +53,7 @@ function update() {
   const n = t.selectionStart, key = [n, t.selectionEnd, t.clientWidth, document.fonts.status, t.value].join('|');
   if (key === last) return;
   last = key;
+  if (t.value !== text) { if (text !== null) rewrap(t); text = t.value; }
   const at = n === t.selectionEnd ? spot(t.value, n) : null;
   pos = at; bar.hidden = !at; t.classList.toggle('own', !!at);
   if (!at) return;

@@ -9,7 +9,7 @@
 //   srv      Zeitstempel des Servers, damit Geräte nur Neues abholen
 // Was in json steht, ist verschlüsselt (siehe vault.js). Dokumente von früher sind noch lesbar.
 
-import { FIREBASE } from './config.js?v=20261223-3';
+import { FIREBASE } from './config.js?v=20261223-4';
 
 export const configured = () => !!(FIREBASE.apiKey && FIREBASE.projectId);
 const AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';

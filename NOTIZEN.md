@@ -53,6 +53,6 @@ Getestet wird in Chromium, kein echtes iPhone (Paket `webkit2gtk-driver` hilft: 
 - Tagebucheintrag: füllt das Blatt genau den Bildschirm? Bleibt die Zeile beim Schreiben mit offener Tastatur zu sehen?
 - Energie-Balken: hängt das Ziehen noch?
 - Seite „Über den Tag“: Wegwischen (in Safari auch ganz vom linken Rand) und Ansicht mit offener Tastatur
-- Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste?
+- Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste? Springen Wort und Strich beim Löschen gemeinsam in die obere Zeile (nur in Safari ein Thema, in WebKit behoben)?
 - Reihenfolge ändern: Haltezeiten angenehm?
 - Streaks: Tippen, Halten und Ziehen gut zu unterscheiden? Im Monatsfenster Halten ohne Textlupe, Wischen flüssig?

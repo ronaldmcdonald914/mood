@@ -2,8 +2,8 @@
 // Die Risse werden aus der id des Moments berechnet: Sie sehen bei jedem Zeichnen gleich aus,
 // und die Unterkante eines Schnipsels passt zur Oberkante des nächsten.
 
-import { tags } from './tags.js?v=20261223-3';
-import { esc } from '../util.js?v=20261223-3';
+import { tags } from './tags.js?v=20261223-4';
+import { esc } from '../util.js?v=20261223-4';
 
 const INSET = 8; // so weit liegt ein Riss im Mittel innerhalb des Schnipsels (px)
 

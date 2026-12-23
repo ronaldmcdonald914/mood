@@ -19,7 +19,7 @@ import { initSwipeBack, swipeBack, swiping } from './views/swipeback.js?v=202612
 import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261222-27';
 import { renderCalendar } from './views/calendar.js?v=20261222-27';
 import { renderStats, drawChart } from './views/stats.js?v=20261222-27';
-import { closeStreakPicker, handleStreakClick, mountStreaks } from './views/streaks.js?v=20261222-27';
+import { closeStreakPicker, handleStreakClick } from './views/streaks.js?v=20261222-27';
 import { renderJournal, renderList, toggleDay } from './views/journal.js?v=20261222-27';
 import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261222-27';
 import { $, addDays, keepScroll, local, today, toggleIn } from './util.js?v=20261222-27';
@@ -36,7 +36,7 @@ function render() {
   const unsent = $('#mtext')?.value; // noch nicht abgeschickter Moment geht beim Neuzeichnen nicht verloren
   app.innerHTML = VIEWS[ui.tab]();
   if (unsent && $('#mtext')) setGrow($('#mtext'), unsent);
-  mountRuler(); mountPower(); mountMoments(true); mountDiary(); mountStreaks(); shown = null;
+  mountRuler(); mountPower(); mountMoments(true); mountDiary(); shown = null;
   swipeBack(momentsOpen()); mountSort();
   const c = $('#chart');
   if (c) { chartObserver = new ResizeObserver(drawChart); chartObserver.observe(c); }

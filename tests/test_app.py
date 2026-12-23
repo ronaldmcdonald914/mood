@@ -1195,7 +1195,7 @@ def test_encrypt_password(b, url, gh):
 
 
 def test_streaks(b, url, gh):
-    """Streaks: auswählen, zählen, heute offen oder geschafft, vier Entwürfe, bleibt gespeichert"""
+    """Streaks: auswählen, zählen, heute offen oder geschafft, drei Entwürfe, bleibt gespeichert"""
     a = App(b, url, gh); a.skip_pin()
     a.pg.evaluate("""()=>{const d={entries:{},deleted:{}};const t=new Date();
       for(let i=1;i<=80;i++){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -1209,17 +1209,17 @@ def test_streaks(b, url, gh):
     for p in ('Gelesen', 'Gelernt', 'Schnee'): a.click(f'[data-streak="{p}"]')
     a.click('.sh [data-act="streaks"]')
     offen = ['Gelernt: 80 Tage, heute noch offen', 'Gelesen: 3 Tage, heute noch offen', 'Schnee: 0 Tage, noch nicht begonnen']
-    for i in range(4):
+    for i in range(3):
         a.click(f'[data-sdes="{i}"]'); assert says() == offen, (i, says())
     a.click('nav [data-tab="heute"]'); a.click('[data-prop="Gelesen"]'); a.click('[data-prop="Schnee"]')  # noch ohne Bewertung
     a.click('nav [data-tab="statistik"]')
     fertig = [offen[0], 'Gelesen: 4 Tage, heute geschafft', 'Schnee: 1 Tag, heute geschafft']
-    for i in range(4):
+    for i in range(3):
         a.click(f'[data-sdes="{i}"]'); assert says() == fertig, (i, says())
         assert a.pg.evaluate("document.documentElement.scrollWidth") <= 390, f'Entwurf {i} ist zu breit'
     a.click('nav [data-tab="heute"]'); a.click('[data-mood="7"]'); a.click('[data-prop="Gelesen"]'); a.wait(700)  # wieder abgewählt
     a.pg.reload(); a.wait(500); a.click('nav [data-tab="statistik"]')
-    assert says() == [offen[0], offen[1], fertig[2]] and a.pg.locator('.rings').count(), says()
+    assert says() == [offen[0], offen[1], fertig[2]] and a.pg.locator('.innen').count(), says()
     return a
 
 

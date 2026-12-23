@@ -49,7 +49,7 @@ js/
     people.js          Karte „Mit wem?“ mit der Namensliste
     calendar.js        Ansicht „Kalender“
     stats.js           Ansicht „Statistik“ mit Verlaufskurve
-    streaks.js         Streaks oben in der Statistik: Zählen, Auswahl, vier Entwürfe zum Vergleichen
+    streaks.js         Streaks oben in der Statistik: Zählen, Auswahl, drei Entwürfe zum Vergleichen
     journal.js         Ansicht „Tagebuch“: Blätter an einer Zeitleiste, zum Aufklappen
     account.js         Dialog: Anmelden, Konto erstellen, Passwort zurücksetzen
     settings.js        Ansicht „Einstellungen“ mit Unterseiten (Konto, Kategorien, Listen, PIN, Backup)

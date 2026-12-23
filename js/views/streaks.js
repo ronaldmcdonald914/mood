@@ -4,12 +4,12 @@
 // Kreis antippen: für heute eintragen oder zurücknehmen. Halten: Monatsfenster (views/streakmonth.js).
 // Halten und ziehen: Reihenfolge ändern (views/sort.js).
 
-import { S, setProp, tracked, touchSettings } from '../store.js?v=20261223-1';
-import { ui } from '../draft.js?v=20261223-1';
-import { hooks } from '../hooks.js?v=20261223-1';
-import { chips } from './today.js?v=20261223-1';
-import { openMonth } from './streakmonth.js?v=20261223-1';
-import { $, addDays, esc, keepScroll, toggleIn, today } from '../util.js?v=20261223-1';
+import { S, setProp, tracked, touchSettings } from '../store.js?v=20261223-2';
+import { ui } from '../draft.js?v=20261223-2';
+import { hooks } from '../hooks.js?v=20261223-2';
+import { chips } from './today.js?v=20261223-2';
+import { openMonth } from './streakmonth.js?v=20261223-2';
+import { $, addDays, esc, keepScroll, toggleIn, today } from '../util.js?v=20261223-2';
 
 let picking = false; // Auswahl der Eigenschaften offen?
 
@@ -42,9 +42,9 @@ export function renderStreaks() {
   return `<section class="streaks"><div class="sh"><h2>Streaks</h2>${picking || list.length ? `<button class="lk" data-act="streaks">${picking ? 'Fertig' : 'Auswählen'}</button>` : ''}</div>${body}</section>`;
 }
 
-// Kleine Flamme oben in der Kopfzeile, nur in der Statistik: Tage in Folge mit Tagebucheintrag
+// Kleine Flamme oben in der Kopfzeile, auf allen Seiten außer den Einstellungen: Tage in Folge mit Tagebucheintrag
 export function paintDiaryStreak() {
-  const el = $('#dstreak'), { n, done } = ui.tab === 'statistik' ? run(tracked((e) => (e.note || '').trim())) : { n: 0 };
+  const el = $('#dstreak'), { n, done } = ui.tab !== 'einstellungen' ? run(tracked((e) => (e.note || '').trim())) : { n: 0 };
   el.hidden = !n;
   el.classList.toggle('on', !!done);
   el.innerHTML = n ? FLAME + n : '';

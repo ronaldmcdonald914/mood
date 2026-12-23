@@ -1,12 +1,12 @@
 // Bewertung und Gefühle zu einem Moment, beides freiwillig. Auswahl nur auf der Seite "Über den Tag" unter dem
 // Schreibblatt, zugeklappt nur ein Knopf. Wert: { mood 0–10 (0 = keine), emotions[] }
 
-import { MOOD_LABELS } from '../config.js?v=20261223-1';
-import { S } from '../store.js?v=20261223-1';
-import { moodColor, moodText } from '../scale.js?v=20261223-1';
-import { feelText } from './tags.js?v=20261223-1';
-import { chips } from './today.js?v=20261223-1';
-import { $, esc, setOn, toggleIn } from '../util.js?v=20261223-1';
+import { MOOD_LABELS } from '../config.js?v=20261223-2';
+import { S } from '../store.js?v=20261223-2';
+import { moodColor, moodText } from '../scale.js?v=20261223-2';
+import { feelText } from './tags.js?v=20261223-2';
+import { chips } from './today.js?v=20261223-2';
+import { $, esc, setOn, toggleIn } from '../util.js?v=20261223-2';
 
 export const feelOf = (n) => ({ mood: n?.mood || 0, emotions: [...(n?.emotions || [])] });
 // Zum Speichern im Moment: Leeres wird weggelassen

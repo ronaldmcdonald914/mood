@@ -1,29 +1,29 @@
 // Einstieg: zeichnet die Ansichten, verteilt Klicks und Eingaben, startet die App.
 
-import { KEYS, tier } from './config.js?v=20261223-1';
-import { S, addNote, listAt, touchSettings, deleteEntry, deleteNote, draftOf } from './store.js?v=20261223-1';
-import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261223-1';
-import { hooks } from './hooks.js?v=20261223-1';
-import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261223-1';
-import * as account from './account.js?v=20261223-1';
-import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261223-1';
-import { renderMoments, renderToday, renderWhy, setGrow } from './views/today.js?v=20261223-1';
-import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261223-1';
-import { mountPower, powerBusy, tapEnergy } from './views/power.js?v=20261223-1';
-import { mountMoments } from './views/momentlist.js?v=20261223-1';
-import { mountDiary } from './views/diary.js?v=20261223-1';
-import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261223-1';
-import { closeMoments, handleMomentsClick, handleMomentsForm, keepNew, leaveMoments, momentsOpen, openMoments, refreshDayMoments, renderDayMoments, showToday } from './views/moments.js?v=20261223-1';
-import { initSort, mountSort, sorting } from './views/sort.js?v=20261223-1';
-import { initSwipeBack, swipeBack, swiping } from './views/swipeback.js?v=20261223-1';
-import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261223-1';
-import { renderCalendar } from './views/calendar.js?v=20261223-1';
-import { renderStats, drawChart } from './views/stats.js?v=20261223-1';
-import { chosen, closeStreakPicker, handleStreakClick, handleStreakKey, orderStreaks, paintDiaryStreak } from './views/streaks.js?v=20261223-1';
-import { closeMonth, handleMonthClick, monthOpen, openMonth, paintMonth } from './views/streakmonth.js?v=20261223-1';
-import { renderJournal, renderList, toggleDay } from './views/journal.js?v=20261223-1';
-import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261223-1';
-import { $, addDays, keepScroll, local, today, toggleIn } from './util.js?v=20261223-1';
+import { KEYS, tier } from './config.js?v=20261223-2';
+import { S, addNote, listAt, touchSettings, deleteEntry, deleteNote, draftOf } from './store.js?v=20261223-2';
+import { changed, flush, loadDraft, setStatus, ui } from './draft.js?v=20261223-2';
+import { hooks } from './hooks.js?v=20261223-2';
+import { lock, showLock, lockNow, pinAsked, digit, backspace, handleLockClick } from './lock.js?v=20261223-2';
+import * as account from './account.js?v=20261223-2';
+import { accountOpen, handleAccountClick, handleAccountForm, showAccount } from './views/account.js?v=20261223-2';
+import { renderMoments, renderToday, renderWhy, setGrow } from './views/today.js?v=20261223-2';
+import { chooseMood, initRuler, mountRuler, rulerBusy } from './views/ruler.js?v=20261223-2';
+import { mountPower, powerBusy, tapEnergy } from './views/power.js?v=20261223-2';
+import { mountMoments } from './views/momentlist.js?v=20261223-2';
+import { mountDiary } from './views/diary.js?v=20261223-2';
+import { asksWho, closePeople, handlePeopleChange, handlePeopleClick, handlePeopleForm, handlePeopleInput, peopleOpen, pressEnd, pressing, pressMove, pressStart, tapProp, wasHeld } from './views/people.js?v=20261223-2';
+import { closeMoments, handleMomentsClick, handleMomentsForm, keepNew, leaveMoments, momentsOpen, openMoments, refreshDayMoments, renderDayMoments, showToday } from './views/moments.js?v=20261223-2';
+import { initSort, mountSort, sorting } from './views/sort.js?v=20261223-2';
+import { initSwipeBack, swipeBack, swiping } from './views/swipeback.js?v=20261223-2';
+import { closeTime, handleTimeClick, timeOpen } from './views/timewheel.js?v=20261223-2';
+import { renderCalendar } from './views/calendar.js?v=20261223-2';
+import { renderStats, drawChart } from './views/stats.js?v=20261223-2';
+import { chosen, closeStreakPicker, handleStreakClick, handleStreakKey, orderStreaks, paintDiaryStreak } from './views/streaks.js?v=20261223-2';
+import { closeMonth, handleMonthClick, monthOpen, openMonth, paintMonth } from './views/streakmonth.js?v=20261223-2';
+import { renderJournal, renderList, toggleDay } from './views/journal.js?v=20261223-2';
+import { handleAddForm, handleCategoryForm, handleBackupFile, handleAccountSettingsForm, handleSettingsClick, isOpen, openSettings, renderSettings, reSettings, settingsBack } from './views/settings.js?v=20261223-2';
+import { $, addDays, keepScroll, local, today, toggleIn } from './util.js?v=20261223-2';
 
 const app = $('#app');
 const VIEWS = { heute: renderToday, kalender: renderCalendar, statistik: renderStats, tagebuch: renderJournal, einstellungen: renderSettings, momente: renderDayMoments };
@@ -69,7 +69,7 @@ function sendMoment() {
 
 function goDay(k) { flush(); ui.date = k; ui.tab = 'heute'; loadDraft(); render(); scrollTo(0, 0); }
 
-Object.assign(hooks, { render, refresh, afterSave: () => account.schedule() });
+Object.assign(hooks, { render, refresh, afterSave: () => { paintDiaryStreak(); account.schedule(); } });
 
 // ---------- Bewertung ----------
 initRuler((m) => {
@@ -174,7 +174,7 @@ document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.parentElement.classList.contains('grow')) t.parentElement.dataset.v = t.value;
   if (t.id === 'pnew') handlePeopleInput(t);
-  else if (t.id === 'nt') { ui.draft.note = t.value; changed(); }
+  else if (t.id === 'nt') { ui.draft.note = t.value; changed(); paintDiaryStreak(); }
   else if (t.id === 'q') { ui.q = t.value; ui.jopen = {}; $('#jlist').innerHTML = renderList(); }
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'pnew') handlePeopleChange(e.target); });

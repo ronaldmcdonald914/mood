@@ -28,7 +28,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 **Statistik**
 - Ganz oben Streaks für selbst gewählte Eigenschaften: schlichte Kreise mit Zahl und kleiner Flamme (Flamme ausdrücklich gewünscht, Ausnahme von „keine Spiel-Elemente“). Verworfen: Strichliste, Abreißkalender, Bänder, Jahresringe.
 - Kreis antippen = heute eintragen, halten (0,5 s) = Monatsfenster, halten und ziehen = Reihenfolge. Im Fenster Tag halten (0,7 s, füllt sich langsam) = nachtragen oder zurücknehmen.
-- Flamme klein in der Kopfzeile, nur in der Statistik: Tage in Folge mit Tagebucheintrag (Momente zählen nicht).
+- Flamme klein in der Kopfzeile, auf allen vier Seiten: Tage in Folge mit Tagebucheintrag (Momente zählen nicht).
 - Vorgeschlagen, nicht gewählt: Wochenziel, Pausentag, Krank als Pause, umgekehrte Streaks, Zahl auf „Heute“, Tage pro Monat.
 
 **Einstellungen und Listen**

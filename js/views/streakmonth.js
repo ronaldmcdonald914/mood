@@ -1,11 +1,11 @@
 // Monatsfenster zu einem Streak: Tage in Folge sind mit einem Balken verbunden. Quer wischen blättert durch die Monate,
 // vom ersten Eintrag bis heute. Einen Tag gedrückt halten trägt ihn nach oder nimmt ihn zurück; dabei füllt er sich langsam.
 
-import { S, setProp, sortedKeys, tracked } from '../store.js?v=20261223-1';
-import { hooks } from '../hooks.js?v=20261223-1';
-import { glideOr } from '../gesture.js?v=20261223-1';
-import { ICON_NEXT, ICON_PREV } from './icons.js?v=20261223-1';
-import { $, addDays, esc, fLong, keepScroll, pad, parse, today } from '../util.js?v=20261223-1';
+import { S, setProp, sortedKeys, tracked } from '../store.js?v=20261223-2';
+import { hooks } from '../hooks.js?v=20261223-2';
+import { glideOr } from '../gesture.js?v=20261223-2';
+import { ICON_NEXT, ICON_PREV } from './icons.js?v=20261223-2';
+import { $, addDays, esc, fLong, keepScroll, pad, parse, today } from '../util.js?v=20261223-2';
 
 const FILL = 700; // so lange halten (ms), gleich lang wie die Animation .mdy.fill in css/app.css
 const SLIP = 8;   // so weit darf der Finger dabei verrutschen (px)

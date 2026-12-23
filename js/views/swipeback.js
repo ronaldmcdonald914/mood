@@ -1,8 +1,8 @@
 // Von links nach rechts wischen geht zurück, wie bei Apple: Die Seite folgt dem Finger, darunter liegt schon "Heute".
 // Die echte Seite wandert dafür in ein Blatt über der App. Beim Abbrechen kommt sie unverändert zurück.
 
-import { calm, speed, trail } from '../gesture.js?v=20261223-1';
-import { $ } from '../util.js?v=20261223-1';
+import { calm, speed, trail } from '../gesture.js?v=20261223-2';
+import { $ } from '../util.js?v=20261223-2';
 
 const START = 10; // ab so viel Weg nach rechts (px) geht es los
 const EDGE = 24;  // Rand, an dem Safari sonst selbst zur vorherigen Webseite wischt

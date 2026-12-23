@@ -1205,7 +1205,9 @@ def test_streaks(b, url, gh):
     says = lambda: ev("[...document.querySelectorAll('.ci')].map(e=>e.getAttribute('aria-label'))")
     day = lambda n: ev("n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}", n)
     entry = lambda n: ev("k=>JSON.parse(localStorage.getItem('mood10.v1')).entries[k]", day(n))
-    assert not a.pg.locator('#dstreak').is_visible(), 'Flamme nur in der Statistik'
+    for tab in ('kalender', 'tagebuch', 'heute'):
+        a.click(f'nav [data-tab="{tab}"]'); assert a.text('#dstreak') == '2', tab
+    a.settings(); assert not a.pg.locator('#dstreak').is_visible(); a.close_settings()
     a.click('nav [data-tab="statistik"]')
     assert ev("document.querySelector('#app').firstElementChild.className") == 'streaks', 'Streaks stehen nicht ganz oben'
     assert a.text('#dstreak') == '2' and not a.pg.locator('#dstreak.on').count()
@@ -1217,7 +1219,8 @@ def test_streaks(b, url, gh):
     # Antippen: heute eintragen (noch ohne Bewertung) und zurücknehmen
     a.click('[data-tick="Gym"]'); assert says()[0] == 'Gym: 4 Tage, heute geschafft', says()
     a.click('nav [data-tab="heute"]'); assert a.pg.locator('[data-prop="Gym"].on').count() == 1, 'Heute zeigt das Abgehakte nicht'
-    a.fill('#nt', 'Hallo'); a.click('[data-mood="7"]'); a.wait(700); a.click('nav [data-tab="statistik"]')
+    a.fill('#nt', 'Hallo'); assert a.text('#dstreak') == '3', 'Flamme zählt beim Schreiben nicht mit'
+    a.click('[data-mood="7"]'); a.wait(700); a.click('nav [data-tab="statistik"]')
     assert a.text('#dstreak') == '3' and a.pg.locator('#dstreak.on').count() and entry(0)['props'] == ['Gym'] and entry(0)['mood'] == 7
     a.click('[data-tick="Gym"]'); assert says() == offen and entry(0)['props'] == [] and entry(0)['note'] == 'Hallo'
     # Halten öffnet das Monatsfenster, Loslassen ändert nichts
@@ -1243,7 +1246,12 @@ def test_streaks(b, url, gh):
     x, y = mid('[data-tick="Schnee"]'); X, Y = mid('[data-tick="Gym"]')
     m.move(x, y); m.down(); a.wait(320); m.move(X - 15, Y, steps=10); a.wait(400); assert not a.pg.locator('#smon').count(); m.up(); a.wait(300)
     assert [s.split(':')[0] for s in says()] == ['Schnee', 'Gym', 'Gelernt'] and '0 Tage' in says()[0], says()
-    assert ev("document.documentElement.scrollWidth") <= 390
+    # Über den Rand gezogen: Der Kreis bleibt im Bild, sonst verkleinert das iPhone die Seite
+    x, y = mid('[data-tick="Gelernt"]')
+    for X in (389, 1):
+        m.move(x, y); m.down(); a.wait(320); m.move(X, y + 60, steps=8); r = ev("(()=>{const r=document.querySelector('.lift').getBoundingClientRect();return [r.left,r.right,document.documentElement.scrollWidth]})()")
+        assert r[0] >= 0 and r[1] <= 390 and r[2] <= 390, r
+        m.move(x + 12, y, steps=8); m.up(); a.wait(300)
     a.pg.reload(); a.wait(500); a.click('nav [data-tab="statistik"]'); assert [s.split(':')[0] for s in says()] == ['Schnee', 'Gym', 'Gelernt']
     return a
 

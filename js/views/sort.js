@@ -3,14 +3,15 @@
 // Mit data-hold (Streaks) hebt es ab, öffnet aber ein Fenster (cfg.hold), wenn man weiter hält, ohne zu ziehen.
 // Das gezogene Stück selbst bleibt immer im Dokument, umgehängt werden nur die anderen. Sonst reißt die Berührung ab.
 
-import { calm, holdScroll } from '../gesture.js?v=20261223-1';
-import { $ } from '../util.js?v=20261223-1';
+import { calm, holdScroll } from '../gesture.js?v=20261223-2';
+import { $ } from '../util.js?v=20261223-2';
 
 const HOLD = 400;  // so lange drücken (ms): Kategorien, ein kurzer Tipp öffnet sie
 const QUICK = 150; // Chips: Tippen tut dort nichts, nur Scrollen muss noch gehen
 const LIFT = 250; // data-hold: ab dann lässt es sich ziehen
 const OPEN = 500; // data-hold: ab dann öffnet sich das Fenster
 const SLIP = 8;    // so weit darf der Finger dabei verrutschen (px), sonst ist es Scrollen
+const EDGE = 8;    // Abstand zum Bildschirmrand (px), Platz für das leichte Vergrößern beim Anheben
 let cfg = null, d = null, swallow = false;
 export const sorting = () => !!d?.on;
 
@@ -45,7 +46,9 @@ function settle() {
 // Stück unter den Finger schieben
 function follow() {
   const { item, box, rows } = d, o = box.getBoundingClientRect();
-  const x = rows ? 0 : d.x - d.gx - o.left - d.bx - item.offsetLeft, y = d.y - d.gy - o.top - d.by - item.offsetTop;
+  // Nie über den Rand hinaus: Sonst wird die Seite breiter und das iPhone verkleinert sie
+  const w = item.offsetWidth, left = Math.max(EDGE, Math.min(document.documentElement.clientWidth - w - EDGE, d.x - d.gx));
+  const x = rows ? 0 : left - o.left - d.bx - item.offsetLeft, y = d.y - d.gy - o.top - d.by - item.offsetTop;
   item.style.transform = `translate(${x}px,${y}px) scale(${rows ? 1.02 : 1.06})`;
 }
 // Neuen Platz suchen: das nächste Stück unter dem Finger, vor oder hinter dessen Mitte

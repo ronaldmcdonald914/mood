@@ -1,8 +1,8 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { mergeEntry } from './merge.js?v=20261224-1';
-import { S, draftOf, full, putDraft, putEntry, sameEntry, saveAll, settleDrafts } from './store.js?v=20261224-1';
-import { $, today } from './util.js?v=20261224-1';
+import { mergeEntry } from './merge.js?v=20261224-2';
+import { S, draftOf, full, putDraft, putEntry, sameEntry, saveAll, settleDrafts } from './store.js?v=20261224-2';
+import { $, today } from './util.js?v=20261224-2';
 
 export const ui = {
   tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen | momente

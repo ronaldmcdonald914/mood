@@ -73,7 +73,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
   notes:    { "n-…": { id, date, t, text, updated, mood?, emotions[]? } },  // Momente über den Tag (Schnipsel an der Zeitleiste, im Tagebuch im aufgeklappten Blatt)
   people:   { "n-p-…": { name, updated } },             // gemerkte Personen für „mit wem?“ (entfernte stehen in deleted)
   deleted:  { "2026-12-19": 1766200000000 },   // gelöschte Tage, Momente, Personen (für die Synchronisierung)
-  settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[], streaks[] },
+  settings: { v, props:[{name, items[]}], who[], whoV, bad[], good[], emotions[], streaks[], hidden[] },
   setTs:    1766200000000,                      // letzte Änderung an settings
   owner:    "uid" | null,                       // Konto, zu dem die Daten gehören
   dirty:    { "2026-12-20": true, "settings": true }, // noch hochzuladen
@@ -87,6 +87,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 - `who` ordnet einer Eigenschaft Namen zu, z. B. `{ "Telefoniert": "Lena, Max" }`
   oder `{ "Gym": "Alleine" }`. Alle Eigenschaften teilen sich die Namen, sortiert wird pro Eigenschaft nach Häufigkeit (`knownNames()`)
 - `streaks` sind die Eigenschaften, die in der Statistik als Streak gezählt werden, in der Reihenfolge der Kreise (fehlt bei älteren Ständen)
+- `hidden` sind Personen, die in der Statistik ausgeblendet sind (fehlt bei älteren Ständen)
 - `highlight` stammt von der entfernten Funktion „Highlight des Tages“: wird nicht mehr angezeigt, alte Texte bleiben gespeichert (auch im Backup)
 - `updated` ist der Zeitstempel der letzten Änderung. Bei der Synchronisierung gewinnt der neueste Stand. Wurde derselbe Tag (oder die Einstellungen) auf zwei Geräten geändert, führt `merge.js` beides zusammen.
 

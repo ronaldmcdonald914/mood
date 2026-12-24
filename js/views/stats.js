@@ -2,15 +2,15 @@
 // Wichtigsten. Darin steht je Person, Eigenschaft oder Gefühl eine Zeile, antippen öffnet die Karte (statcard.js).
 // Gerechnet wird in analyse.js. Die Listen kommen aus den Einträgen, neue Eigenschaften erscheinen also von selbst.
 
-import { BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261224-1';
-import { S, sortedKeys } from '../store.js?v=20261224-1';
-import { ui } from '../draft.js?v=20261224-1';
-import { hooks } from '../hooks.js?v=20261224-1';
-import { moodColor } from '../scale.js?v=20261224-1';
-import { MIN, avg, collect, effect, fair, found, moods, pairs, perWeek, things, weekday, weeks } from '../analyse.js?v=20261224-1';
-import { LEVEL, line, missing, moodLine, nDays, nameOf, percent, renderCard, renderPair, signed } from './statcard.js?v=20261224-1';
-import { renderStreaks } from './streaks.js?v=20261224-1';
-import { $, addDays, daysBetween, esc, keepScroll, num, parse, today } from '../util.js?v=20261224-1';
+import { BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261224-2';
+import { S, sortedKeys, touchSettings } from '../store.js?v=20261224-2';
+import { ui } from '../draft.js?v=20261224-2';
+import { hooks } from '../hooks.js?v=20261224-2';
+import { moodColor } from '../scale.js?v=20261224-2';
+import { MIN, avg, collect, effect, fair, found, moods, nameOf, pairs, perWeek, things, weekday, weeks } from '../analyse.js?v=20261224-2';
+import { LEVEL, line, missing, moodLine, nDays, percent, renderCard, renderPair, signed } from './statcard.js?v=20261224-2';
+import { renderStreaks } from './streaks.js?v=20261224-2';
+import { $, addDays, daysBetween, esc, keepScroll, num, parse, today } from '../util.js?v=20261224-2';
 
 const FEW = 8; // so viele Zeilen, der Rest hinter "weitere"
 const open = (id) => !!ui.sopen[id];
@@ -32,14 +32,23 @@ const sub = (t, body) => body ? `<h3>${t}</h3>${body}` : '';
 const spark = (c, k) => `<span class="spark" aria-hidden="true">${weeks(c, k).map((v) => `<i style="height:${v ? 3 + v / 7 * 19 : 1}px"></i>`).join('')}</span>`;
 
 // ---------- Abschnitte ----------
+// Personen lassen sich gleich hier ausblenden: "Ausblenden" macht aus jeder Zeile einen Knopf. Ausgeblendete werden
+// erst gezeigt (und gerechnet), wenn man sie aufklappt.
+const HIDING = 'personen#aus', GONE = 'personen#weg';
+export const closeHiding = () => { ui.sopen[HIDING] = false; };
+const switcher = (k, n, label) => `<div class="strow"><button data-shide="${esc(nameOf(k))}" aria-label="${esc(nameOf(k))} ${label.toLowerCase()}"><span>${esc(nameOf(k))}<small>${nDays(n)}</small></span><span class="pill">${label}</span></button></div>`;
 function people(c) {
-  const l = things(c, 'n');
-  return fold('personen', 'Personen', l.length ? `${l.length === 1 ? '1 Person' : l.length + ' Personen'}, am häufigsten ${esc(nameOf(l[0][0]))}` : 'noch niemand eingetragen', () => !l.length
-    ? small('Tippe auf „Heute“ zum Beispiel „Telefoniert“ an und wähle, mit wem. Dann siehst du hier, wie deine Tage mit dieser Person sind.')
-    : small('Ø Bewertung an Tagen mit der Person und der Unterschied zu Tagen ohne sie.') + some('personen+', l.map(([k, n]) => {
+  const l = things(c, 'n'), gone = things(c, 'n', true), hiding = open(HIDING) && l.length > 0;
+  const sum = l.length ? `${l.length === 1 ? '1 Person' : l.length + ' Personen'}, am häufigsten ${esc(nameOf(l[0][0]))}` : gone.length ? 'alle ausgeblendet' : 'noch niemand eingetragen';
+  return fold('personen', 'Personen', sum, () => {
+    if (!l.length && !gone.length) return small('Tippe auf „Heute“ zum Beispiel „Telefoniert“ an und wähle, mit wem. Dann siehst du hier, wie deine Tage mit dieser Person sind.');
+    const rows = hiding ? l.map(([k, n]) => switcher(k, n, 'Ausblenden')).join('') : some('personen+', l.map(([k, n]) => {
       const r = effect(c, k);
       return row('personen|' + k, esc(nameOf(k)), `${nDays(n)} · ${r.level === 'few' ? missing(r) + ' für den Vergleich' : LEVEL[r.level] + hint(c, k, r)}`, `<em>${r.n ? 'Ø ' + num(r.a) : '–'}</em>${r.level === 'few' ? '' : diff(r)}`, () => renderCard(c, k));
-    })));
+    }));
+    return (l.length ? `<div class="hint">${small(hiding ? 'Wen möchtest du hier nicht mehr sehen? Deine Einträge bleiben unverändert.' : 'Ø Bewertung an Tagen mit der Person und der Unterschied zu Tagen ohne sie.')}<button class="lk" data-sfold="${HIDING}">${hiding ? 'Fertig' : 'Ausblenden'}</button></div>` : '') + rows
+      + (gone.length ? `<button class="lk gone" data-sfold="${GONE}" aria-expanded="${open(GONE)}">${gone.length} ausgeblendet · ${open(GONE) ? 'zuklappen' : 'anzeigen'}</button>${open(GONE) ? gone.map(([k, n]) => switcher(k, n, 'Einblenden')).join('') : ''}` : '');
+  });
 }
 function habits(c) {
   const l = things(c, 'p'), n = new Map(l), cats = S.settings.props.map((x) => [x.name, x.items]), known = new Set(cats.flatMap((x) => x[1]));
@@ -117,7 +126,13 @@ export function renderStats() {
 
 // Auf- und zuklappen. Gibt true zurück, wenn der Klick hierher gehörte
 export function handleStatsClick(b) {
-  const id = b.dataset.sfold; if (id == null) return false;
+  const id = b.dataset.sfold, name = b.dataset.shide;
+  if (name != null) {
+    const l = S.settings.hidden ||= [], i = l.indexOf(name);
+    if (i < 0) l.push(name); else l.splice(i, 1);
+    touchSettings(); keepScroll(hooks.render); return true;
+  }
+  if (id == null) return false;
   ui.sopen[id] = !ui.sopen[id];
   keepScroll(hooks.render);
   document.querySelector(`[data-sfold="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); // für Tastatur und Vorlesen

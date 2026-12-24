@@ -336,6 +336,12 @@ h3+.strow,.note+.strow{border-top:0}
 .strow em{flex:none;min-width:2.7em;text-align:end;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
 .strow em.up{color:var(--pos)}
 .strow em.dn{color:var(--neg)}
+.hint{display:flex;align-items:flex-start;gap:12px}
+.hint .note{flex:1}
+.hint .lk{flex:none;margin:-11px -10px 0 0}
+.hint+.strow{border-top:0}
+.pill{flex:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+.lk.gone{display:block;margin:8px 0 0 -10px}
 .spark{flex:none;display:flex;align-items:flex-end;gap:2px;height:22px}
 .spark i{width:5px;border-radius:1.5px 1.5px 0 0;background:var(--c7)}
 .scard{margin:2px 0 16px;padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}

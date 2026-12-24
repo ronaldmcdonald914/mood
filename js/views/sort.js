@@ -3,8 +3,8 @@
 // Mit data-hold (Streaks) hebt es ab, öffnet aber ein Fenster (cfg.hold), wenn man weiter hält, ohne zu ziehen.
 // Das gezogene Stück selbst bleibt immer im Dokument, umgehängt werden nur die anderen. Sonst reißt die Berührung ab.
 
-import { calm, holdScroll } from '../gesture.js?v=20261224-1';
-import { $ } from '../util.js?v=20261224-1';
+import { calm, holdScroll } from '../gesture.js?v=20261224-2';
+import { $ } from '../util.js?v=20261224-2';
 
 const HOLD = 400;  // so lange drücken (ms): Kategorien, ein kurzer Tipp öffnet sie
 const QUICK = 150; // Chips: Tippen tut dort nichts, nur Scrollen muss noch gehen

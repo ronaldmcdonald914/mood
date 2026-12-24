@@ -1,15 +1,15 @@
 // Ansicht "Einstellungen": Übersicht und Unterseiten (Konto, Kategorien und Listen, PIN, Backup).
 
-import { BAD, GOOD, VERSION } from '../config.js?v=20261224-1';
-import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261224-1';
-import { loadDraft, ui } from '../draft.js?v=20261224-1';
-import { hooks } from '../hooks.js?v=20261224-1';
-import { lock, showLock, disablePin } from '../lock.js?v=20261224-1';
-import * as account from '../account.js?v=20261224-1';
-import { pwField, showAccount } from './account.js?v=20261224-1';
-import { ICON_PREV } from './icons.js?v=20261224-1';
-import { chips } from './today.js?v=20261224-1';
-import { $, download, esc, keepScroll, toggleIn } from '../util.js?v=20261224-1';
+import { BAD, GOOD, VERSION } from '../config.js?v=20261224-2';
+import { S, allPeople, backupName, deleteAll, exportBackup, exportCsv, forgetPerson, importBackup, listAt, storage, touchSettings } from '../store.js?v=20261224-2';
+import { loadDraft, ui } from '../draft.js?v=20261224-2';
+import { hooks } from '../hooks.js?v=20261224-2';
+import { lock, showLock, disablePin } from '../lock.js?v=20261224-2';
+import * as account from '../account.js?v=20261224-2';
+import { pwField, showAccount } from './account.js?v=20261224-2';
+import { ICON_PREV } from './icons.js?v=20261224-2';
+import { chips } from './today.js?v=20261224-2';
+import { $, download, esc, keepScroll, toggleIn } from '../util.js?v=20261224-2';
 
 // Zustand nur für die Einstellungen
 const st = { form: null, logoutArm: false, logoutForce: false, wipeArm: false, deleteArm: false, catArm: false };

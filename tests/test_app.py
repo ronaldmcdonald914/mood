@@ -550,6 +550,17 @@ def test_stats(b, url, gh):
     # "gar nicht" zählt nur Tage, an denen Eigenschaften eingetragen sind (nicht den Tag nur mit Text)
     assert vals[2:5] == [['mit Lena', '8,0 8 Tage'], ['mit anderen', '5,0 8 Tage'], ['gar nicht', '5,5 22 Tage']], vals
     assert 'Lena gegen andere: deutlich, +3,0' in card and 'Tag davor und danach' in card and 'Ruhig' in card, card
+    # Personen gleich hier aus- und wieder einblenden. Bleibt nach dem Neuladen, Einträge ändern sich nicht
+    part = lambda: a.text('.fold:has([data-sfold="personen"])'); fold('personen|n:Lena'); was = ev("JSON.stringify(JSON.parse(localStorage.getItem('mood10.v1')).entries)")
+    fold('personen#aus'); a.click('[data-shide="Max"]'); a.click('[data-shide*="<b>x"]'); fold('personen#aus')
+    assert 'Max' not in part() and 'Lena' in part() and '2 ausgeblendet' in part() and '1 Person,' in part(), part()
+    a.pg.reload(); a.wait(500); a.skip_pin(); a.click('nav [data-tab="statistik"]'); assert 'Max' not in part() and 'Lena' in part(), part()
+    fold('personen#aus'); a.click('[data-shide="Lena"]'); assert 'alle ausgeblendet' in part() and '3 ausgeblendet' in part(), part()
+    a.click('nav [data-tab="heute"]'); a.click('nav [data-tab="statistik"]')
+    fold('personen#weg')
+    for x in ('="Lena"', '="Max"', '*="<b>x"'): a.click(f'[data-shide{x}]')
+    assert 'ausgeblendet' not in part() and 'Ø 8,0' in row('personen|n:Lena') and not a.pg.locator('[data-shide]').count(), part()
+    assert ev("JSON.stringify(JSON.parse(localStorage.getItem('mood10.v1')).entries)") == was
     fold('personen'); assert not a.pg.locator('.scard').count()
     fold('oft'); assert '7,0×' in row('oft|p:Schule') and 'In diesem Zeitraum nie' in a.text('#app') and 'Nicht mehr in der Liste' in a.text('#app')
     fold('oft|p:Neu'); assert 'ohne\n6,0\n1 Tag' in a.text('.scard'), 'Neue Eigenschaft: Tage davor zählen nicht als ohne ' + a.text('.scard')

@@ -1,8 +1,8 @@
 // Zustand der Oberfläche und der Tag, der gerade bearbeitet wird.
 
-import { mergeEntry } from './merge.js?v=20261223-4';
-import { S, draftOf, full, putDraft, putEntry, sameEntry, saveAll, settleDrafts } from './store.js?v=20261223-4';
-import { $, today } from './util.js?v=20261223-4';
+import { mergeEntry } from './merge.js?v=20261224-1';
+import { S, draftOf, full, putDraft, putEntry, sameEntry, saveAll, settleDrafts } from './store.js?v=20261224-1';
+import { $, today } from './util.js?v=20261224-1';
 
 export const ui = {
   tab: 'heute',        // heute | kalender | statistik | tagebuch | einstellungen | momente
@@ -16,7 +16,8 @@ export const ui = {
   noteArm: null,       // Moment, bei dem gerade "Löschen" angezeigt wird
   whoMemo: {},         // Namen gerade ausgeschalteter Eigenschaften, falls man sie wieder einschaltet
   cal: null,           // [Jahr, Monat] im Kalender
-  range: 30,           // Zeitraum in der Statistik (0 = alle)
+  range: 90,           // Zeitraum in der Statistik in Tagen (0 = alle)
+  sopen: { personen: true }, // in der Statistik aufgeklappte Abschnitte und Karten
   jopen: {},           // im Tagebuch auf- oder zugeklappte Tage { 'JJJJ-MM-TT': true | false }
   q: '',               // Suche im Tagebuch
   fm: '',              // Filter im Tagebuch: '' | good | mid | bad

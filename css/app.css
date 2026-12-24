@@ -315,6 +315,46 @@ main>.shead,main>.medit,main>.mhint,.day>.composer{flex:none}
 .imp{display:grid;gap:8px}
 .imp div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px}
 .imp b{font-variant-numeric:tabular-nums}
+.bar em small{display:block;font-size:11px;line-height:1.1}
+/* Abschnitte und Zeilen zum Aufklappen (js/views/stats.js) */
+.fold{border-top:1px solid var(--line)}
+.fold:last-child{border-bottom:1px solid var(--line)}
+.fh,.strow>button{display:flex;align-items:center;gap:12px;width:100%;text-align:start}
+.fh{min-height:68px;padding:12px 0}
+.fh>span,.strow>button>span:first-child{flex:1;overflow-wrap:anywhere}
+.fh b{display:block;font:500 20px/1.2 Newsreader,Georgia,serif}
+.fh small,.strow small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--mut)}
+.fh svg,.strow>button>svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;width:20px;height:20px;color:var(--mut);transition:transform .2s}
+.open>button>svg{transform:rotate(180deg)}
+.fb{padding:0 0 24px}
+.fb .note{margin:0 0 12px}
+.fb h3{font-size:14px;font-weight:600;margin:22px 0 8px}
+.strow{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+h3+.strow,.note+.strow{border-top:0}
+.strow>button{min-height:54px;padding:7px 0;font-size:15px;line-height:1.3}
+.strow>button>svg{width:16px;height:16px}
+.strow em{flex:none;min-width:2.7em;text-align:end;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+.strow em.up{color:var(--pos)}
+.strow em.dn{color:var(--neg)}
+.spark{flex:none;display:flex;align-items:flex-end;gap:2px;height:22px}
+.spark i{width:5px;border-radius:1.5px 1.5px 0 0;background:var(--c7)}
+.scard{margin:2px 0 16px;padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.scard h3{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+.scard .note{margin:10px 0 0}
+.scard h3+.note{margin:0 0 14px}
+.scard .bar{grid-template-columns:7em minmax(0,1fr) 3.4em}
+.scard .bar span{overflow-wrap:anywhere;line-height:1.25}
+.scard em{min-width:0;font-weight:400}
+.scard .imp b{font-weight:600;white-space:nowrap}
+.scard .imp .mut{font-weight:400}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.cols{display:flex;align-items:flex-end;gap:3px}
+.cols div{flex:1;display:grid;justify-items:center;font-size:11px;line-height:1.3;color:var(--mut)}
+.cols em{font-style:normal;text-align:center;font-variant-numeric:tabular-nums}
+.cols i{width:100%;max-width:16px;border-radius:3px 3px 0 0;background:var(--c7)}
+.cols span{min-height:15px;overflow-wrap:normal}
+.cap{margin:0;font-size:12px;color:var(--mut);text-align:center}
+.fb .kpi{margin:16px 0 0}
 
 /* Streaks (js/views/streaks.js). Zustände: done = heute geschafft, open = heute noch offen, none = noch kein Tag */
 .streaks{margin:8px 0 26px}

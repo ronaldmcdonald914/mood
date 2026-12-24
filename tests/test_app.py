@@ -291,7 +291,7 @@ def test_people(b, url, gh):
     prop('Gym'); a.wait(300); pers('Kim'); pers('Alleine'); a.pg.keyboard.press('Escape'); a.wait(800)
     assert entry()['who']['Gym'] == 'Alleine'
     a.click('nav [data-tab="statistik"]'); a.wait(300)
-    people = a.text('#app').split('Mit wem du Zeit verbringst')[1]
+    people = a.text('.fold:has([data-sfold="personen"])')
     assert 'Mama' in people and 'Alleine' not in people, 'Alleine zählt als Person'
     return a
 
@@ -520,9 +520,49 @@ def test_views(b, url, gh):
         a.fill('#q', 'Lena'); a.wait(200)
         assert a.pg.evaluate("document.querySelectorAll('#jlist .jday').length") == 30
         a.click('nav [data-tab="statistik"]'); a.wait(300)
-        assert 'Mit wem du Zeit verbringst' in a.text('#app')
+        a.click('[data-sfold="verlauf"]'); a.click('[data-range="30"]'); a.wait(200)
         assert a.pg.evaluate("document.querySelectorAll('#chart circle').length") == 30
         assert not a.errors, a.errors
+    return a
+
+
+def test_stats(b, url, gh):
+    """Statistik: mit gegen ohne, Personen, Paare, neue Eigenschaften, Zufall, zu wenig Tage, auf- und zuklappen"""
+    a = App(b, url, gh); a.skip_pin(); ev = a.pg.evaluate
+    # 40 Tage: Telefonat mit Lena 8, mit Max 5, ohne Telefonat 5 oder 6. Gym und Gelernt immer zusammen. "Neu" erst seit 3 Tagen.
+    ev("""()=>{const d={entries:{},deleted:{}},t=new Date(),name='A"<b>x';
+      for(let i=0;i<40;i++){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+      const l=i%5==0,m=i%5==2,g=i%4==1,p=['Schule',...(l||m?['Telefoniert']:[]),...(g?['Gym','Gelernt']:[]),...(i==2||i==0?['Neu']:[])];
+      d.entries[k]={date:k,mood:l?8:m?5:5+i%2,reasons:[],props:p,who:l?{Telefoniert:'Lena'}:m?{Telefoniert:'Max'+(i==2?', '+name:'')}:{},emotions:[l?'Ruhig':'Müde'],note:'',updated:1}}
+      const y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-45),k=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+      d.entries[k]={date:k,mood:1,reasons:[],props:[],who:{},emotions:[],note:'nur Text',updated:1};
+      localStorage.setItem('mood10.v1',JSON.stringify(d))}""")
+    a.pg.reload(); a.wait(500); a.skip_pin(); a.click('nav [data-tab="statistik"]')
+    fold = lambda i: a.click(f'[data-sfold="{i}"]')
+    order = ev("[...document.querySelectorAll('.fold .fh')].map(e=>e.dataset.sfold)")
+    assert order[:4] == ['personen', 'oft', 'gut', 'paare'] and a.pg.locator('.fold.open').count() == 1, order
+    row = lambda i: ev("i=>document.querySelector(`[data-sfold=\"${i}\"]`).innerText.replace(/\\s+/g,' ')", i)
+    assert 'Ø 8,0' in row('personen|n:Lena') and 'deutlich' in row('personen|n:Lena'), row('personen|n:Lena')
+    assert 'A"<b>x' in a.text('#app') and '4 Tage' in a.text('.strow:has-text("<b>x") small'), 'Name mit Sonderzeichen'
+    fold('personen|n:Lena'); card = a.text('.scard')
+    vals = ev("[...document.querySelectorAll('.scard .bar')].map(e=>[e.children[0].innerText,e.children[2].innerText.replace(/\\s+/g,' ')])")
+    assert vals[:2] == [['mit Lena', '8,0 8 Tage'], ['ohne Lena', '5,4 28 Tage']], vals  # 4 Tage vor dem ersten Mal zählen nicht
+    # "gar nicht" zählt nur Tage, an denen Eigenschaften eingetragen sind (nicht den Tag nur mit Text)
+    assert vals[2:5] == [['mit Lena', '8,0 8 Tage'], ['mit anderen', '5,0 8 Tage'], ['gar nicht', '5,5 22 Tage']], vals
+    assert 'Lena gegen andere: deutlich, +3,0' in card and 'Tag davor und danach' in card and 'Ruhig' in card, card
+    fold('personen'); assert not a.pg.locator('.scard').count()
+    fold('oft'); assert '7,0×' in row('oft|p:Schule') and 'In diesem Zeitraum nie' in a.text('#app') and 'Nicht mehr in der Liste' in a.text('#app')
+    fold('oft|p:Neu'); assert 'ohne\n6,0\n1 Tag' in a.text('.scard'), 'Neue Eigenschaft: Tage davor zählen nicht als ohne ' + a.text('.scard')
+    fold('oft'); fold('gut'); t = a.text('.fold.open')
+    assert 'Telefoniert' in row('gut|p:Telefoniert') and 'Neu (noch 3 Tage)' in t and 'Schule (noch 5 Tage ohne)' in t, t
+    assert a.pg.locator('[data-sfold="gut|p:Gym"]').count() == 0 and 'Gym' in t, 'Zufall wird als Zusammenhang gezeigt'
+    fold('gut'); fold('paare'); pr = a.pg.locator('[data-sfold^="paare|"]'); assert pr.count() == 1, pr.count()
+    pr.click(); assert 'lässt sich noch nicht sagen' in a.text('.scard')
+    # Bleibt offen beim Zeitraumwechsel, Einstellungen von hier erreichbar, nichts ragt hinaus
+    a.click('[data-range="0"]'); assert a.pg.locator('.scard').count() == 1
+    for i in order[4:]: fold(i)
+    fold('oft'); fold('oft|p:Gym'); assert ev("document.documentElement.scrollWidth") == 390
+    a.click('.fold [data-act="settings"]'); assert a.pg.locator('.shead').count()
     return a
 
 
@@ -911,7 +951,7 @@ def test_energy(b, url, gh):
     touch('touchStart', X(1), y); touch('touchMove', X(2), y); cdp.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); a.wait(100); assert on() == 2, on()
     swipe(X(1), y, X(5), y); assert on() == 5
     # Die Balken der Statistik heißen .bars und bleiben untereinander
-    a.click('nav [data-tab="statistik"]'); a.wait(200)
+    a.click('nav [data-tab="statistik"]'); a.click('[data-sfold="tage"]'); a.wait(200)
     assert set(ev("[...document.querySelectorAll('.bars')].map(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)")) == {1}
     return a
 
@@ -1357,7 +1397,7 @@ def test_sync_when(b, url, gh):
     return a, c
 
 
-TESTS = {'syncdraft': test_sync_draft, 'syncmerge': test_sync_merge, 'syncwhen': test_sync_when, 'streaks': test_streaks, 'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
+TESTS = {'syncdraft': test_sync_draft, 'syncmerge': test_sync_merge, 'syncwhen': test_sync_when, 'streaks': test_streaks, 'entry': test_entry, 'people': test_people, 'press': test_people_press, 'settings': test_settings, 'kept': test_people_kept, 'views': test_views, 'stats': test_stats, 'pin': test_pin, 'lockbar': test_lock_bar, 'pinforgot': test_pin_forgot_clears_sync,
          'account': test_account, 'separate': test_accounts_separate, 'reset': test_reset_and_password,
          'legacy': test_legacy_move, 'moments': test_moments, 'detail': test_moments_detail, 'feel': test_feel, 'feelonly': test_feel_only, 'backup': test_backup, 'notebook': test_notebook, 'diary': test_diary, 'defaults': test_defaults, 'max': test_moments_max, 'energy': test_energy, 'swipeback': test_swipeback, 'sort': test_sort,
          'unsent': test_unsent, 'logoutsync': test_logout_during_sync, 'oldentry': test_sync_old_entry, 'sortsync': test_sort_sync,

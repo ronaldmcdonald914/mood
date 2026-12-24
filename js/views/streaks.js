@@ -4,12 +4,12 @@
 // Kreis antippen: für heute eintragen oder zurücknehmen. Halten: Monatsfenster (views/streakmonth.js).
 // Halten und ziehen: Reihenfolge ändern (views/sort.js).
 
-import { S, setProp, tracked, touchSettings } from '../store.js?v=20261223-4';
-import { ui } from '../draft.js?v=20261223-4';
-import { hooks } from '../hooks.js?v=20261223-4';
-import { chips } from './today.js?v=20261223-4';
-import { openMonth } from './streakmonth.js?v=20261223-4';
-import { $, addDays, esc, keepScroll, toggleIn, today } from '../util.js?v=20261223-4';
+import { S, setProp, tracked, touchSettings } from '../store.js?v=20261224-1';
+import { ui } from '../draft.js?v=20261224-1';
+import { hooks } from '../hooks.js?v=20261224-1';
+import { chips } from './today.js?v=20261224-1';
+import { openMonth } from './streakmonth.js?v=20261224-1';
+import { $, addDays, esc, keepScroll, toggleIn, today } from '../util.js?v=20261224-1';
 
 let picking = false; // Auswahl der Eigenschaften offen?
 

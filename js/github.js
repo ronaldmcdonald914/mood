@@ -1,6 +1,6 @@
 // Lesen einer Datei über die GitHub-API (nur noch für den Umzug vom alten Speicher).
 
-import { b64ToText } from './crypto.js?v=20261223-4';
+import { b64ToText } from './crypto.js?v=20261224-1';
 
 // Besitzer des Repositorys = Teil vor .github.io in der Adresse der App
 const OWNER = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : 'ronaldmcdonald914';

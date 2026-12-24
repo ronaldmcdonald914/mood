@@ -29,6 +29,7 @@ js/
   crypto.js            PIN-Hash, Entschlüsseln für den Umzug
   github.js            Lesen einer Datei über die GitHub-API (nur Umzug)
   scale.js             Farben zur Bewertung
+  analyse.js           Rechnen für die Statistik: mit gegen ohne, Zufall, Paare, Häufigkeit
   util.js              Datum, Text, kleine Helfer
   gesture.js           Gemeinsame Helfer für Wischen und Ziehen
   hooks.js             Verbindungsstellen zwischen Modulen (gegen Kreis-Importe)
@@ -49,7 +50,8 @@ js/
     timewheel.js       Eigenes Zeitrad (Stunde, Minute) als Karte
     people.js          Karte „Mit wem?“ mit der Namensliste
     calendar.js        Ansicht „Kalender“
-    stats.js           Ansicht „Statistik“ mit Verlaufskurve
+    stats.js           Ansicht „Statistik“: Abschnitte zum Aufklappen, Verlaufskurve
+    statcard.js        Aufgeklappte Karte zu einer Person, Eigenschaft, einem Gefühl oder Paar
     streaks.js         Streaks oben in der Statistik: Zählen, Auswahl, Abhaken, Flamme in der Kopfzeile
     streakmonth.js     Monatsfenster zu einem Streak: Balken, Blättern, Tage nachtragen durch Halten
     journal.js         Ansicht „Tagebuch“: Blätter an einer Zeitleiste, zum Aufklappen
@@ -143,7 +145,7 @@ Ein Modul direkt als Datei (`file://`) zu öffnen funktioniert nicht, Browser la
 | Standard-Eigenschaften, Gründe, Gefühle | `DEFAULTS` in `js/config.js` (gilt nur für neue Nutzer; `SETTINGS_VERSION` hochzählen **ersetzt** die angepassten Eigenschaften auf allen Geräten) |
 | Ab wann ein Tag als gut/schlecht gilt | `BAD`, `GOOD` in `js/config.js` |
 | Neues Feld pro Tag | `blank()` in `js/store.js`, Anzeige in `views/today.js`, Klick/Eingabe in `main.js`, ggf. `views/journal.js`, `exportCsv()`, Statistik |
-| Neue Statistik | `renderStats()` in `js/views/stats.js` |
+| Neue Statistik | Rechnung in `js/analyse.js`, Abschnitt in `js/views/stats.js`, Teil einer Karte in `js/views/statcard.js` |
 | Farben, Abstände | `css/app.css` |
 | Neue Ansicht | Datei in `js/views/`, in `VIEWS` in `main.js` eintragen, Knopf in `<nav>` in `index.html` |
 

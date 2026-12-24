@@ -11,14 +11,14 @@
 // Online liegt alles verschlüsselt (vault.js). Unverschlüsselte Dokumente von früher werden beim
 // Abholen verschlüsselt neu hochgeladen und dann gelöscht.
 
-import { KEYS } from './config.js?v=20261223-4';
-import { mergeEntry, mergeSettings } from './merge.js?v=20261223-4';
-import { S, boxOf, clearLocal, draftDate, full, isDraft, markAllDirty, packDraft, sameEntry, saveAll, saveLocal, settleDrafts, takeSettings, unpackDraft, upgradeWho } from './store.js?v=20261223-4';
-import { hooks } from './hooks.js?v=20261223-4';
-import { $, copy, local, stable } from './util.js?v=20261223-4';
-import * as fb from './firebase.js?v=20261223-4';
-import * as vault from './vault.js?v=20261223-4';
-import { legacyPull } from './legacy.js?v=20261223-4';
+import { KEYS } from './config.js?v=20261224-1';
+import { mergeEntry, mergeSettings } from './merge.js?v=20261224-1';
+import { S, boxOf, clearLocal, draftDate, full, isDraft, markAllDirty, packDraft, sameEntry, saveAll, saveLocal, settleDrafts, takeSettings, unpackDraft, upgradeWho } from './store.js?v=20261224-1';
+import { hooks } from './hooks.js?v=20261224-1';
+import { $, copy, local, stable } from './util.js?v=20261224-1';
+import * as fb from './firebase.js?v=20261224-1';
+import * as vault from './vault.js?v=20261224-1';
+import { legacyPull } from './legacy.js?v=20261224-1';
 
 export const configured = fb.configured;
 export let session = null;

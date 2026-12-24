@@ -30,6 +30,9 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - Kreis antippen = heute eintragen, halten (0,5 s) = Monatsfenster, halten und ziehen = Reihenfolge. Im Fenster Tag halten (0,7 s, füllt sich langsam) = nachtragen oder zurücknehmen.
 - Flamme klein in der Kopfzeile, auf allen vier Seiten: Tage in Folge mit Tagebucheintrag (Momente zählen nicht).
 - Vorgeschlagen, nicht gewählt: Wochenziel, Pausentag, Krank als Pause, umgekehrte Streaks, Zahl auf „Heute“, Tage pro Monat.
+- Darunter Abschnitte zum Aufklappen (zuerst Personen, dann Häufigkeit), darin je Zeile eine Karte. Personen sind Aaron am wichtigsten, Gefühle etwas, Energie kaum (deshalb nicht mehr ausgewertet).
+- Verglichen wird immer „mit“ gegen „ohne“ (nicht gegen den Gesamtschnitt), ab 5 Tagen je Seite, Zufall durch Mischen geprüft. „Ohne“ zählt erst ab dem ersten Mal und nur an Tagen mit Eigenschaften. Formulierungen dürfen keine Ursache behaupten.
+- Später, wenn mehr Tage da sind: Besonderheiten je Kategorie (Tag vor der Prüfung, Häufigkeit pro Woche und Bewertung).
 
 **Einstellungen und Listen**
 - Reihenfolge nur in den Einstellungen änderbar: Kategorien 0,4 s halten, Eigenschaften 0,15 s. Nicht zwischen Kategorien ziehen.
@@ -56,3 +59,4 @@ Getestet wird in Chromium, kein echtes iPhone (Paket `webkit2gtk-driver` hilft: 
 - Schreibstrich: nur einer zu sehen, folgt er beim Verschieben mit der Leertaste? Springen Wort und Strich beim Löschen gemeinsam in die obere Zeile (nur in Safari ein Thema, in WebKit behoben)?
 - Reihenfolge ändern: Haltezeiten angenehm?
 - Streaks: Tippen, Halten und Ziehen gut zu unterscheiden? Im Monatsfenster Halten ohne Textlupe, Wischen flüssig?
+- Statistik: Karten verständlich? Fehlt etwas, ist etwas zu viel?

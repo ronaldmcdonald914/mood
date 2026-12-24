@@ -2,8 +2,8 @@
 // base = letzter gemeinsamer Stand, a = hier, b = vom anderen Gerät. Was nur auf einer Seite geändert wurde, gilt.
 // Haben beide dasselbe Feld geändert: Listen und Texte werden vereint, sonst gewinnt a oder b (aWins).
 
-import { tier } from './config.js?v=20261224-2';
-import { stable } from './util.js?v=20261224-2';
+import { tier } from './config.js?v=20261224-3';
+import { stable } from './util.js?v=20261224-3';
 
 const same = (x, y) => stable(x ?? null) === stable(y ?? null);
 function pick(base, a, b, both) { return same(a, b) || same(b, base) ? a : same(a, base) ? b : both(); }

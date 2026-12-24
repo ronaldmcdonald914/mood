@@ -1,9 +1,9 @@
 // Aufgeklappte Karte in der Statistik: alles zu einer Person, einer Eigenschaft, einem Gefühl oder einem Paar.
 
-import { ALONE } from '../config.js?v=20261224-2';
-import { MIN, avg, beside, compare, fair, found, four, isHidden, moods, nameOf, perWeek, split, things, together, weekday, weeks } from '../analyse.js?v=20261224-2';
-import { moodColor } from '../scale.js?v=20261224-2';
-import { addDays, daysBetween, esc, num, today } from '../util.js?v=20261224-2';
+import { ALONE } from '../config.js?v=20261224-3';
+import { MIN, avg, beside, compare, fair, found, four, isHidden, moods, nameOf, perWeek, split, things, together, weekday, weeks } from '../analyse.js?v=20261224-3';
+import { moodColor } from '../scale.js?v=20261224-3';
+import { addDays, daysBetween, esc, num, today } from '../util.js?v=20261224-3';
 
 export const nDays = (n) => n === 1 ? '1 Tag' : n + ' Tage';
 export const percent = (x) => Math.round(x * 100) + ' %';
@@ -43,7 +43,7 @@ function activities(c, name) {
 // Eigenschaft: alleine oder mit anderen
 function company(c, prop) {
   const { yes } = split(c, 'p:' + prop), named = yes.filter((d) => d.who[prop]); if (!named.length) return '';
-  const n = {}; named.forEach((d) => d.who[prop].forEach((x) => { if (x !== ALONE && !isHidden(x)) n[x] = (n[x] || 0) + 1; }));
+  const n = {}; named.forEach((d) => d.who[prop].forEach((x) => { if (x !== ALONE && !isHidden('n:' + x)) n[x] = (n[x] || 0) + 1; }));
   const top = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x, k]) => `${esc(x)} (${k}×)`).join(', ');
   const alone = (d) => d.who[prop].every((x) => x === ALONE);
   return part('Mit wem', bars(moodLine('mit anderen', named.filter((d) => !alone(d))), moodLine('alleine', named.filter(alone))) + note(top && 'Am häufigsten: ' + top));

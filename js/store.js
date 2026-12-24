@@ -23,10 +23,10 @@
 //          (highlight: frühere Funktion "Highlight des Tages", wird nicht mehr angezeigt, alte Texte bleiben erhalten)
 // Moment: { id 'n-…', date 'JJJJ-MM-TT', t Zeitstempel, text, updated }, freiwillig dazu mood 1–10 und emotions[] (dann darf text leer sein)
 
-import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261224-2';
-import { copy, local, splitNames, stable, today } from './util.js?v=20261224-2';
-import { hooks } from './hooks.js?v=20261224-2';
-import { mergeEntry } from './merge.js?v=20261224-2';
+import { ALONE, DEFAULTS, SETTINGS_VERSION, KEYS } from './config.js?v=20261224-3';
+import { copy, local, splitNames, stable, today } from './util.js?v=20261224-3';
+import { hooks } from './hooks.js?v=20261224-3';
+import { mergeEntry } from './merge.js?v=20261224-3';
 
 const empty = () => ({ entries: {}, notes: {}, people: {}, deleted: {}, settings: copy(DEFAULTS), setTs: 0, owner: null, dirty: {}, srv: null, base: {}, sent: {} });
 export const S = empty();

@@ -87,7 +87,7 @@ Im Browser (`localStorage`, Schlüssel `mood10.v1`):
 - `who` ordnet einer Eigenschaft Namen zu, z. B. `{ "Telefoniert": "Lena, Max" }`
   oder `{ "Gym": "Alleine" }`. Alle Eigenschaften teilen sich die Namen, sortiert wird pro Eigenschaft nach Häufigkeit (`knownNames()`)
 - `streaks` sind die Eigenschaften, die in der Statistik als Streak gezählt werden, in der Reihenfolge der Kreise (fehlt bei älteren Ständen)
-- `hidden` sind Personen, die in der Statistik ausgeblendet sind (fehlt bei älteren Ständen)
+- `hidden` ist in der Statistik ausgeblendet: Personen als `Lena`, Eigenschaften als `p:Gym` (fehlt bei älteren Ständen)
 - `highlight` stammt von der entfernten Funktion „Highlight des Tages“: wird nicht mehr angezeigt, alte Texte bleiben gespeichert (auch im Backup)
 - `updated` ist der Zeitstempel der letzten Änderung. Bei der Synchronisierung gewinnt der neueste Stand. Wurde derselbe Tag (oder die Einstellungen) auf zwei Geräten geändert, führt `merge.js` beides zusammen.
 

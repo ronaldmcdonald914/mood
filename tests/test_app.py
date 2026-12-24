@@ -552,14 +552,24 @@ def test_stats(b, url, gh):
     assert 'Lena gegen andere: deutlich, +3,0' in card and 'Tag davor und danach' in card and 'Ruhig' in card, card
     # Personen gleich hier aus- und wieder einblenden. Bleibt nach dem Neuladen, Einträge ändern sich nicht
     part = lambda: a.text('.fold:has([data-sfold="personen"])'); fold('personen|n:Lena'); was = ev("JSON.stringify(JSON.parse(localStorage.getItem('mood10.v1')).entries)")
-    fold('personen#aus'); a.click('[data-shide="Max"]'); a.click('[data-shide*="<b>x"]'); fold('personen#aus')
-    assert 'Max' not in part() and 'Lena' in part() and '2 ausgeblendet' in part() and '1 Person,' in part(), part()
+    fold('personen#edit'); a.click('[data-shide="Max"]'); a.click('[data-shide*="<b>x"]')
+    assert ev("[...document.querySelectorAll('[data-shide]')].map(e=>e.dataset.shide)")[1:] == ['Max', 'A"<b>x'], 'Zeilen springen beim Tippen'
+    fold('personen#edit'); assert 'Max' not in part() and 'Lena' in part() and '2 ausgeblendet' in part() and '1 Person,' in part(), part()
     a.pg.reload(); a.wait(500); a.skip_pin(); a.click('nav [data-tab="statistik"]'); assert 'Max' not in part() and 'Lena' in part(), part()
-    fold('personen#aus'); a.click('[data-shide="Lena"]'); assert 'alle ausgeblendet' in part() and '3 ausgeblendet' in part(), part()
-    a.click('nav [data-tab="heute"]'); a.click('nav [data-tab="statistik"]')
-    fold('personen#weg')
+    # Ausgeblendete ansehen, ohne sie wieder einzublenden
+    fold('personen#weg'); fold('personen|n:Max'); assert 'mit Max' in a.text('.scard') and '2 ausgeblendet' in part(); fold('personen|n:Max'); fold('personen#weg')
+    fold('personen#edit'); a.click('[data-shide="Lena"]'); assert 'alle ausgeblendet' in part(), part()
+    a.click('nav [data-tab="heute"]'); a.click('nav [data-tab="statistik"]'); assert '3 ausgeblendet' in part() and not a.pg.locator('[data-shide]').count()
+    fold('personen#edit')
     for x in ('="Lena"', '="Max"', '*="<b>x"'): a.click(f'[data-shide{x}]')
-    assert 'ausgeblendet' not in part() and 'Ø 8,0' in row('personen|n:Lena') and not a.pg.locator('[data-shide]').count(), part()
+    fold('personen#edit'); assert 'ausgeblendet' not in part() and 'Ø 8,0' in row('personen|n:Lena'), part()
+    # Eigenschaften genauso, gilt in allen Abschnitten
+    fold('gut'); fold('gut#edit'); a.click('[data-shide="p:Telefoniert"]'); a.click('[data-shide="p:Gym"]'); fold('gut#edit')
+    assert not a.pg.locator('[data-sfold="gut|p:Telefoniert"]').count() and 'noch keine festen Paare' in row('paare'), row('paare')
+    fold('gut#weg'); fold('gut|p:Telefoniert'); assert 'Mit wem' in a.text('.scard'); fold('gut'); fold('oft')
+    assert not a.pg.locator('[data-sfold="oft|p:Gym"]').count() and '2 ausgeblendet' in a.text('.fold:has([data-sfold="oft"])')
+    fold('oft#edit'); a.click('[data-shide="p:Telefoniert"]'); a.click('[data-shide="p:Gym"]'); fold('oft#edit'); assert a.pg.locator('[data-sfold="oft|p:Gym"]').count() == 1
+    fold('oft'); fold('gut'); fold('gut|p:Telefoniert'); fold('gut')
     assert ev("JSON.stringify(JSON.parse(localStorage.getItem('mood10.v1')).entries)") == was
     fold('personen'); assert not a.pg.locator('.scard').count()
     fold('oft'); assert '7,0×' in row('oft|p:Schule') and 'In diesem Zeitraum nie' in a.text('#app') and 'Nicht mehr in der Liste' in a.text('#app')
@@ -1181,7 +1191,7 @@ def test_encrypt_move(b, url, gh):
     a = App(b, url, gh, fb=fb)
     old_device(a, fb, {'2026-03-01': e('2026-03-01', 'Neuer Stand', 50), '2026-03-03': e('2026-03-03', 'weg', 4)}, {'2026-03-01': True}); a.wait(1500)
     assert not a.visible('#acct') and len(sealed(fb)) == 5, fb.docs   # 3 Tage (einer gelöscht), Person, Einstellungen
-    online = json.dumps(fb.docs)
+    online = re.sub(r'[A-Za-z0-9+/]{16,}=*', '#', json.dumps(fb.docs))   # ohne Geheimtext, dort steht "Gym" ab und zu durch Zufall
     for x in ('geheim', 'Neuer Stand', '2026-03', 'Lena', 'lena'.encode().hex(), 'mood', 'Gym'): assert x not in online, x
     d = a.pg.evaluate(DATA)
     assert d['entries']['2026-03-01']['note'] == 'Neuer Stand' and '2026-03-02' in d['entries'] and '2026-03-03' not in d['entries'] and d['dirty'] == {}, d

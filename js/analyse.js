@@ -4,9 +4,9 @@
 // "Ohne" zählt ein Tag nur, wenn man es wissen kann: An dem Tag wurden überhaupt Eigenschaften (bzw. Gefühle)
 // eingetragen, und das Ding gab es schon. Sonst wären bei einer neuen Eigenschaft alle alten Tage "ohne".
 
-import { ALONE } from './config.js?v=20261224-2';
-import { S, draftOf, tracked } from './store.js?v=20261224-2';
-import { addDays, parse, splitNames, today } from './util.js?v=20261224-2';
+import { ALONE } from './config.js?v=20261224-3';
+import { S, draftOf, tracked } from './store.js?v=20261224-3';
+import { addDays, parse, splitNames, today } from './util.js?v=20261224-3';
 
 export const nameOf = (k) => k.slice(2);
 export const MIN = 5; // so viele Tage braucht jede Seite eines Vergleichs
@@ -39,11 +39,13 @@ export function split(c, k) {
   for (const d of c.days) if (d.keys.has(k)) yes.push(d); else if (knows(c, d, k)) no.push(d);
   return { yes, no };
 }
-export const isHidden = (name) => (S.settings.hidden || []).includes(name);
-// Alle Dinge einer Art im Zeitraum, häufigste zuerst: [[Schlüssel, Tage]]. Ausgeblendete Personen nur mit hidden = true
+// So steht ein Ding in settings.hidden: Personen nur mit Namen, alles andere mit Schlüssel
+export const hideId = (k) => k[0] === 'n' ? nameOf(k) : k;
+export const isHidden = (k) => (S.settings.hidden || []).includes(hideId(k));
+// Alle Dinge einer Art im Zeitraum, häufigste zuerst: [[Schlüssel, Tage]]. Ausgeblendete nur mit hidden = true
 export function things(c, kind, hidden = false) {
   const n = new Map();
-  for (const d of c.days) for (const k of d.keys) if (k[0] === kind && (kind === 'n' && isHidden(nameOf(k))) === hidden) n.set(k, (n.get(k) || 0) + 1);
+  for (const d of c.days) for (const k of d.keys) if (k[0] === kind && isHidden(k) === hidden) n.set(k, (n.get(k) || 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'));
 }
 

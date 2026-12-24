@@ -2,15 +2,15 @@
 // Wichtigsten. Darin steht je Person, Eigenschaft oder Gefühl eine Zeile, antippen öffnet die Karte (statcard.js).
 // Gerechnet wird in analyse.js. Die Listen kommen aus den Einträgen, neue Eigenschaften erscheinen also von selbst.
 
-import { BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261224-2';
-import { S, sortedKeys, touchSettings } from '../store.js?v=20261224-2';
-import { ui } from '../draft.js?v=20261224-2';
-import { hooks } from '../hooks.js?v=20261224-2';
-import { moodColor } from '../scale.js?v=20261224-2';
-import { MIN, avg, collect, effect, fair, found, moods, nameOf, pairs, perWeek, things, weekday, weeks } from '../analyse.js?v=20261224-2';
-import { LEVEL, line, missing, moodLine, nDays, percent, renderCard, renderPair, signed } from './statcard.js?v=20261224-2';
-import { renderStreaks } from './streaks.js?v=20261224-2';
-import { $, addDays, daysBetween, esc, keepScroll, num, parse, today } from '../util.js?v=20261224-2';
+import { BAD, GOOD, MOOD_LABELS } from '../config.js?v=20261224-3';
+import { S, sortedKeys, touchSettings } from '../store.js?v=20261224-3';
+import { ui } from '../draft.js?v=20261224-3';
+import { hooks } from '../hooks.js?v=20261224-3';
+import { moodColor } from '../scale.js?v=20261224-3';
+import { MIN, avg, collect, effect, fair, found, hideId, isHidden, moods, nameOf, pairs, perWeek, things, weekday, weeks } from '../analyse.js?v=20261224-3';
+import { LEVEL, line, missing, moodLine, nDays, percent, renderCard, renderPair, signed } from './statcard.js?v=20261224-3';
+import { renderStreaks } from './streaks.js?v=20261224-3';
+import { $, addDays, daysBetween, esc, keepScroll, num, parse, today } from '../util.js?v=20261224-3';
 
 const FEW = 8; // so viele Zeilen, der Rest hinter "weitere"
 const open = (id) => !!ui.sopen[id];
@@ -32,44 +32,51 @@ const sub = (t, body) => body ? `<h3>${t}</h3>${body}` : '';
 const spark = (c, k) => `<span class="spark" aria-hidden="true">${weeks(c, k).map((v) => `<i style="height:${v ? 3 + v / 7 * 19 : 1}px"></i>`).join('')}</span>`;
 
 // ---------- Abschnitte ----------
-// Personen lassen sich gleich hier ausblenden: "Ausblenden" macht aus jeder Zeile einen Knopf. Ausgeblendete werden
-// erst gezeigt (und gerechnet), wenn man sie aufklappt.
-const HIDING = 'personen#aus', GONE = 'personen#weg';
-export const closeHiding = () => { ui.sopen[HIDING] = false; };
-const switcher = (k, n, label) => `<div class="strow"><button data-shide="${esc(nameOf(k))}" aria-label="${esc(nameOf(k))} ${label.toLowerCase()}"><span>${esc(nameOf(k))}<small>${nDays(n)}</small></span><span class="pill">${label}</span></button></div>`;
+// Personen und Eigenschaften lassen sich gleich hier ausblenden: "Bearbeiten" zeigt alle mit einem Schalter. Danach stehen
+// Ausgeblendete unter "… ausgeblendet · anzeigen" und lassen sich dort ganz normal ansehen, ohne sie wieder einzublenden.
+const HIDEABLE = ['personen', 'oft', 'gut'];
+export const closeEditing = () => HIDEABLE.forEach((id) => { ui.sopen[id + '#edit'] = false; });
+function switcher([k, n]) {
+  const off = isHidden(k), label = off ? 'Einblenden' : 'Ausblenden', name = esc(nameOf(k));
+  return `<div class="strow${off ? ' off' : ''}"><button data-shide="${esc(hideId(k))}" aria-label="${name} ${label.toLowerCase()}"><span>${name}<small>${nDays(n)}</small></span><span class="pill">${label}</span></button></div>`;
+}
+// body = Inhalt des Abschnitts, line = Zeile für etwas Ausgeblendetes
+function hideable(c, id, kind, text, body, line) {
+  const gone = things(c, kind, true), edit = id + '#edit', show = id + '#weg', editing = open(edit);
+  const all = [...things(c, kind), ...gone].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')); // feste Reihenfolge, damit beim Tippen nichts springt
+  return `<div class="hint">${small(editing ? 'Was möchtest du in der Statistik nicht sehen? Deine Einträge bleiben unverändert.' : text)}<button class="lk" data-sfold="${edit}">${editing ? 'Fertig' : 'Bearbeiten'}</button></div>`
+    + (editing ? all.map(switcher).join('') : body() + (gone.length ? `<button class="lk gone" data-sfold="${show}" aria-expanded="${open(show)}">${gone.length} ausgeblendet · ${open(show) ? 'zuklappen' : 'anzeigen'}</button>${open(show) ? gone.map(line).join('') : ''}` : ''));
+}
 function people(c) {
-  const l = things(c, 'n'), gone = things(c, 'n', true), hiding = open(HIDING) && l.length > 0;
-  const sum = l.length ? `${l.length === 1 ? '1 Person' : l.length + ' Personen'}, am häufigsten ${esc(nameOf(l[0][0]))}` : gone.length ? 'alle ausgeblendet' : 'noch niemand eingetragen';
-  return fold('personen', 'Personen', sum, () => {
-    if (!l.length && !gone.length) return small('Tippe auf „Heute“ zum Beispiel „Telefoniert“ an und wähle, mit wem. Dann siehst du hier, wie deine Tage mit dieser Person sind.');
-    const rows = hiding ? l.map(([k, n]) => switcher(k, n, 'Ausblenden')).join('') : some('personen+', l.map(([k, n]) => {
-      const r = effect(c, k);
-      return row('personen|' + k, esc(nameOf(k)), `${nDays(n)} · ${r.level === 'few' ? missing(r) + ' für den Vergleich' : LEVEL[r.level] + hint(c, k, r)}`, `<em>${r.n ? 'Ø ' + num(r.a) : '–'}</em>${r.level === 'few' ? '' : diff(r)}`, () => renderCard(c, k));
-    }));
-    return (l.length ? `<div class="hint">${small(hiding ? 'Wen möchtest du hier nicht mehr sehen? Deine Einträge bleiben unverändert.' : 'Ø Bewertung an Tagen mit der Person und der Unterschied zu Tagen ohne sie.')}<button class="lk" data-sfold="${HIDING}">${hiding ? 'Fertig' : 'Ausblenden'}</button></div>` : '') + rows
-      + (gone.length ? `<button class="lk gone" data-sfold="${GONE}" aria-expanded="${open(GONE)}">${gone.length} ausgeblendet · ${open(GONE) ? 'zuklappen' : 'anzeigen'}</button>${open(GONE) ? gone.map(([k, n]) => switcher(k, n, 'Einblenden')).join('') : ''}` : '');
-  });
+  const l = things(c, 'n'), any = l.length || things(c, 'n', true).length;
+  const line = ([k, n]) => {
+    const r = effect(c, k);
+    return row('personen|' + k, esc(nameOf(k)), `${nDays(n)} · ${r.level === 'few' ? missing(r) + ' für den Vergleich' : LEVEL[r.level] + hint(c, k, r)}`, `<em>${r.n ? 'Ø ' + num(r.a) : '–'}</em>${r.level === 'few' ? '' : diff(r)}`, () => renderCard(c, k));
+  };
+  return fold('personen', 'Personen', l.length ? `${l.length === 1 ? '1 Person' : l.length + ' Personen'}, am häufigsten ${esc(nameOf(l[0][0]))}` : any ? 'alle ausgeblendet' : 'noch niemand eingetragen', () => any
+    ? hideable(c, 'personen', 'n', 'Ø Bewertung an Tagen mit der Person und der Unterschied zu Tagen ohne sie.', () => some('personen+', l.map(line)), line)
+    : small('Tippe auf „Heute“ zum Beispiel „Telefoniert“ an und wähle, mit wem. Dann siehst du hier, wie deine Tage mit dieser Person sind.'));
 }
 function habits(c) {
-  const l = things(c, 'p'), n = new Map(l), cats = S.settings.props.map((x) => [x.name, x.items]), known = new Set(cats.flatMap((x) => x[1]));
+  const l = things(c, 'p'), any = l.length || things(c, 'p', true).length, n = new Map(l), cats = S.settings.props.map((x) => [x.name, x.items]), known = new Set(cats.flatMap((x) => x[1]));
   const old = l.map(([k]) => nameOf(k)).filter((x) => !known.has(x));
-  const never = [...known].filter((x) => !n.has('p:' + x));
-  return fold('oft', 'Wie oft du was machst', l.length ? `am häufigsten ${esc(nameOf(l[0][0]))}, ${num(perWeek(c, l[0][0]))}× pro Woche` : 'noch nichts eingetragen', () => (l.length ? small('Mal pro Woche. Die kleinen Säulen sind die letzten 8 Wochen.') : '')
-    + [...cats, ['Nicht mehr in der Liste', old]].map(([cat, items]) => sub(esc(cat), items.filter((x) => n.has('p:' + x)).sort((a, b) => n.get('p:' + b) - n.get('p:' + a))
-      .map((x) => { const k = 'p:' + x; return row('oft|' + k, esc(x), nDays(n.get(k)), `${spark(c, k)}<em>${num(perWeek(c, k))}×</em>`, () => renderCard(c, k)); }).join(''))).join('')
-    + (never.length ? sub('In diesem Zeitraum nie', small(never.map(esc).join(', '))) : '')
-    + small('Neue Eigenschaften legst du in den Einstellungen an. Sie erscheinen hier, sobald du sie einmal eingetragen hast, und werden erst ab diesem Tag gerechnet.') + '<button class="btn sec" data-act="settings">Zu den Einstellungen</button>');
+  const never = [...known].filter((x) => !n.has('p:' + x) && !isHidden('p:' + x));
+  const line = ([k, days]) => row('oft|' + k, esc(nameOf(k)), nDays(days), `${spark(c, k)}<em>${num(perWeek(c, k))}×</em>`, () => renderCard(c, k));
+  const list = () => [...cats, ['Nicht mehr in der Liste', old]].map(([cat, items]) => sub(esc(cat), items.map((x) => ['p:' + x, n.get('p:' + x)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]).map(line).join(''))).join('')
+    + (never.length ? sub('In diesem Zeitraum nie', small(never.map(esc).join(', '))) : '');
+  return fold('oft', 'Wie oft du was machst', l.length ? `am häufigsten ${esc(nameOf(l[0][0]))}, ${num(perWeek(c, l[0][0]))}× pro Woche` : any ? 'alles ausgeblendet' : 'noch nichts eingetragen', () => (any ? hideable(c, 'oft', 'p', 'Mal pro Woche. Die kleinen Säulen sind die letzten 8 Wochen.', list, line) : list())
+    + (open('oft#edit') ? '' : `<div class="foot">${small('Neue Eigenschaften legst du in den Einstellungen an. Sie erscheinen hier, sobald du sie einmal eingetragen hast, und werden erst ab diesem Tag gerechnet.')}<button class="btn sec" data-act="settings">Zu den Einstellungen</button></div>`));
 }
 function links(c) {
-  const l = things(c, 'p').map(([k]) => [k, effect(c, k)]), hit = l.filter(([, r]) => found(r)).sort((a, b) => Math.abs(b[1].d) - Math.abs(a[1].d));
+  const l = things(c, 'p').map(([k]) => [k, effect(c, k)]), any = l.length || things(c, 'p', true).length, hit = l.filter(([, r]) => found(r)).sort((a, b) => Math.abs(b[1].d) - Math.abs(a[1].d));
   const sure = hit.filter(([, r]) => r.level === 'sure').length, some = hit.length - sure;
-  const rows = (x) => x.map(([k, r]) => row('gut|' + k, esc(nameOf(k)), `${LEVEL[r.level]} · Ø ${num(r.a)} statt ${num(r.b)}${hint(c, k, r)}`, diff(r), () => renderCard(c, k))).join('');
-  const names = (lv, f) => l.filter(([, r]) => r.level === lv).map(f).join(', ');
-  return fold('gut', 'Was mit guten Tagen zusammenhängt', hit.length ? [sure && `${sure} ${sure === 1 ? 'deutlicher Zusammenhang' : 'deutliche Zusammenhänge'}`, some && (some === 1 ? '1 Tendenz' : some + ' Tendenzen')].filter(Boolean).join(', ') : l.some(([, r]) => r.level === 'none') ? 'noch nichts Auffälliges' : 'noch zu wenig Tage', () =>
-    small(`Bewertung an Tagen mit der Eigenschaft gegen Tage ohne. Das zeigt, was zusammen vorkommt, nicht was die Ursache ist. Bei vielen Eigenschaften sieht immer auch etwas zufällig auffällig aus.`)
-    + sub('Bessere Tage', rows(hit.filter(([, r]) => r.d > 0))) + sub('Schlechtere Tage', rows(hit.filter(([, r]) => r.d < 0)))
+  const line = ([k, r]) => row('gut|' + k, esc(nameOf(k)), r.level === 'few' ? missing(r) + ' für den Vergleich' : `${LEVEL[r.level]} · Ø ${num(r.a)} statt ${num(r.b)}${hint(c, k, r)}`, r.level === 'few' ? '' : diff(r), () => renderCard(c, k));
+  const rows = (x) => x.map(line).join(''), names = (lv, f) => l.filter(([, r]) => r.level === lv).map(f).join(', ');
+  const list = () => sub('Bessere Tage', rows(hit.filter(([, r]) => r.d > 0))) + sub('Schlechtere Tage', rows(hit.filter(([, r]) => r.d < 0)))
     + sub('Kein klarer Unterschied', l.some(([, r]) => r.level === 'none') && small(names('none', ([k]) => esc(nameOf(k)))))
-    + sub('Noch zu wenig Tage', l.some(([, r]) => r.level === 'few') && small(names('few', ([k, r]) => `${esc(nameOf(k))} (${missing(r)})`)) + small(`Verglichen wird ab ${MIN} Tagen mit und ${MIN} Tagen ohne.`)));
+    + sub('Noch zu wenig Tage', l.some(([, r]) => r.level === 'few') && small(names('few', ([k, r]) => `${esc(nameOf(k))} (${missing(r)})`)) + small(`Verglichen wird ab ${MIN} Tagen mit und ${MIN} Tagen ohne.`));
+  return any ? fold('gut', 'Was mit guten Tagen zusammenhängt', hit.length ? [sure && `${sure} ${sure === 1 ? 'deutlicher Zusammenhang' : 'deutliche Zusammenhänge'}`, some && (some === 1 ? '1 Tendenz' : some + ' Tendenzen')].filter(Boolean).join(', ') : !l.length ? 'alles ausgeblendet' : l.some(([, r]) => r.level === 'none') ? 'noch nichts Auffälliges' : 'noch zu wenig Tage', () =>
+    hideable(c, 'gut', 'p', 'Tage mit der Eigenschaft gegen Tage ohne. Das zeigt, was zusammen vorkommt, nicht was die Ursache ist. Bei vielen Eigenschaften sieht immer auch etwas zufällig auffällig aus.', list, ([k]) => line([k, effect(c, k)]))) : '';
 }
 function combos(c) {
   const l = pairs(c);
@@ -126,11 +133,13 @@ export function renderStats() {
 
 // Auf- und zuklappen. Gibt true zurück, wenn der Klick hierher gehörte
 export function handleStatsClick(b) {
-  const id = b.dataset.sfold, name = b.dataset.shide;
-  if (name != null) {
-    const l = S.settings.hidden ||= [], i = l.indexOf(name);
-    if (i < 0) l.push(name); else l.splice(i, 1);
-    touchSettings(); keepScroll(hooks.render); return true;
+  const id = b.dataset.sfold, hide = b.dataset.shide;
+  if (hide != null) {
+    const l = S.settings.hidden ||= [], i = l.indexOf(hide);
+    if (i < 0) l.push(hide); else l.splice(i, 1);
+    touchSettings(); keepScroll(hooks.render);
+    document.querySelector(`[data-shide="${CSS.escape(hide)}"]`)?.focus({ preventScroll: true });
+    return true;
   }
   if (id == null) return false;
   ui.sopen[id] = !ui.sopen[id];

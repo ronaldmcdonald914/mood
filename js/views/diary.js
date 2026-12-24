@@ -1,9 +1,9 @@
 // Tagebucheintrag auf "Heute": Das Blatt füllt genau den Bildschirm bis zur Navigation. Es bleibt immer
 // gleich groß, längerer Text scrollt darin wie bei der Zeitleiste. Beim Schreiben bleibt die Zeile im Blatt zu sehen.
 
-import { caretY } from './caret.js?v=20261224-2';
-import { edges } from './momentlist.js?v=20261224-2';
-import { $ } from '../util.js?v=20261224-2';
+import { caretY } from './caret.js?v=20261224-3';
+import { edges } from './momentlist.js?v=20261224-3';
+import { $ } from '../util.js?v=20261224-3';
 
 const LINE = 34, GAP = 28; // GAP: Rand des Blatts unten und etwas Luft bis zur Navigation
 let watcher = null;

@@ -36,7 +36,7 @@ export const DEFAULTS = {
   good: ['Zeit mit Freunden', 'Zeit mit Familie', 'Etwas geschafft', 'Sport gemacht', 'Ausgeschlafen', 'Entspannt', 'Gelacht', 'Gutes Essen'],
   emotions: ['Glücklich', 'Ruhig', 'Dankbar', 'Motiviert', 'Stolz', 'Gestresst', 'Müde', 'Genervt', 'Traurig', 'Einsam'],
   streaks: [], // Eigenschaften, die in der Statistik als Streak gezählt werden
-  hidden: [],  // Personen, die in der Statistik ausgeblendet sind (Einträge und "mit wem?" bleiben unverändert)
+  hidden: [],  // in der Statistik ausgeblendet: Personen als 'Lena', Eigenschaften als 'p:Gym' (Einträge und Auswahl auf "Heute" bleiben unverändert)
 };
 
 // Auswahl "mit wem?": Eintrag für "ohne andere" und Eigenschaften, bei denen er nicht angeboten wird

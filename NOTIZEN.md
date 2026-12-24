@@ -31,7 +31,7 @@ Höchstens eine Seite. Erledigtes löschen statt sammeln, die Geschichte steht i
 - Flamme klein in der Kopfzeile, auf allen vier Seiten: Tage in Folge mit Tagebucheintrag (Momente zählen nicht).
 - Vorgeschlagen, nicht gewählt: Wochenziel, Pausentag, Krank als Pause, umgekehrte Streaks, Zahl auf „Heute“, Tage pro Monat.
 - Darunter Abschnitte zum Aufklappen (zuerst Personen, dann Häufigkeit), darin je Zeile eine Karte. Personen sind Aaron am wichtigsten, Gefühle etwas, Energie kaum (deshalb nicht mehr ausgewertet).
-- Personen ausblenden direkt im Abschnitt „Personen“, nicht in den Einstellungen. Gilt nur für die Statistik.
+- Personen und Eigenschaften direkt im Abschnitt ausblenden („Bearbeiten“), nicht in den Einstellungen. Gilt nur für die Statistik, dort überall. Ausgeblendete lassen sich ansehen, ohne sie wieder einzublenden.
 - Verglichen wird immer „mit“ gegen „ohne“ (nicht gegen den Gesamtschnitt), ab 5 Tagen je Seite, Zufall durch Mischen geprüft. „Ohne“ zählt erst ab dem ersten Mal und nur an Tagen mit Eigenschaften. Formulierungen dürfen keine Ursache behaupten.
 - Später, wenn mehr Tage da sind: Besonderheiten je Kategorie (Tag vor der Prüfung, Häufigkeit pro Woche und Bewertung).
 
